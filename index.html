@@ -175,6 +175,21 @@ textarea{min-height:120px;resize:vertical}
   .lab{font-size:11.5px}
   .lab small{display:none}
 }
+/* Lumis: a small white star hidden among the others on the cover and the contents, linking to the project. An easter egg, so it has no label; the 44 px box is only there to be easy to tap */
+#lumis{position:fixed;z-index:5;left:91%;top:70%;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .9s var(--ease),visibility 0s .9s;-webkit-tap-highlight-color:transparent}
+#lumis.on{opacity:1;visibility:visible;transition:opacity 1.6s var(--ease) .6s,visibility 0s}
+#lumis[data-at=contents]{left:7.5%;top:61%}
+#contents.read~#lumis{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+#lumis .ls{position:relative;width:30px;height:30px;transition:transform .5s var(--ease)}
+#lumis .ls>*{position:absolute;inset:0;animation:lumStar 4.2s ease-in-out infinite;will-change:transform,opacity}
+#lumis .lh{inset:-75%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.42),rgba(255,255,255,.13) 30%,transparent 66%);animation-name:lumHalo}
+#lumis svg{width:100%;height:100%;overflow:visible}
+#lumis:not(.on) .ls>*{animation-play-state:paused}
+#lumis:is(:hover,:focus-visible) .ls{transform:scale(1.5)}
+#lumis:focus-visible{outline:1.5px solid #fff;border-radius:50%}
+@keyframes lumStar{0%,100%{transform:scale(.8);opacity:.6}50%{transform:scale(1.08);opacity:1}}
+@keyframes lumHalo{0%,100%{transform:scale(.6);opacity:.25}50%{transform:scale(1.1);opacity:1}}
+@media(max-width:820px){#lumis{left:13%;top:14.5%}#lumis .ls{width:25px;height:25px}#lumis[data-at=contents]{left:89%;top:37%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sheet,.sheet>*{opacity:1!important;transform:none!important}}
 @media(max-width:820px){.chip{bottom:calc(2.2vh + 62px)}}
 
@@ -458,6 +473,9 @@ input:focus,textarea:focus{border-bottom-color:var(--accent);box-shadow:0 1px 0 
   <div class="hint top2">Choose a chapter on the page, or one of the worlds above it.</div>
   <div id="turn"><button id="tprev" aria-label="Previous page">‹</button><button id="tlab" aria-live="polite">Turn the page</button><button id="tnext" aria-label="Next page">›</button></div>
 </section>
+
+<!-- The Lumis star. Its address is only here: swap the href when the Lumis site is online -->
+<a id="lumis" href="https://github.com/whotiss/lumis" target="_blank" rel="noopener" aria-label="A hidden star: Lumis, my capstone project (opens in a new tab)"><span class="ls" aria-hidden="true"><i class="lh"></i><svg viewBox="0 0 100 100"><path d="M50,4 C52,40 60,48 96,50 C60,52 52,60 50,96 C48,60 40,52 4,50 C40,48 48,40 50,4 Z" fill="#fff"/></svg></span></a>
 
 <section id="chapter" class="view" aria-live="polite">
   <div class="grid">
@@ -2514,7 +2532,7 @@ function updCons(){if(!conStars.length)return;const t=performance.now()/1000-con
 /* ================= views / routing ================= */
 let mode='cover',scene=bookScene,curW=null,busy=false,queued=null,popped=false,wLabels=[];
 function veil(op,color,dur){const v=$('#veil');if(color)v.style.setProperty('--vc',color);v.style.transition=`opacity ${RM?0:dur}s ease`;v.style.opacity=op;return new Promise(r=>setTimeout(r,RM?0:dur*1000))}
-function showView(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
+function showView(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));const l=$('#lumis'),on=id==='cover'||id==='contents';l.classList.toggle('on',on);if(on)l.dataset.at=id}
 function setHash(h){const want=h==='cover'?'':'#'+h;if(location.hash!==want){if(h==='cover')history.pushState(null,'',location.pathname+location.search);else location.hash=h}}
 async function go(h){
  if(busy){queued=h;return}if(h===mode)return;busy=true;
