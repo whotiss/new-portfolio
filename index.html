@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* iPhone Safari 26 floats its address bar over the page. Pinned (position:fixed) layers stop above the bar, which left a black band there, but the page's own content is drawn behind it.
+   So on those phones the page is made taller by the height of the bar (--xb) and the full-screen layers belong to the page (see html.ib). ?bar=90 imitates it anywhere */
+(()=>{const R=document.documentElement,q=/[?&]bar=(\d+)/.exec(location.search),v=/iPhone.*Version\/(\d+)/.exec(navigator.userAgent);
+ window.fullH=()=>{const h=innerHeight;let x=0;if(q)x=+q[1];else if(v&&+v[1]>=26&&!navigator.standalone&&innerWidth<h){const g=screen.height-h;x=g<20?0:g<125?g:Math.min(160,g-50)/* the clock sits above the page */}
+  R.classList.toggle('ib',x>0);R.style.setProperty('--xb',x+'px');R.style.setProperty('--fh',h+x+'px');return h+x};fullH();addEventListener('scroll',()=>{if((scrollX||scrollY)&&R.classList.contains('ib'))scrollTo(0,0)})})()
+</script>
 <title>The Atlas of Azan</title>
 <meta name="description" content="The portfolio of Azan Babar: open the book, choose a planet and explore small 3D worlds about my studies, work, projects and skills.">
 <meta property="og:title" content="The Atlas of Azan">
@@ -72,7 +79,7 @@ canvas.full{position:fixed;inset:0;width:100%;height:100%;display:block}
 .dk .tip b{display:block;font:400 17px/1.15 var(--disp);color:var(--ink)}
 .dk .tip small{display:block;margin-top:2px;font-size:11.5px;letter-spacing:.02em;color:var(--mute)}
 .dk:hover .tip,.dk:focus-visible .tip{opacity:1;transform:translate(-50%,0)}
-@media(max-width:820px){#dock{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translate(-50%,16px)}#dock .in{gap:min(4px,1vw);padding:7px 11px}.dk{width:min(42px,calc((100vw - 74px)/7));height:min(42px,calc((100vw - 74px)/7))}.dk::after{bottom:auto;top:-5px}.dk .tip{top:auto;bottom:calc(100% + 12px);transform:translate(-50%,4px)}#chapter .page{padding-bottom:108px}}
+@media(max-width:820px){#dock{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translate(-50%,16px)}#dock .in{gap:min(4px,1vw);padding:7px 11px}.dk{width:min(42px,calc((100vw - 74px)/7));height:min(42px,calc((100vw - 74px)/7))}.dk::after{bottom:auto;top:-5px}.dk .tip{top:auto;bottom:calc(100% + 12px);transform:translate(-50%,4px)}#chapter .page{padding-bottom:calc(108px + var(--xb,0px))}}
 @media(prefers-reduced-motion:reduce){#dock .in{animation:none}}
 .btn{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(10,12,18,.38);backdrop-filter:blur(14px);font:500 13px Inter,sans-serif;cursor:pointer;transition:background .4s var(--ease),border-color .4s var(--ease)}
 .btn:hover{background:rgba(236,234,228,.1);border-color:rgba(236,234,228,.3)}
@@ -373,6 +380,11 @@ input:focus,textarea:focus{border-bottom-color:var(--accent);box-shadow:0 1px 0 
 @media(max-width:820px){.top{padding:14px 14px}.top::before{content:"";position:absolute;inset:0 0 -26px;background:linear-gradient(rgba(4,5,10,.97),rgba(4,5,10,.8) 62%,transparent);pointer-events:none;z-index:-1}
  .btn{white-space:nowrap;padding:9px 13px 8px;letter-spacing:.15em}.top .btn::before{display:none}
  .hint.top2{top:76px;bottom:auto;font-size:15.5px;padding:0 16px}.hint.top2::before,.hint.top2::after{width:28px}}
+/* the page behind Safari's floating address bar (see the script at the top) */
+html.ib,html.ib body{height:var(--fh);overflow:hidden;overscroll-behavior:none}
+html.ib :is(canvas.full,#labels,.view,#veil,#loading,#cv){position:absolute;inset:0 0 auto;height:var(--fh)}
+html.ib :is(.hint,.byline,#turn,#cbar){margin-bottom:var(--xb)}html.ib #cv{padding-bottom:var(--xb)}
+@media(orientation:landscape){.top{padding-left:max(3vw,16px,env(safe-area-inset-left));padding-right:max(3vw,16px,env(safe-area-inset-right))}#chapter{padding-right:env(safe-area-inset-right)}}
 #labels .lab.bl{text-align:center}
 @media(max-width:820px){.hint.top2{display:none!important}#labels .lab.bl{text-align:left;pointer-events:auto;padding:10px 14px 10px 4px;margin:-10px 0}#labels .lab.bl span{font-size:11px}}
 @media(max-width:560px){#labels .lab.wl{font-size:7.5px;letter-spacing:.09em}}
@@ -475,7 +487,7 @@ input:focus,textarea:focus{border-bottom-color:var(--accent);box-shadow:0 1px 0 
 <nav id="dock" aria-label="Chapters"><div class="in"></div></nav>
 
 <section id="cover" class="view" aria-label="Cover">
-  <div class="byline"><b>Azan Babar</b>Computer Science, Sunway University<br>Portfolio, 2026</div>
+  <div class="byline"><b>ZAN</b>Computer Science<br>Portfolio, 2026</div>
   <div class="hint"><button class="btn" data-go="contents">Open the atlas</button><button class="btn" id="cont" hidden></button><i></i></div>
 </section>
 
@@ -531,7 +543,7 @@ const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,expo=k=>k>=1?1:1-Math.pow(2,-10*k),outBack=k=>{const c=1.4;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
 let seed=7;const R=()=>(seed=seed*16807%2147483647)/2147483647;
-let W=innerWidth,H=innerHeight;const mob=()=>W<820;
+let W=innerWidth,H=fullH(),VH=innerHeight/* the part above a phone's address bar */;const mob=()=>W<820;
 const M={x:-999,y:-999,nx:0,ny:0,sx:0,sy:0};
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const BASE='assets/';
@@ -904,8 +916,8 @@ function applyCam(dt,t){
  if(curW&&curW.pin&&scene===curW.s){/* a world painted from one spot: the head turns, the feet stay put, so nothing near can stretch */
   _o.copy(A.tgt).sub(A.pos).applyAxisAngle(UP,(-M.sx*.045+Math.sin(t*.11)*.012)*A.par);_r.crossVectors(_o,UP).normalize();_o.applyAxisAngle(_r,-M.sy*.025*A.par);camera.position.copy(A.pos);camera.lookAt(_o.add(A.pos))}
  else{camera.position.copy(A.tgt).add(_o);camera.lookAt(A.tgt)}
- const fx=A.sx,fy=A.sy,FW=W*2*Math.max(fx,1-fx),FH=H*2*Math.max(fy,1-fy);
- camera.aspect=FW/FH;const vf=curW&&curW.pin&&scene===curW.s?pinFov(A.fov,fx,fy):A.fov;
+ const bk=scene===bookScene&&VH<H,fx=A.sx,fy=bk?A.sy*VH/H:A.sy,FW=W*2*Math.max(fx,1-fx),FH=H*2*Math.max(fy,1-fy);
+ camera.aspect=FW/FH;const vf=curW&&curW.pin&&scene===curW.s?pinFov(A.fov,fx,fy):bk?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(A.fov)/2)*H/VH)):A.fov;
  camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(vf)/2)*FH/H));
  if(Math.abs(FW-W)<1&&Math.abs(FH-H)<1)camera.clearViewOffset();else camera.setViewOffset(FW,FH,FW/2-fx*W,FH/2-fy*H,W,H);
  camera.updateProjectionMatrix();
@@ -1338,8 +1350,8 @@ function coverArt(g,f,S){g.save();g.scale(S,S);g.strokeStyle=f;g.fillStyle=f;
  g.save();g.translate(150,168);g.lineWidth=.5;[[30,11],[50,18],[72,26],[96,35]].forEach(([a,b])=>{g.beginPath();g.ellipse(0,0,a,b,-.12,0,TAU);g.stroke()});
  g.beginPath();g.arc(0,0,7,0,TAU);g.fill();[[29,-7,2.2],[-44,-12,2.8],[60,19,2.4],[-88,22,3.6],[93,-15,1.8],[-22,17,1.6]].forEach(([x,y,r])=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fill()});
  g.beginPath();g.ellipse(-88,22,8,2.2,-.25,0,TAU);g.stroke();g.restore();
- g.font=`400 50px ${IS}`;g.fillText('The Atlas',150,284);g.font=`italic 400 24px ${IS}`;g.fillText('of Azan Babar',150,316);
- star4(g,150,352,4);g.font=`500 7.5px ${IN}`;g.fillText('SUNWAY UNIVERSITY · 2026',150,372);g.restore()}
+ g.font=`400 50px ${IS}`;g.fillText('The Atlas',150,284);g.font=`italic 400 24px ${IS}`;g.fillText('of ZAN',150,316);
+ star4(g,150,352,4);g.font=`500 7.5px ${IN}`;g.fillText('PORTFOLIO · 2026',150,372);g.restore()}
 function foilMat(w,h,base,draw,opt={}){
  const goldG=g=>{const gr=g.createLinearGradient(0,0,w,h*.6);gr.addColorStop(0,'#e7c98b');gr.addColorStop(.5,'#c59d58');gr.addColorStop(1,'#e2c487');return gr};
  const col=cnv(w,h),cg=col.getContext('2d');if(opt.paper){cg.fillStyle=base;cg.fillRect(0,0,w,h);grain(cg,w,h,10)}else if(BK.lea){cg.fillStyle=base;cg.fillRect(0,0,w,h);cg.globalCompositeOperation='overlay';cg.globalAlpha=.85;const q=w/1024*620;for(let y=0;y<h;y+=q)for(let x=0;x<w;x+=q)cg.drawImage(BK.lea,x,y,q,q);cg.globalAlpha=1;cg.globalCompositeOperation='source-over'}else weave(cg,w,h,base,14);
@@ -1402,7 +1414,7 @@ async function buildBook(){
  const BW=2,BH=2.8,CT=.055,PD=.32,zc=PD/2+CT/2;
  const S=1024/300,coverMat=foilMat(1024,1434,'#16203a',(g,f)=>coverArt(g,f,S));
  const cloth=foilMat(512,512,'#16203a',()=>{});
- const spineMat=foilMat(256,1066,'#16203a',(g,f)=>{g.fillStyle=f;[[70,2],[82,1],[984,1],[994,2]].forEach(([y,h])=>g.fillRect(34,y,188,h));g.save();g.translate(128,533);g.rotate(Math.PI/2);g.textAlign='center';g.textBaseline='middle';g.font=`400 64px ${IS}`;g.fillText('The Atlas of Azan Babar',0,0);g.restore()});
+ const spineMat=foilMat(256,1066,'#16203a',(g,f)=>{g.fillStyle=f;[[70,2],[82,1],[984,1],[994,2]].forEach(([y,h])=>g.fillRect(34,y,188,h));g.save();g.translate(128,533);g.rotate(Math.PI/2);g.textAlign='center';g.textBaseline='middle';g.font=`400 64px ${IS}`;g.fillText('The Atlas of ZAN',0,0);g.restore()});
  const endMat=foilMat(1024,1434,'#121a2c',(g,f)=>endpaper(g,f,S),{paper:1});endMat.envMapIntensity=.3;crisp(coverMat);crisp(endMat);
  tocPaper=paperBase();tocCanvas=cnv(TOC.w*TOC.s,TOC.h*TOC.s);drawTOC(-1);tocTex=new THREE.CanvasTexture(tocCanvas);tocTex.colorSpace=THREE.SRGBColorSpace;tocTex.anisotropy=maxAniso;
  const pageMat=new THREE.MeshStandardMaterial({map:tocTex,color:'#c6bdad',roughness:.94,envMapIntensity:.16});if(BK.n){crisp(pageMat);BK.n.repeat.set(2.4,3.4);pageMat.normalMap=BK.n;pageMat.normalScale.set(.55,.55)}
@@ -1426,8 +1438,8 @@ async function buildBook(){
 }
 /* layout */
 function homes(){const m=mob(),out=[];for(let i=0;i<7;i++){if(m){out.push(V3(-.92+.2*Math.sin(i*1.25),4.5-i*.49,-.25+.08*Math.cos(i)))}else{const u=i/6;out.push(V3(-3.7+u*7.4,1.75+Math.sin(u*Math.PI)*.6,-.7+.25*Math.cos(i*1.3)))}}return out}
-function poses(){const m=mob();/* phones: shrink the open book to the screen width and put its spine in the middle */const ms=m?Math.min(1,Math.max(.55,.94*2*9.4*Math.tan(THREE.MathUtils.degToRad(20))*(W/H)/4)):1;return{c:{p:V3(0,m?.55:.05,0),rx:.05,ry:-.32,s:1},o:{p:V3(m?.15+ms:1.25,m?.12:-1.05,.3),rx:-.62,ry:m?0:.03,s:m?ms:1.22}}}
-function coverCam(){if(mob()){const d=Math.max(8.4,2.5/(2*Math.tan(THREE.MathUtils.degToRad(20))*(W/H))/.8);return{p:V3(0,.3,d),t:V3(0,.35,0),sx:.5,sy:.47}}const d=2.8/.74/(2*Math.tan(THREE.MathUtils.degToRad(20)));return{p:V3(0,.15,d),t:V3(0,.05,0),sx:.5,sy:.47}}
+function poses(){const m=mob();/* phones: shrink the open book to the screen width and put its spine in the middle */const ms=m?Math.min(1,Math.max(.55,.94*2*9.4*Math.tan(THREE.MathUtils.degToRad(20))*(W/VH)/4)):1;return{c:{p:V3(0,m?.55:.05,0),rx:.05,ry:-.32,s:1},o:{p:V3(m?.15+ms:1.25,m?.12:-1.05,.3),rx:-.62,ry:m?0:.03,s:m?ms:1.22}}}
+function coverCam(){if(mob()){const d=Math.max(8.4,2.5/(2*Math.tan(THREE.MathUtils.degToRad(20))*(W/VH))/.8);return{p:V3(0,.3,d),t:V3(0,.35,0),sx:.5,sy:.47}}const d=2.8/.74/(2*Math.tan(THREE.MathUtils.degToRad(20)));return{p:V3(0,.15,d),t:V3(0,.05,0),sx:.5,sy:.47}}
 function contentsCam(){if(mob())return{p:V3(.15,2.6,9.4),t:V3(.15,1.9,0),sx:.5,sy:.5};const asp=W/H,need=9.2,d=Math.max(9.6,need/(2*Math.tan(THREE.MathUtils.degToRad(20))*asp));return{p:V3(0,2.1,d),t:V3(0,.45,0),sx:.5,sy:.5}}
 const _a=V3(),_e=V3(),_f=V3();
 /* backdrop: the Milky Way and Andromeda a few hundred million years before they meet (30k-star simulation frame) */
@@ -1515,7 +1527,7 @@ const PDRAW={
  L9(g,s,hot){pHead(g,'The Harbor','Three boats at anchor, and a berth free from 2027.');g.save();g.beginPath();g.rect(X0,280,600,360);g.clip();g.fillStyle='#20303a';g.fillRect(X0,280,600,360);const sea=bkImg('plate_raven','L9'),bo=bkImg('cut_boat','L9');if(sea)g.drawImage(sea,120,0,853,512,X0,280,600,360);
   const S=[[196,596,.3,'Software'],[384,566,.24,'Data'],[566,606,.33,'Machine learning']];if(bo)S.forEach(([x,y,k])=>{const w=bo.naturalWidth*k,h=bo.naturalHeight*k;g.save();g.globalAlpha=.34;g.translate(x,y);g.scale(1,-.7);g.filter='blur(2px) brightness(.5)';g.drawImage(bo,-w/2,-h+6,w,h);g.restore();g.save();g.filter='brightness(.82) saturate(.85)';g.drawImage(bo,x-w/2,y-h,w,h);g.restore();const b=g.createRadialGradient(x,y,2,x,y,w*.5);b.addColorStop(0,'rgba(6,14,18,.55)');b.addColorStop(1,'rgba(6,14,18,0)');g.save();g.translate(x,y);g.scale(1,.1);g.translate(-x,-y);g.fillStyle=b;g.fillRect(x-w,y-w,w*2,w*2);g.restore()});
   {const b=g.createLinearGradient(0,590,0,640);b.addColorStop(0,'rgba(4,10,14,0)');b.addColorStop(1,'rgba(4,10,14,.7)');g.fillStyle=b;g.fillRect(X0,590,600,50)}
-  g.textAlign='center';g.fillStyle='#fbf3df';g.font=`600 17px ${IN}`;S.forEach(([x,,,t])=>g.fillText(t.toUpperCase(),clamp(x,150,590),630));g.restore();g.strokeStyle='#8a6a3a';g.lineWidth=2;g.strokeRect(X0,280,600,360);g.textAlign='left';g.fillStyle=INK;g.font=`400 31px ${IS}`;let y=wrapT(g,'Looking for graduate roles in software, data and machine learning.',X0,704,600,39);g.fillStyle=INK2;g.font=`italic 400 28px ${IS}`;y=wrapT(g,'Graduating from Sunway University, on a Lancaster University degree, in early 2027.',X0,y+12,600,35);hot.push({...pLink(g,'SEND A RAVEN  →',X0,y+42),act:()=>go('raven')})},
+  g.textAlign='center';g.fillStyle='#fbf3df';g.font=`600 17px ${IN}`;S.forEach(([x,,,t])=>g.fillText(t.toUpperCase(),clamp(x,150,590),630));g.restore();g.strokeStyle='#8a6a3a';g.lineWidth=2;g.strokeRect(X0,280,600,360);g.textAlign='left';g.fillStyle=INK;g.font=`400 31px ${IS}`;let y=wrapT(g,'Looking for graduate roles in software, data and machine learning.',X0,704,600,39);g.fillStyle=INK2;g.font=`italic 400 28px ${IS}`;y=wrapT(g,'Graduating in early 2027 with a Lancaster University degree.',X0,y+12,600,35);hot.push({...pLink(g,'SEND A RAVEN  →',X0,y+42),act:()=>go('raven')})},
  R9(g,s,hot){pHead(g,'Guestbook','Sign with your mouse or your finger.');g.fillStyle='#fbf7ec';g.fillRect(X0,280,600,220);g.strokeStyle='#8a6a3a';g.lineWidth=2;g.strokeRect(X0,280,600,220);g.fillStyle='rgba(42,34,25,.25)';g.fillRect(X0+40,450,520,1.4);g.drawImage(inkC('sg',600,220),X0,280);
   hot.push({...pLink(g,'KEEP MY SIGNATURE',X0,548),act(){if(!PG.signed)return;const c=cnv(300,110);c.getContext('2d').drawImage(PG.ink.sg,0,0,300,110);SIGNS=[...SIGNS,{i:c.toDataURL('image/png'),d:new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}].slice(-6);store('atlas-signs',SIGNS);PG.ink.sg=null;PG.signed=false;FX.stamp();redraw('R9')}},{...pLink(g,'CLEAR',X1,548,true),act(){PG.ink.sg=null;PG.signed=false;redraw('R9')}});
   if(!SIGNS.length){g.fillStyle='rgba(42,34,25,.4)';g.font=`italic 400 28px ${IS}`;g.textAlign='center';g.fillText('Be the first name on the page.',384,740);g.textAlign='left'}
@@ -1645,7 +1657,7 @@ function updatePages(t,dt){if(!PG.left)return;const d=PG.to-PG.P;if(!PG.drag&&d)
  /* on phones the reading pages fill the screen one at a time */
  const mb=mob(),sd=PG.side,ts=mb?(sd?1.36:.7):1.28,tx=mb?(sd===1?2*ts:sd===2?0:ts):ts,a=1-Math.exp(-dt*7);if(!PG.sm.s||!PG.P)PG.sm={s:ts,x:tx};PG.sm.s=lerp(PG.sm.s,ts,a);PG.sm.x=lerp(PG.sm.x,tx,a)}
 const popW=()=>clamp(8-PG.P);
-const readPose=()=>({p:V3(PG.sm.x,mob()?.2:lerp(-.1,-.72,popW()),0),rx:lerp(-.62,-1.1,popW()),ry:0,s:PG.sm.s}),readCam=()=>mob()?{p:V3(0,PG.side?3.6:3.2,8.3),t:V3(0,PG.side?.15:.35,0)}:(()=>{const w=popW(),d=lerp(1,1.08,w)*Math.max(5.9,5.7/(2*Math.tan(THREE.MathUtils.degToRad(20))*(W/H)));return{p:V3(0,lerp(1.5,1.75,w)*d/5.9,d),t:V3(0,lerp(-.16,.1,w),0)}})();
+const readPose=()=>({p:V3(PG.sm.x,mob()?.2:lerp(-.1,-.72,popW()),0),rx:lerp(-.62,-1.1,popW()),ry:0,s:PG.sm.s}),readCam=()=>mob()?{p:V3(0,PG.side?3.6:3.2,8.3),t:V3(0,PG.side?.15:.35,0)}:(()=>{const w=popW(),d=lerp(1,1.08,w)*Math.max(5.9,5.7/(2*Math.tan(THREE.MathUtils.degToRad(20))*(W/VH)));return{p:V3(0,lerp(1.5,1.75,w)*d/5.9,d),t:V3(0,lerp(-.16,.1,w),0)}})();
 /* moving about: arrows, buttons, or take a page by its edge and pull */
 function turnTo(i){const S=STEPS();i=clamp(i,0,S.length-1);PG.step=i;const [s,sd]=S[i];if(s!==PG.to){FX.page();PG.cy=.6}PG.to=s;PG.side=sd;pageUI()}
 const turnBy=d=>{if(mode==='contents'&&!busy&&openK>=1)turnTo(PG.step+d)};
@@ -1760,12 +1772,13 @@ BUILD.prologue=async()=>{
   const hit=new THREE.Mesh(new THREE.SphereGeometry(13,8,6),new THREE.MeshBasicMaterial({visible:false}));probe.add(hit);s.add(probe);
   eggs.push({o:probe,id:'sun-probe',t:'A probe, very close to the Sun',m:'Parker Solar Probe is the fastest object people have ever built. It dives through the corona at nearly 700,000 km/h, behind a heat shield like that one.'})}
  /* the black hole hangs where the opening view leaves room for it: beside the Sun on a desktop, above it on a phone */
- const fin={p:V3(.2*K,.55*K,1.3*K),t:V3(0,(mob()?1.07:.92)*K,-.1*K)},hole=await blackHole();{const m=mob(),c=lensCam(fin.p,fin.t,40,m?.5:.29,m?.31:.5),d=V3(...(m?[.02,1-2*Math.max(.272,(156+.075*H)/H)]:[-.17,.44]),.5).unproject(c).sub(c.position).normalize();
-  hole.position.copy(c.position).addScaledVector(d,3000);hole.scale.setScalar(m?Math.min(40,40*W/H/.462):60);s.add(hole);eggs.push({o:hole,id:'sun-comet',t:'A black hole',m:'Its gravity bends light so hard that you can see the far side of its glowing disk above and below it. An hour down there could be years up here, so do not stay long.',act(){hole.userData.flare=1}})}
+ const fin={p:V3(.2*K,.55*K,1.3*K),t:V3(0,(mob()?1.07:.92)*K,-.1*K)},hole=await blackHole();{const m=mob(),c=lensCam(fin.p,fin.t,40,m?.5:.29,m?.31:.5),d0y=1-2*Math.max(.272,(156+.075*H)/H),d=V3(...(m?[.02,d0y]:[-.17,.44]),.5).unproject(c).sub(c.position).normalize();
+  hole.position.copy(c.position).addScaledVector(d,3000);hole.scale.setScalar(m?Math.min(40,40*W/H/.462):60);s.add(hole);
+  if(m){/* on a phone the probe hangs almost as far off as the hole, so that they move together when the phone tilts and it never drifts in front of it */const o=V3(25,341,330),e=V3(.57,d0y-.125,.5).unproject(c).sub(c.position).normalize();probe.position.copy(o);probe.lookAt(0,0,0);probe.scale.setScalar(2600/o.distanceTo(c.position)*.8);probe.userData.far=c.position.clone().addScaledVector(e,2600)}eggs.push({o:hole,id:'sun-comet',t:'A black hole',m:'Its gravity bends light so hard that you can see the far side of its glowing disk above and below it. An hour down there could be years up here, so do not stay long.',act(){hole.userData.flare=1}})}
  return{s,exposure:.95,bloom:.7,eggs,intro:{p:V3(0,.15*K,1.62*K),t:V3(0,0,0)},final:fin,hole,
   credit:'Sun: “Solar Prominence” by <a class="lnk" href="https://sketchfab.com/3d-models/solar-prominence-b5f6ab62bdbf465bb462f94f1a125f52" target="_blank" rel="noopener">Tycho Magnetic Anomaly</a>, CC BY 4.0',
   update(t,dt){T.value+=dt;if(sun)sun.mixer.update(dt);fall(sparks,dt,t,7,0,4);
-   mob()?probe.position.set(25+4*Math.sin(t*.05),341+2*Math.sin(t*.07),330):probe.position.set(22+7*Math.sin(t*.035),336+2*Math.sin(t*.05),330);probe.lookAt(0,0,0);
+   {const f=probe.userData.far;if(f){probe.position.copy(f);probe.position.y+=14*Math.sin(t*.07)}else{probe.position.set(22+7*Math.sin(t*.035),336+2*Math.sin(t*.05),330);probe.lookAt(0,0,0)}}
    hole.userData.tick(t,dt)}}};
 /* ================= woodland kit: grass, ferns, rocks, impostor trees, light shafts ================= */
 const mkR=s=>()=>(s=s*16807%2147483647)/2147483647;
@@ -2744,8 +2757,8 @@ BUILD.cinema=async()=>{
    if(rdy&&st==='wait'&&CINE.films&&e>1.4){CINE.st='lead';CINE.t0=t}
    if(st==='lead'){open=1;house=.1;LD.count(Math.max(0,e-1.6),3);if(e>4.6)CINE.films.length?cinePlay():cineCard()}
    if(st==='cut'){house=.3;if(e>.9)cinePlay()}
-   if(st==='card'){house=.4;if(scrM.map!==LD.t){scrM.map=LD.t;shape(16/9)}LD.card(e)}
-   if(st==='film'){house=CINE.held?.45:.07;if(v.videoWidth&&v.readyState>=2&&CINE.fresh){CINE.fresh=false;vt&&vt.dispose();vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;scrM.map=vt;shape(v.videoWidth/v.videoHeight)}}
+   if(st==='card'){house=.4;if(scrM.map!==LD.t){scrM.map=LD.t;scrM.needsUpdate=true/* video colors are unpacked by another version of the shader */;shape(16/9)}LD.card(e)}
+   if(st==='film'){house=CINE.held?.45:.07;if(v.videoWidth&&v.readyState>=2&&CINE.fresh){CINE.fresh=false;vt&&vt.dispose();vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;scrM.map=vt;scrM.needsUpdate=true/* video colors are unpacked by another version of the shader */;shape(v.videoWidth/v.videoHeight)}}
    op+=(open-op)*Math.min(1,dt*(RM?60:.95));hl+=(house-hl)*Math.min(1,dt*1.3);const k=1-(1-.13)*op*op*(3-2*op);cur.forEach(({g,sd})=>{g.scale.x=-sd*k*(1+.004*Math.sin(t*.8+sd))});
    const lit=st==='film'?(CINE.fresh?0:1):st==='cut'||st==='wait'?0:1,fl=(st==='lead'||st==='card')?.93+.07*Math.sin(t*41)*Math.sin(t*17):1;scrM.color.setScalar(lit*fl);
    if((sT-=dt)<0){sT=.08;const area=fw*fh/(shw*shh);lit?sample(st==='film'?v:LD.t.image,area):film.setScalar(0)}
@@ -2807,7 +2820,7 @@ function closeTip(on,x,y){closeHover=on;let el=$('#ctip');if(!el){el=document.cr
 $('#chapter').addEventListener('click',e=>{if(!popped||!curW||!curW._pl||e.target.closest('.sheet,.btn,#dock'))return;M.x=e.clientX;M.y=e.clientY;const o=wPickAt()||wHover;if(!o){if(curW.tap&&!e.target.closest('a'))curW.tap(ray.ray);return}const egg=eggOf(o);if(egg){egg.act&&egg.act();foundEgg(egg)}else if(curW.click)curW.click(o)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(!e.target.closest('[data-haptic]'))e.preventDefault();go(g.dataset.go)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cvp.classList.contains('on'))return emp(false);if($('#cv').classList.contains('on')||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const i=CHI[mode];if(mode==='contents'&&/^Arrow(Left|Right)$/.test(e.key))turnBy(e.key==='ArrowRight'?1:-1);if(i===undefined)return;if(e.key==='ArrowRight'&&i<CH.length-1)go(CH[i+1].id);if(e.key==='ArrowLeft'&&i>0)go(CH[i-1].id)});
-addEventListener("resize",()=>{W=innerWidth;H=innerHeight;if(GL){renderer.setSize(W,H);composer.setSize(W,H)}size2d();galPose()});
+addEventListener("resize",()=>{W=innerWidth;H=fullH();VH=innerHeight;if(GL){renderer.setSize(W,H);composer.setSize(W,H)}size2d();galPose()});
 $('#toclist').innerHTML=CH.map(c=>`<li><button data-go="${c.id}">${c.n}: ${c.name}, ${c.sub}</button></li>`).join('');
 /* For employers: the CV and what goes with it, all from the same data the worlds use */
 {const out=(u,t,c='')=>`<a ${c?`class="${c}" `:''}href="${u}" target="_blank" rel="noopener">${t}</a>`,sec=(id,t,b)=>`<section id="e-${id}"><h2>${t}</h2>${b}</section>`,fit=(t,d,L)=>`<div><h3>${t}</h3><p>${d}</p>${tags(L)}</div>`;
