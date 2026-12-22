@@ -9,6 +9,9 @@
 <meta property="og:description" content="The portfolio of Azan Babar: open the book, choose a planet and explore small 3D worlds about my studies, work, projects and skills.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#04050a">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta name="claude:search" content="An interactive 3D portfolio built as a storybook atlas. Visitors open the book, choose a chapter from a contents page of planets and fly into small 3D worlds: a road of beacon towers, a castle on a winter lake, a hall of banners, a lamplit wood, an observatory and a tower on a red sea stack, each holding part of a CV, ending in a contact form. Dark, cinematic and fantasy-themed; also a resume site, interactive CV or WebGL showcase.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1661,11 +1664,20 @@ const EVTS={banners:()=>{blip('highpass',2200+Math.random()*2500,1,.25+Math.rand
 /* Music: eight recordings by Kevin MacLeod (CC BY 4.0), prepared by pipeline/music/prep.py. Fetched only once sound is on and the world is open.
    Decoded at 32 kHz to save memory, and let go of when the world is left. Each file ends in a few seconds of silence, so it can simply loop. */
 const MUSIC={book:.68,prologue:.72,road:.68,candles:.74,banners:.72,wood:.72,observatory:.72,raven:.72};
-const decode=u=>new Promise((ok,no)=>{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let c;try{c=new O(2,1,32000)}catch(_){c=SND.ctx}const p=c.decodeAudioData(u.buffer,ok,no);if(p&&p.catch)p.catch(no)});
+const decode=u=>new Promise((ok,no)=>{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;let c;try{c=new O(2,1,32000)}catch(_){c=SND.ctx}const again=e=>{if(c===SND.ctx)return no(e);const q=SND.ctx.decodeAudioData(u.slice().buffer,ok,no);if(q&&q.catch)q.catch(no)};const p=c.decodeAudioData(u.slice().buffer,ok,again);if(p&&p.catch)p.catch(()=>{})});
 async function musicOn(id,bed){if(!MUSIC[id])return;const f=`music_${id}.mp3`,here=()=>SND.on&&SND.bed===bed;try{const t=await rawTxt(f);delete RAW[f];if(!here())return;const b=await decode(b64(t));if(!here())return;const c=SND.ctx,s=c.createBufferSource(),v=c.createGain();s.buffer=b;s.loop=true;v.gain.value=MUSIC[id];s.connect(v).connect(bed.g);s.start();bed.n.push(s)}catch(e){console.warn('music',id,e)}}
 function sndSet(id){if(!SND.on||!SND.ctx||SND.id===id)return;SND.id=id;const c=SND.ctx,old=SND.bed;if(old){old.g.gain.setTargetAtTime(0,c.currentTime,.5);setTimeout(()=>{old.n.forEach(x=>{try{x.stop()}catch(_){}});old.g.disconnect()},2600)}const g=c.createGain();g.gain.value=0;g.gain.setTargetAtTime(1,c.currentTime,.9);g.connect(SND.master);{const am=c.createGain();am.gain.value=MUSIC[id]?.5:1;am.connect(g);SND.bed={g,n:(BEDS[id]||BEDS.book)(am)}}musicOn(id,SND.bed);clearTimeout(SND.tm);const ev=EVTS[id],run=()=>{if(!SND.on||SND.id!==id)return;const w=document.hidden?800:ev();SND.tm=setTimeout(run,w)};if(ev)SND.tm=setTimeout(run,1200)}
-function sndToggle(){if(!SND.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ctx=new A();SND.master=SND.ctx.createGain();SND.master.gain.value=0;SND.master.connect(SND.ctx.destination)}SND.on=!SND.on;SND.ctx.resume();SND.master.gain.setTargetAtTime(SND.on?.5:0,SND.ctx.currentTime,.25);const b=$('#snd');b.setAttribute('aria-pressed',SND.on);b.setAttribute('aria-label',SND.on?'Turn sound off':'Turn sound on');if(SND.on)sndSet(CHI[mode]!==undefined?mode:'book');else{clearTimeout(SND.tm);const o=SND.bed;SND.id=null;SND.bed=null;if(o)setTimeout(()=>o.n.forEach(x=>{try{x.stop()}catch(_){}}),900)}}
-document.addEventListener('visibilitychange',()=>{if(SND.ctx&&SND.on)document.hidden?SND.ctx.suspend():SND.ctx.resume()});
+/* iPhone: Web Audio counts as a ringer sound, so silent mode mutes it. Asking for a "playback" session makes it media, like a video.
+   iPhones older than iOS 16.4 have no such setting; there a silent looping <audio> beside it does the same. */
+function sndMedia(on){try{if(navigator.audioSession){navigator.audioSession.type=on?'playback':'auto';return}}catch(_){}
+ if(!IOS)return;let a=SND.sil;if(!a){if(!on)return;const n=8000,d=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);for(let i=0;i<n;i++)d.setUint8(44+i,128);
+  a=SND.sil=new Audio(URL.createObjectURL(new Blob([d],{type:'audio/wav'})));a.loop=true}
+ if(on){const q=a.play();q&&q.catch(()=>{})}else a.pause()}
+/* a call, Siri or another app can stop the sound; coming back or the next tap starts it again */
+const sndWake=()=>{if(!SND.on||!SND.ctx||document.hidden)return;if(SND.sil&&SND.sil.paused)SND.sil.play().catch(()=>{});if(SND.ctx.state!=='running'){const q=SND.ctx.resume();q&&q.catch(()=>{})}};
+['touchend','click','keydown'].forEach(t=>addEventListener(t,sndWake,{passive:true,capture:true}));addEventListener('pageshow',sndWake);
+function sndToggle(){if(!SND.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ctx=new A();SND.master=SND.ctx.createGain();SND.master.gain.value=0;SND.master.connect(SND.ctx.destination)}SND.on=!SND.on;sndMedia(SND.on);SND.ctx.resume();SND.master.gain.setTargetAtTime(SND.on?(TOUCH?.9:.5):0,SND.ctx.currentTime,.25);const b=$('#snd');b.setAttribute('aria-pressed',SND.on);b.setAttribute('aria-label',SND.on?'Turn sound off':'Turn sound on');if(SND.on)sndSet(CHI[mode]!==undefined?mode:'book');else{clearTimeout(SND.tm);const o=SND.bed;SND.id=null;SND.bed=null;if(o)setTimeout(()=>o.n.forEach(x=>{try{x.stop()}catch(_){}}),900)}}
+document.addEventListener('visibilitychange',()=>{if(SND.ctx&&SND.on){if(document.hidden){SND.ctx.suspend();SND.sil&&SND.sil.pause()}else sndWake()}});
 
 /* the visitor's own hour decides the light over the Raven Post (?hour=0–23 to look at another one) */
 const HOUR=(()=>{const q=/[?&]hour=(\d+)/.exec(location.search);return q?+q[1]%24:new Date().getHours()})(),TOD=HOUR<5||HOUR>=20?'night':HOUR<8?'dawn':HOUR<16?'day':'dusk';
