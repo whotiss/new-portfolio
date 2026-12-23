@@ -499,7 +499,9 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 let w=(q.match(/[?&]wx=(clear|storm|snow)/)||[])[1];if(!w){const d=new Date(),n=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(n>>>8)%100;w=k<64?'clear':k<82?'storm':'snow'}window.NOW=[t,w];
 const M=(as,u)=>{const l=document.createElement('link');l.rel=as?'preload':'modulepreload';if(as)l.as=as;l.crossOrigin='anonymous';l.href=u;document.head.appendChild(l)};
 ['build/three.module.min.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js','postprocessing/OutputPass.js','postprocessing/ShaderPass.js','shaders/FXAAShader.js','postprocessing/Pass.js','environments/RoomEnvironment.js','geometries/RoundedBoxGeometry.js','utils/BufferGeometryUtils.js','loaders/GLTFLoader.js','libs/meshopt_decoder.module.js','math/MeshSurfaceSampler.js','objects/Sky.js','objects/Reflector.js','utils/SkeletonUtils.js','postprocessing/MaskPass.js','shaders/OutputShader.js','shaders/CopyShader.js','shaders/LuminosityHighPassShader.js'].forEach((f,i)=>M(0,'https://cdn.jsdelivr.net/npm/three@0.170.0/'+(i?'examples/jsm/':'')+f));
-const S=(matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',cl=w==='clear',night=cl&&t==='night',k=!cl?w+'_':t==='night'||t==='dawn'?t+'_':'',G='g_2k_stars_milky_way.jpg',B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin '+G},c=location.hash.slice(1)||'cover';B.employers=B.cover;
+const S=(matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',cl=w==='clear',night=cl&&t==='night',k=!cl?w+'_':t==='night'||t==='dawn'?t+'_':'',G='g_2k_stars_milky_way.jpg';/* phones draw these in half the size, from copies made for them */
+SM=window.SMALL={};if(S)'raven_tower.glb quarry.glb rr_stack.glb lamp.glb projector.glb crate.glb wardrobe.glb rowboat.glb owl.glb rr_soil_diff.webp rr_soil_nor.webp rr_cliff_diff.webp rr_cliff_nor.webp waternormals.jpg dirt_color.jpg dirt_normal.jpg grass.jpg moon_near.webp moon_1024.jpg snow_scan.webp snow_scan_n.webp fir_views.webp'.split(' ').forEach(f=>SM[f]=f.replace('.glb','_s.glb').replace(/\.(jpg|webp)$/,'_s.webp'));
+const B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin '+G},c=location.hash.slice(1)||'cover';B.employers=B.cover;
 B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_continental_c.webp p_smac.webp p_lava.webp p_smac_c.webp p_barren.webp p_frozen.webp p_lava_e.webp p_lava_n.webp p_smac_n.webp p_barren_n.webp p_frozen_n.webp p_continental_s.webp p_continental_n.webp saturn_ring.webp'+` saturn_clouds${s}.webp saturn_body${s}.webp`;
 B.cinema='cinema.glb';
 B.prologue='sun.glb parker.glb bh_disk.webp '+G;
@@ -509,7 +511,7 @@ B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion.glb hall_lightmap
 B.wood='wardrobe.glb elk.glb firs.glb quarry.glb lamp.glb fir_views.webp fir_needles.webp fir_bark.webp snow_scan.webp snow_scan_n.webp dirt_color.jpg dirt_normal.jpg grass.jpg portal_valley.webp moon_near.webp blend_wood.webp blend_wood.bin'+(night?' '+G:'');
 B.observatory=`moon_lit${s}.webp moon_lit2${s}.webp moon_dust${s}.webp sky_mw${s}.webp moon_h${s}.bin moon_h2${s}.bin station${s}.glb armillary${s}.glb lander${s}.glb habitat.glb saturn_body${s}.webp saturn_clouds${s}.webp saturn_ring.webp blend_observatory.webp blend_observatory.bin moon_1024.jpg`;
 B.raven='raven_tower.glb quarry.glb rr_stack.glb crow.glb projector.glb crate.glb castle_wall.jpg rr_soil_diff.webp rr_soil_nor.webp rr_cliff_diff.webp rr_cliff_nor.webp waternormals.jpg blend_raven.bin'+(night?` ${G} moon_near.webp`:'')+(cl?'':` raven_${w}${s}.webp`);
-const P=window.PRE={};(B[c]||'').split(' ').filter(Boolean).forEach(f=>{const d=/\.(glb|bin)$/.test(f),u='assets/'+f+(d?'.txt':'');if(d||/^(moon_lit|moon_dust|sky_mw)/.test(f))(P[u]=fetch(u)).catch(()=>{delete P[u]});else M('image',u)})})();
+const P=window.PRE={};(B[c]||'').split(' ').filter(Boolean).forEach(f=>{f=SM[f]||f;const d=/\.(glb|bin)$/.test(f),u='assets/'+f+(d?'.txt':'');if(d||/^(moon_lit|moon_dust|sky_mw)/.test(f))(P[u]=fetch(u)).catch(()=>{delete P[u]});else M('image',u)})})();
 </script>
 </head>
 <body>
@@ -983,20 +985,21 @@ function tween(dur,fn,ez=x=>x){return new Promise(res=>{if(RM||dur<=0){fn(1);res
 function runTweens(){const n=performance.now();for(const w of TW){const k=Math.min(1,(n-w.t0)/w.d);w.fn(w.ez(k));if(k>=1){TW.delete(w);w.res()}}}
 
 /* ================= assets ================= */
+/* the phone's own copy of a file, where there is one (the list is at the top of the page) */const small=f=>SMALL[f]||f;
 const texL=new THREE.TextureLoader(),gltfL=new GLTFLoader(),CACHE={};gltfL.setMeshoptDecoder(MeshoptDecoder);
 let pend=0,done=0;const prog=()=>{const l=$('#loading');if(l)l.style.setProperty('--p',pend?done/pend:1)};
 const track=p=>{pend++;prog();return p.finally(()=>{done++;prog()})};
 const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;
-function tex(f,o={}){const key=f+(o.lin?'#l':'')+(o.mirror?'#m':'');return CACHE[key]??=track(new Promise(res=>{let n=0;const get=()=>texL.load(BASE+f,t=>{if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep||o.mirror){t.wrapS=t.wrapT=o.mirror?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);res(t)},undefined,()=>{if(n++<3)return setTimeout(get,400*n*n);console.warn('texture failed',f);delete CACHE[key];res(WHITE)});get()}))}
+function tex(f,o={}){const key=f+(o.lin?'#l':'')+(o.mirror?'#m':'');return CACHE[key]??=track(new Promise(res=>{let n=0;const get=()=>texL.load(BASE+small(f),t=>{if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep||o.mirror){t.wrapS=t.wrapT=o.mirror?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);res(t)},undefined,()=>{if(n++<3)return setTimeout(get,400*n*n);console.warn('texture failed',f);delete CACHE[key];res(WHITE)});get()}))}
 /* binaries are base64 text (the artifact host serves text); the native decoder is much faster than a charCodeAt loop where it exists */
 /* a weak signal drops requests now and then: ask again (after .4, 1.6 and 3.6 s) before going without */
-const RAW={};const getTxt=(u,n=1)=>{const p=window.PRE&&PRE[u];/* already on its way: see the head of the page */if(p){delete PRE[u];return p.catch(()=>getTxt(u,n))}return fetch(u).catch(e=>{if(n>3)throw e;return new Promise(r=>setTimeout(r,400*n*n)).then(()=>getTxt(u,n+1))})};const rawTxt=f=>RAW[f]??=getTxt(BASE+f+'.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).catch(e=>{delete RAW[f];throw e});
+const RAW={};const getTxt=(u,n=1)=>{const p=window.PRE&&PRE[u];/* already on its way: see the head of the page */if(p){delete PRE[u];return p.catch(()=>getTxt(u,n))}return fetch(u).catch(e=>{if(n>3)throw e;return new Promise(r=>setTimeout(r,400*n*n)).then(()=>getTxt(u,n+1))})};const rawTxt=f=>RAW[f]??=getTxt(BASE+small(f)+'.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).catch(e=>{delete RAW[f];throw e});
 const b64=b=>{b=b.trim();if(Uint8Array.fromBase64)try{return Uint8Array.fromBase64(b)}catch(e){}const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 function glb(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return gltfL.parseAsync(b64(b).buffer,'')}).catch(e=>{console.warn('model failed',f,e);delete CACHE[f];return null}))}
 function binI16(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return new Int16Array(b64(b).buffer)}).catch(e=>{console.warn('data failed',f,e);return null}))}
 /* large pictures, decoded away from the main thread so the page does not freeze while they unpack. They come unflipped (flipY=false): shaders read v downward */
-const BMP=/^(moon_lit|moon_dust|sky_mw)/;const rawBlob=f=>RAW[f]??=getTxt(BASE+f).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).catch(e=>{delete RAW[f];throw e});
-function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await createImageBitmap(await rawBlob(f));t=new THREE.Texture(i);/* a phone has no room for a second copy once the graphics chip has it */if(LITE)t.onUpdate=()=>{t.onUpdate=null;i.close()}}catch(e){t=await texL.loadAsync(BASE+f).catch(()=>{console.warn('texture failed',f);delete CACHE[f];return null});if(!t)return WHITE}
+const BMP=/^(moon_lit|moon_dust|sky_mw)/;const rawBlob=f=>RAW[f]??=getTxt(BASE+small(f)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).catch(e=>{delete RAW[f];throw e});
+function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await createImageBitmap(await rawBlob(f));t=new THREE.Texture(i);/* a phone has no room for a second copy once the graphics chip has it */if(LITE)t.onUpdate=()=>{t.onUpdate=null;i.close()}}catch(e){t=await texL.loadAsync(BASE+small(f)).catch(()=>{console.warn('texture failed',f);delete CACHE[f];return null});if(!t)return WHITE}
  delete RAW[f];t.flipY=false;if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.flat){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);t.needsUpdate=true;return t})())}
 /* load ahead: while the visitor reads, the next worlds' files download and their models parse, so a chapter opens without the wait.
    Desktop fetches every world in chapter order; phones (LITE) only the world they point at and the next chapter, to spare mobile data. */
@@ -1009,7 +1012,7 @@ const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_wa
   :['sky_mw.webp','moon_lit.webp','moon_lit2.webp','moon_h.bin','moon_h2.bin','moon_dust.webp','station.glb','armillary.glb','habitat.glb','lander.glb','saturn_body.webp','saturn_clouds.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin'],
  raven:['projector.glb','crate.glb','quarry.glb','raven_tower.glb','rr_stack.glb','crow.glb','castle_wall.jpg','rr_soil_diff.webp','rr_soil_nor.webp','rr_cliff_diff.webp','rr_cliff_nor.webp','waternormals.jpg','blend_raven.bin']};
 const IMGS={};
-function preImg(f){return IMGS[f]??=new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=i.onerror=()=>res(i);i.src=BASE+f})}
+function preImg(f){return IMGS[f]??=new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=i.onerror=()=>res(i);i.src=BASE+small(f)})}
 function fetchAhead(f){if(BMP.test(f))return CACHE[f]||rawBlob(f).catch(()=>{});if(/\.glb$/.test(f)&&!LITE)return glb(f);if(/\.(glb|bin)$/.test(f))return CACHE[f]?CACHE[f]:rawTxt(f).catch(()=>{});return preImg(f)}
 const AQ=[],AD=new Set();let aRun=false;
 function ahead(ids,first){for(const id of [].concat(ids)){if(!id||AD.has(id)||!NEED[id])continue;const k=AQ.indexOf(id);if(k>=0)AQ.splice(k,1);first?AQ.unshift(id):AQ.push(id)}if(!aRun)aNext()}
@@ -1037,7 +1040,7 @@ function freeScene(s,whole,next){if(!s||!renderer)return;const T=new Set(),add=v
  s.traverse(o=>{if(o.isReflector){if(!whole)return;o.dispose()}if(o.isInstancedMesh)o.dispose();if(o.isLight&&whole&&o.dispose)o.dispose();o.geometry&&o.geometry.dispose();o.skeleton&&whole&&o.skeleton.dispose();
   for(const m of o.material?[].concat(o.material):[]){for(const k in m)add(m[k]);for(const u of [m.uniforms,(renderer.properties.get(m)||{}).uniforms])if(u)for(const k in u)add(u[k]&&u[k].value);if(whole)m.dispose()}});
  /* what the next world draws too (the stars, Saturn) stays where it is */
- const N=new Set(NEED[next]||[]);for(const t of T)if(t!==WHITE&&t!==glowTex&&!(t.image&&t.image.src&&N.has(t.image.src.split('/').pop()))){if(!t.isRenderTargetTexture)t.dispose();else if(whole&&t.userData.rt)t.userData.rt.dispose()}}
+ const N=new Set((NEED[next]||[]).map(small));for(const t of T)if(t!==WHITE&&t!==glowTex&&!(t.image&&t.image.src&&N.has(t.image.src.split('/').pop()))){if(!t.isRenderTargetTexture)t.dispose();else if(whole&&t.userData.rt)t.userData.rt.dispose()}}
 const VOID=new THREE.Scene(),BOOKF=/^(saturn_|g_|sun|moon_1024|p_|paper|leather|env)/;
 function evict(keep){for(const id in WORLDS){if(id===keep)continue;const p=WORLDS[id];delete WORLDS[id];Promise.resolve(p).then(w=>w&&freeScene(w.s,true)).catch(()=>{})}
  const N=new Set(NEED[keep]||[]);AD.clear();if(keep)AD.add(keep);for(const o of [CACHE,RAW,IMGS])for(const k in o)if(!BOOKF.test(k)&&!N.has(k.replace(/#.*/,'')))delete o[k]}
