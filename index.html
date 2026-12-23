@@ -499,8 +499,9 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 let w=(q.match(/[?&]wx=(clear|storm|snow)/)||[])[1];if(!w){const d=new Date(),n=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(n>>>8)%100;w=k<64?'clear':k<82?'storm':'snow'}window.NOW=[t,w];
 const M=(as,u)=>{const l=document.createElement('link');l.rel=as?'preload':'modulepreload';if(as)l.as=as;l.crossOrigin='anonymous';l.href=u;document.head.appendChild(l)};
 ['build/three.module.min.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js','postprocessing/OutputPass.js','postprocessing/ShaderPass.js','shaders/FXAAShader.js','postprocessing/Pass.js','environments/RoomEnvironment.js','geometries/RoundedBoxGeometry.js','utils/BufferGeometryUtils.js','loaders/GLTFLoader.js','libs/meshopt_decoder.module.js','math/MeshSurfaceSampler.js','objects/Sky.js','objects/Reflector.js','utils/SkeletonUtils.js','postprocessing/MaskPass.js','shaders/OutputShader.js','shaders/CopyShader.js','shaders/LuminosityHighPassShader.js'].forEach((f,i)=>M(0,'https://cdn.jsdelivr.net/npm/three@0.170.0/'+(i?'examples/jsm/':'')+f));
-const S=(matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin g_2k_stars_milky_way.jpg'},c=location.hash.slice(1)||'cover',nt=t==='night'&&w==='clear';B.employers=B.cover;
+const S=(matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin g_2k_stars_milky_way.jpg'},c=location.hash.slice(1)||'cover';B.employers=B.cover;
 B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_continental_c.webp p_smac.webp p_lava.webp saturn_clouds.webp saturn_body.webp';
+B.cinema='cinema.glb';
 B.prologue='sun.glb parker.glb bh_disk.webp g_2k_stars_milky_way.jpg';
 B.road='road_r_da.bin projector.glb anduril.glb elk.glb crate.glb Stork.glb grass.jpg';
 B.candles=`castle${s}.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb`;
@@ -1465,10 +1466,11 @@ const bookScene=new THREE.Scene();bookScene.background=new THREE.Color('#04050a'
 let book,coverPivot,block,beads=[],strMesh,flow,flowPos,curve=null,cg=null;
 let openK=0,zooming=false,hoverIdx=-1,listHover=null,settled=false,closeHover=false;
 async function buildBook(){
+ const PA=Promise.all([tex('paper_c.webp'),tex('leather_c.webp'),tex('paper_n.webp',{rep:1,lin:1})]);buildGalaxy();
  if(document.fonts){try{await Promise.race([Promise.all([document.fonts.load(`400 80px ${IS}`),document.fonts.load(`italic 400 40px ${IS}`),document.fonts.load(`500 24px ${IN}`),document.fonts.load("700 50px 'Alegreya SC'"),...Object.keys(WF).map(k=>document.fonts.load(wfont(k,40)))]),new Promise(r=>setTimeout(r,2500))])}catch(e){}}
- {const [a,b,n]=await Promise.all([tex('paper_c.webp'),tex('leather_c.webp'),tex('paper_n.webp',{rep:1,lin:1})]);BK.paper=a&&a.image;BK.lea=b&&b.image;BK.n=n}
+ {const [a,b,n]=await PA;BK.paper=a&&a.image;BK.lea=b&&b.image;BK.n=n}
  bookScene.environment=roomEnv();bookScene.environmentIntensity=.32;
- nightSky(bookScene,{k:.5,rx:.9,ry:0,rz:.5});buildGalaxy();
+ nightSky(bookScene,{k:.5,rx:.9,ry:0,rz:.5});
  const key=new THREE.DirectionalLight('#fff1dc',2.1);key.position.set(-3,4,6);const rim=new THREE.DirectionalLight('#8fb4ff',1.4);rim.position.set(5,2.5,-4);bookScene.add(key,rim,new THREE.HemisphereLight('#3a4a70','#050608',.35));
  const BW=2,BH=2.8,CT=.055,PD=.32,zc=PD/2+CT/2;
  const S=1024/300,coverMat=foilMat(1024,1434,'#16203a',(g,f)=>coverArt(g,f,S));
@@ -1489,7 +1491,6 @@ async function buildBook(){
  book.userData.marker=i=>{const r=TOC.rows[i];return V3(.025+(r.mu-.5)*(BW-.07),(r.mv-.5)*(BH-.1),PD/2+.01)};
  buildPages(BW,BH,PD,zc,CT,pageMat);
  cg=new THREE.Group();bookScene.add(cg);
- beads=await Promise.all(CH.map(async(c,i)=>{const g=await makePlanet(c.id);g.scale.setScalar(.001);g.visible=false;cg.add(g);return{g,i,id:c.id,h:0,e:0,pos:V3()}}));
  strMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:hdr('#cfe4ff',1.6),transparent:true,opacity:.7,depthWrite:false}));strMesh.visible=false;cg.add(strMesh);
  flowPos=new Float32Array(70*3);const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(flowPos,3));
  flow=new THREE.Points(fg,new THREE.PointsMaterial({map:glowTex,color:hdr('#e6f0ff',1.6),size:.07,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));flow.frustumCulled=false;flow.visible=false;cg.add(flow);
@@ -1679,7 +1680,7 @@ function cutSpine(P,T,H,I){for(const c of[-.1,-.06,-.02,.02,.06,.1]){const E=new
    if(!A){const m=cut(b,d);O.push(a,b,m,a,m,d)}else if(!B){const m=cut(a,d);O.push(a,b,m,m,b,d)}else if(!D){const m=cut(a,b);O.push(a,m,d,m,b,d)}else{const m=cut(a,b),o=cut(a,d);O.push(a,m,o,m,b,d,m,d,o)}}
   I=O}return I}
 /* one at a time, so nothing stutters: the page being read first, then the ones around it. Phones stay two pages ahead */
-let mRun=false;function minis(){if(mRun||!renderer||!book||(LITE&&CHI[mode]!==undefined))return;const c=Math.max(1,Math.round(PG.P||0));if(LITE)for(let i=0;i<7;i++)if(Math.abs(i+1-c)>2)dropMini(i);const L=[0,1,2,3,4,5,6].filter(i=>!PG.pops[i]&&(!LITE||Math.abs(i+1-c)<=2)).sort((a,b)=>Math.abs(a+1-c)-Math.abs(b+1-c)||b-a);if(!L.length)return;mRun=true;
+let mRun=false;function minis(){if(mRun||!renderer||!book||!beads.length||(LITE&&CHI[mode]!==undefined))return;const c=Math.max(1,Math.round(PG.P||0));if(LITE)for(let i=0;i<7;i++)if(Math.abs(i+1-c)>2)dropMini(i);const L=[0,1,2,3,4,5,6].filter(i=>!PG.pops[i]&&(!LITE||Math.abs(i+1-c)<=2)).sort((a,b)=>Math.abs(a+1-c)-Math.abs(b+1-c)||b-a);if(!L.length)return;mRun=true;
  const go=()=>popFor(L[0]).userData.ready.finally(()=>{mRun=false;setTimeout(minis,40)});busy?setTimeout(()=>{mRun=false;minis()},500):go()}
 function popFor(i){let p=PG.pops[i];if(p)return p;const id=CH[i].id;p=new THREE.Group();p.position.set(-1,POP.y,0);p.visible=false;p.userData={k:0,id};book.add(p);PG.pops[i]=p;
  p.userData.ready=Promise.all([glb('mini_'+id+'.glb'),tex('mini_'+id+'.webp')]).then(([g,t])=>{if(!g)return;t.flipY=false;t.anisotropy=maxAniso;t.needsUpdate=true;try{renderer.initTexture(t)}catch(e){}const m=miniMat(t,id),w=new THREE.Group(),o=new THREE.Group();g.scene.updateMatrixWorld(true);
@@ -3167,7 +3168,14 @@ async function relook(tod,wx){if(busy||!CHIP_WX())return false;busy=true;const h
  }finally{reLook=false;busy=false;if(queued){const q=queued;queued=null;if(q!==mode)go(q)}}}
 /* the book takes seconds to make on a phone: someone who arrives by a link to a world gets the world first */
 let reLook=false;const CHIP_WX=()=>GL&&LOOKW.includes(mode);
-let bookP=null;const needBook=()=>bookP??=(async()=>{await buildBook();await warm(bookScene)})();
+let bookP=null,beadP=null;const needBook=()=>bookP??=(async()=>{await buildBook();await warm(bookScene)})();
+/* the planets come out of the book when it opens. The closed cover shows without waiting for them (the Sun alone is over a megabyte) and
+   they are made ready behind it, a picture a frame, so the book on the cover keeps moving */
+const needBeads=()=>beadP??=(async()=>{await needBook();const L=await Promise.all(CH.map(async(c,i)=>{const g=await makePlanet(c.id);g.scale.setScalar(.001);g.visible=false;return{g,i,id:c.id,h:0,e:0,pos:V3()}}));
+ if(GL&&(!LITE||CHI[mode]===undefined)){const T=new Set(),o=new THREE.Group(),t=renderer.getRenderTarget();let p=null;L.forEach(b=>{o.add(b.g);b.g.traverse(m=>{for(const q of m.material?[].concat(m.material):[])for(const v of [...Object.values(q),...Object.values(q.uniforms||{}).map(u=>u&&u.value)])if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isCubeTexture)T.add(v)})});
+  try{renderer.setRenderTarget(composer.readBuffer);p=renderer.compileAsync(o,camera,bookScene)}catch(e){}finally{renderer.setRenderTarget(t)}try{await p}catch(e){}
+  for(const v of T){if(mode==='cover'&&!busy&&!qHold)await new Promise(r=>requestAnimationFrame(r));try{renderer.initTexture(v)}catch(e){}}}
+ L.forEach(b=>cg.add(b.g));beads=L;setTimeout(minis,200)})();
 
 /* observatory constellations (3D) */
 let conStars=[];
@@ -3201,6 +3209,7 @@ async function go(h){
  try{
   if(!GL){setHash(h);await render(h);return}
   if(mode==='contents'&&h==='cover'&&PG.P>0){PG.step=0;PG.side=0;PG.to=0;pageUI();while(PG.P>0)await new Promise(r=>setTimeout(r,30))}
+  if((mode==='cover'||mode==='contents')&&!beads.length)await needBeads();
   if(mode==='cover'&&h==='contents'){showView(null);settled=false;await tween(3.4,k=>{openK=k});setHash(h);await render(h)}
   else if(mode==='contents'&&h==='cover'){showView(null);settled=false;hoverIdx=-1;listHover=null;closeTip(false);drawTOC(-1);const k0=Math.min(openK,.87);await tween(2.9,k=>{openK=k0*(1-k)});setHash(h);await render(h)}
   else if(mode==='contents'&&CHI[h]!==undefined&&PG.P>0){showView(null);zooming=true;const wp=world(h),p0=D.pos.clone(),t0=D.tgt.clone(),t1=book.localToWorld(V3(-1,.7,.7)),p1=t1.clone().add(p0.clone().sub(t1).multiplyScalar(.34));await Promise.all([tween(1.15,k=>{const e=ease(k);D.pos.lerpVectors(p0,p1,e);D.tgt.lerpVectors(t0,t1,e)}),new Promise(r=>setTimeout(r,600)).then(()=>veil(1,WC[h],.5))]);setHash(h);await render(h,wp)}
@@ -3240,9 +3249,9 @@ function frost(){if(frost.on)return;frost.on=1;const st=document.documentElement
 async function render(h,wp){
  h=h||'cover';if(mode==='cinema'&&h!=='cinema')cineOff();if(h==='cinema')return cineShow();qHold=true;const c=CH.find(c=>c.id===h);mode=c?h:(h==='contents'?'contents':'cover');
  document.title=c?c.name+' · Azan Babar':'The Atlas of Azan';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet(h);wxUI();$('#cv').classList.remove('on');clearLabels();popped=false;if(c)$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
- if(GL&&!c&&!book){veil(1,WC.book,0);const vb=setTimeout(()=>$('#veil').classList.add('wait'),350);scene=VOID;curW=null;if(LITE)evict(null);await needBook();clearTimeout(vb);$('#veil').classList.remove('wait');if(mode!==(h==='contents'?h:'cover'))return}
+ if(GL&&!c&&!book){veil(1,WC.book,0);const vb=setTimeout(()=>$('#veil').classList.add('wait'),350);scene=VOID;curW=null;if(LITE)evict(null);await(h==='contents'?needBeads():needBook());clearTimeout(vb);$('#veil').classList.remove('wait');if(mode!==(h==='contents'?h:'cover'))return}
  if(GL&&LITE){if(c){veil(1,WC[h],0);scene=VOID;curW=null;freeBook(h)}else{PG.mc=-1}evict(c?h:null)}
- if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;return}
+ if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;setTimeout(needBeads,900);return}
  const i=CHI[h],ch=$('#chapter'),re=reLook;if(!re){ch.classList.remove('pop','live','prime');ch.dataset.ch=h;showView('chapter');ch.scrollTop=0;
  $('#stage').innerHTML=`<div class="head"><div class="num">${c.n} · ${c.sub}</div><h1>${c.name}</h1><p class="epi">${c.epi}</p></div>${CHIP[h]||''}`;
  $('#sheet').innerHTML=P[h]()+nav(i);$('.page').scrollTop=0;bind(h)}grpHover=-1;skHover=-1;
@@ -3472,12 +3481,12 @@ function loop(){
  drawTrail(dt);requestAnimationFrame(loop)}
 (async()=>{
  buildDock();
- let h=location.hash.slice(1)||'cover';if(GL&&(CHI[h]===undefined||h==='prologue'))roomScene();if(GL){if(CHI[h]===undefined&&h!=='cinema')await needBook()}else{glc.style.display='none'}
+ let h=location.hash.slice(1)||'cover';if(GL&&(CHI[h]===undefined||h==='prologue'))roomScene();if(GL){if(CHI[h]===undefined&&h!=='cinema')await(h==='contents'?needBeads():needBook())}else{glc.style.display='none'}
  const E0=h==='employers';if(E0){h='cover';emp(true)}if(h==='contents')openK=1;await render(h);if(E0)emp(true);
  /* one full frame behind the loading screen compiles the post-processing passes and the backdrop, so the first visible frame does not */
  if(GL)try{/* the glass is part of the picture from the first frame: without it the last step was compiled twice */glassFrame(.016);rp.scene=scene;composer.render(0)}catch(e){}
  $('#loading').classList.add('done');requestAnimationFrame(loop);
- if(GL){setTimeout(minis,200);if(!LITE&&!/[?&]noahead/.test(location.search)){const w=()=>!book||PG.pops.filter(Boolean).length>=7&&!mRun?ahead(CH.map(c=>c.id)):setTimeout(w,300);setTimeout(w,900)}}
+ if(GL){if(!book)setTimeout(minis,200);if(!LITE&&!/[?&]noahead/.test(location.search)){const w=()=>!book||PG.pops.filter(Boolean).length>=7&&!mRun?ahead(CH.map(c=>c.id)):setTimeout(w,300);setTimeout(w,900)}}
 })();
 </script>
 </body>
