@@ -491,6 +491,25 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 #contents.read .hint{opacity:0;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>
+/* A head start. The page's own code can only ask for its files once all of it and three.js have arrived, so the first view's own files and
+   three.js are asked for here, the moment the page begins to load. What a link points at decides the list (see NEED for the full lists: a
+   file missing here only comes a little later, and one that is no longer used should be taken out). The hour and the weather are set here too. */
+(()=>{const q=location.search,h=(q.match(/[?&]hour=(\d+)/)||[])[1],H=h?+h%24:new Date().getHours(),t=H<5||H>=20?'night':H<8?'dawn':H<16?'day':'dusk';
+let w=(q.match(/[?&]wx=(clear|storm|snow)/)||[])[1];if(!w){const d=new Date(),n=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(n>>>8)%100;w=k<64?'clear':k<82?'storm':'snow'}window.NOW=[t,w];
+const M=(as,u)=>{const l=document.createElement('link');l.rel=as?'preload':'modulepreload';if(as)l.as=as;l.crossOrigin='anonymous';l.href=u;document.head.appendChild(l)};
+['build/three.module.min.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js','postprocessing/OutputPass.js','postprocessing/ShaderPass.js','shaders/FXAAShader.js','postprocessing/Pass.js','environments/RoomEnvironment.js','geometries/RoundedBoxGeometry.js','utils/BufferGeometryUtils.js','loaders/GLTFLoader.js','libs/meshopt_decoder.module.js','math/MeshSurfaceSampler.js','objects/Sky.js','objects/Reflector.js','utils/SkeletonUtils.js','postprocessing/MaskPass.js','shaders/OutputShader.js','shaders/CopyShader.js','shaders/LuminosityHighPassShader.js'].forEach((f,i)=>M(0,'https://cdn.jsdelivr.net/npm/three@0.170.0/'+(i?'examples/jsm/':'')+f));
+const S=(matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin g_2k_stars_milky_way.jpg'},c=location.hash.slice(1)||'cover',nt=t==='night'&&w==='clear';B.employers=B.cover;
+B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_continental_c.webp p_smac.webp p_lava.webp saturn_clouds.webp saturn_body.webp';
+B.prologue='sun.glb parker.glb bh_disk.webp g_2k_stars_milky_way.jpg';
+B.road='road_r_da.bin projector.glb anduril.glb elk.glb crate.glb Stork.glb grass.jpg';
+B.candles=`castle${s}.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb`;
+B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion.glb hall_lightmap${s}.webp`;
+B.wood='wardrobe.glb elk.glb firs.glb quarry.glb lamp.glb fir_views.webp fir_needles.webp fir_bark.webp snow_scan.webp snow_scan_n.webp dirt_color.jpg dirt_normal.jpg grass.jpg portal_valley.webp';
+B.observatory=`moon_lit${s}.webp moon_lit2${s}.webp moon_dust${s}.webp sky_mw${s}.webp moon_h${s}.bin moon_h2${s}.bin station${s}.glb armillary${s}.glb lander${s}.glb habitat.glb`;
+B.raven='raven_tower.glb quarry.glb rr_stack.glb crow.glb projector.glb crate.glb castle_wall.jpg rr_soil_diff.webp rr_soil_nor.webp rr_cliff_diff.webp rr_cliff_nor.webp waternormals.jpg'+(w==='clear'?'':` raven_${w}${s}.webp`);
+const P=window.PRE={};(B[c]||'').split(' ').filter(Boolean).forEach(f=>{const d=/\.(glb|bin)$/.test(f),u='assets/'+f+(d?'.txt':'');if(d||/^(moon_lit|moon_dust|sky_mw)/.test(f))(P[u]=fetch(u)).catch(()=>{delete P[u]});else M('image',u)})})();
+</script>
 </head>
 <body>
 <canvas id="gl" class="full" aria-hidden="true"></canvas>
@@ -970,7 +989,7 @@ const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.n
 function tex(f,o={}){const key=f+(o.lin?'#l':'')+(o.mirror?'#m':'');return CACHE[key]??=track(new Promise(res=>{let n=0;const get=()=>texL.load(BASE+f,t=>{if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep||o.mirror){t.wrapS=t.wrapT=o.mirror?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);res(t)},undefined,()=>{if(n++<3)return setTimeout(get,400*n*n);console.warn('texture failed',f);delete CACHE[key];res(WHITE)});get()}))}
 /* binaries are base64 text (the artifact host serves text); the native decoder is much faster than a charCodeAt loop where it exists */
 /* a weak signal drops requests now and then: ask again (after .4, 1.6 and 3.6 s) before going without */
-const RAW={};const getTxt=(u,n=1)=>fetch(u).catch(e=>{if(n>3)throw e;return new Promise(r=>setTimeout(r,400*n*n)).then(()=>getTxt(u,n+1))});const rawTxt=f=>RAW[f]??=getTxt(BASE+f+'.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).catch(e=>{delete RAW[f];throw e});
+const RAW={};const getTxt=(u,n=1)=>{const p=window.PRE&&PRE[u];/* already on its way: see the head of the page */if(p){delete PRE[u];return p.catch(()=>getTxt(u,n))}return fetch(u).catch(e=>{if(n>3)throw e;return new Promise(r=>setTimeout(r,400*n*n)).then(()=>getTxt(u,n+1))})};const rawTxt=f=>RAW[f]??=getTxt(BASE+f+'.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).catch(e=>{delete RAW[f];throw e});
 const b64=b=>{b=b.trim();if(Uint8Array.fromBase64)try{return Uint8Array.fromBase64(b)}catch(e){}const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
 function glb(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return gltfL.parseAsync(b64(b).buffer,'')}).catch(e=>{console.warn('model failed',f,e);delete CACHE[f];return null}))}
 function binI16(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return new Int16Array(b64(b).buffer)}).catch(e=>{console.warn('data failed',f,e);return null}))}
@@ -1755,8 +1774,7 @@ document.addEventListener('visibilitychange',()=>{if(SND.ctx&&SND.on){if(documen
 /* The visitor's own hour decides the light and the date decides the weather: the same for everyone who opens the book on that day, and clear
    most of the time. ?hour=0-23 and ?wx=clear|storm|snow pick others. The weather button changes both while the page is open (see relook), so
    whatever is worked out from them ahead of time goes through onLook, which runs it again after a change */
-let TOD=(()=>{const q=/[?&]hour=(\d+)/.exec(location.search),h=q?+q[1]%24:new Date().getHours();return h<5||h>=20?'night':h<8?'dawn':h<16?'day':'dusk'})(),
- WX=(()=>{const q=/[?&]wx=(clear|storm|snow)/.exec(location.search);if(q)return q[1];const d=new Date(),h=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(h>>>8)%100;return k<64?'clear':k<82?'storm':'snow'})();
+let [TOD,WX]=NOW;/* the hour and the weather are read at the top of the page */
 const LOOKS=[],onLook=f=>{f();LOOKS.push(f)},LOOKW=['road','candles','banners','wood','raven'],NEED0={};
 
 /* ================= worlds ================= */
