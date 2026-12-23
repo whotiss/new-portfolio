@@ -515,7 +515,7 @@ const B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin '+G},c=locat
 B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_continental_c.webp p_smac.webp p_lava.webp p_smac_c.webp p_barren.webp p_frozen.webp p_lava_e.webp p_lava_n.webp p_smac_n.webp p_barren_n.webp p_frozen_n.webp p_continental_s.webp p_continental_n.webp saturn_ring.webp'+` saturn_clouds${s}.webp saturn_body${s}.webp`;
 B.cinema='cinema.glb';
 B.prologue='sun.glb parker.glb bh_disk.webp '+G;
-B.road=`road_${k||'r_'}a${innerWidth<820?'_m':s}.webp road_${k}pano${s}.webp road_r_da.bin${cl?'':` road_${k}f${innerWidth<820?'_m':s}.webp`} projector.glb anduril.glb elk.glb crate.glb Stork.glb road_fire${s}.webp`;
+B.road=`road_city_${k||'day_'}${innerWidth<820||s?'s':'l'}.webp${cl?'':` road_city_${k}f.webp`} road_${k||'r_'}a${innerWidth<820?'_m':s}.webp road_${k}pano${s}.webp road_r_da.bin${cl?'':` road_${k}f${innerWidth<820?'_m':s}.webp`} projector.glb anduril.glb elk.glb crate.glb Stork.glb road_fire${s}.webp`;
 B.candles=`castle${s}.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_full.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
 B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion.glb hall_lightmap${s}.webp ${G}${night?'':` hall_${cl?t:'sky'}${s}.webp`}`;
 B.wood='wardrobe.glb elk.glb firs.glb quarry.glb lamp.glb fir_views.webp fir_needles.webp fir_bark.webp snow_scan.webp snow_scan_n.webp dirt_color.jpg dirt_normal.jpg grass.jpg portal_valley.webp moon_full.webp blend_wood.webp blend_wood.bin'+(night?' '+G:'');
@@ -682,7 +682,7 @@ const P={
   ${JOBS.map((j,i)=>`<div class="item" data-b="${i}"><div class="meta">${j.h}</div><h3>${j.role}</h3><div class="meta">${j.org} · ${j.w}</div><ul>${j.p.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}`,
  wood:()=>`<h2>Things built <em>beyond the wardrobe</em></h2>
   ${PROJ.map(p=>`<div class="item"><h3>${p.n}</h3><div class="meta">${p.st}</div><p>${p.t}</p>${tags(p.tags)}${p.page?`<p style="margin-top:10px"><a class="lnk" href="${p.page}" target="_blank" rel="noopener">Visit the ${p.n} page →</a></p>`:''}${p.l?`<p style="margin-top:10px"><a class="lnk" href="${p.l}" target="_blank" rel="noopener">View on GitHub →</a></p>`:''}</div>`).join('')}`,
- observatory:()=>`<h2>Charting <em>the sky</em></h2><p>Each constellation is one family of skills from my CV. The sky tours them one at a time; hover a star, or a family below, to take the wheel.</p>
+ observatory:()=>`<h2>Charting <em>the sky</em></h2><p>Each constellation is one family of skills from my CV. The sky tours them one at a time; hover a star, or a family below, to take the wheel. The star button at the top turns to the real skies of the four seasons.</p>
   ${SK.map((g,i)=>`<div class="item" data-g="${i}"><h3>${g.n}</h3><div class="meta">${g.sub}</div>${tags(g.s)}</div>`).join('')}`,
  raven:()=>`<h2>Send a <em>raven</em></h2><p>Open to graduate roles from 2027. Tell me what you're building.</p>
   <form id="letter"><label>Your name<input id="fn" required autocomplete="name"></label><label>Your email<input id="fe" type="email" required autocomplete="email"></label><label>Message<textarea id="fm" required></textarea></label><button class="send" type="submit">Seal and send</button></form>
@@ -1028,7 +1028,7 @@ function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await
 /* load ahead: while the visitor reads, the next worlds' files download and their models parse, so a chapter opens without the wait.
    Desktop fetches every world in chapter order; phones (LITE) only the world they point at and the next chapter, to spare mobile data. */
 const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way.jpg'],
- get road(){return['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb',fireFile(),...roadPics()]},
+ get road(){return['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb',fireFile(),...roadPics(),...cityPics()]},
  candles:[LITE?'castle_s.glb':'castle.glb','castle_front.glb','castle_front.webp','castle_front_shade.webp','castle_front_glass.webp','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_full.webp'],
  banners:['hall_baked.glb','banners.glb','dragon_eggs.glb','balerion.glb',LITE?'hall_lightmap_s.webp':'hall_lightmap.webp'],
  wood:['wardrobe.glb','elk.glb','firs.glb','fir_needles.webp','fir_bark.webp','fir_views.webp','quarry.glb','lamp.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','snow_scan.webp','snow_scan_n.webp','moon_full.webp','portal_valley.webp','blend_wood.webp','blend_wood.bin'],
@@ -1282,19 +1282,21 @@ const MOONV='varying vec2 vUv;varying vec3 vN,vP;void main(){vUv=uv;vN=normal;vP
 /* the sky above the Moon: NASA's Milky Way as a soft glow, and the stars as sharp points on top (a picture of stars turns to smudges
    when it is enlarged). Read straight from the flat map, so it needs no cube copy in graphics memory */
 async function deepSky(s,q,k=1){const t=await texB(LITE?'sky_mw_s.webp':'sky_mw.webp',{flat:1});const M3=new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));s.background=new THREE.Color('#000');
- const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({uniforms:{tM:{value:t},uK:{value:k},uN:{value:LITE?2700:3000},uG:{value:M3.clone().transpose()}},side:THREE.BackSide,depthWrite:false,depthTest:false,
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({uniforms:{tM:{value:t},uK:{value:k},uN:{value:LITE?2700:3000},uA:{value:new THREE.Color(.86,.95,1.18)},uB:{value:new THREE.Color(.86,.95,1.18)},uG:{value:M3.clone().transpose()}},side:THREE.BackSide,depthWrite:false,depthTest:false,
   vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
-  fragmentShader:`uniform sampler2D tM;uniform float uK,uN;uniform mat3 uG;varying vec3 vD;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  fragmentShader:`uniform sampler2D tM;uniform float uK,uN;uniform vec3 uA,uB;uniform mat3 uG;varying vec3 vD;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
    void main(){vec3 d=normalize(uG*vD);vec2 u=vec2(.5-atan(d.x,d.z)/6.2831853,.5-asin(clamp(d.y,-1.,1.))/3.1415927);vec3 c=texture2D(tM,u).rgb;/* keep the black black: lift only what is brighter than the haze, and calm the brown of the dust */float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,.62)*smoothstep(.012,.34,l);
    /* the band is made of stars: fine points, thicker where it glows, give it a grain no picture this small could hold */
    vec2 a2=vec2(u.x*sin(3.1415927*u.y),u.y*.5)*uN,ce=floor(a2),fr=fract(a2)-.5;float r1=h(ce),r2=h(ce+37.),nr=smoothstep(.02,.3,l);vec2 o=vec2(h(ce+11.),h(ce+23.))*.5-.25;float st=step(1.-.05-.22*nr,r1)*exp(-dot(fr-o,fr-o)*26.)*(.15+r2*r2*r2*1.5)*(.1+nr);c=c*.72+st*mix(vec3(1.,.86,.7),vec3(.8,.9,1.15),r2)*.8;
-   gl_FragColor=vec4(c*uK*vec3(.86,.95,1.18)+(h(gl_FragCoord.xy)-.5)*.0016,1.);}`}));m.frustumCulled=false;m.renderOrder=-20;s.add(m);
+   gl_FragColor=vec4(c*uK*mix(uA,uB,smoothstep(.10,.62,l))+(h(gl_FragCoord.xy)-.5)*.0016,1.);}`}));m.frustumCulled=false;m.renderOrder=-20;s.add(m);
  const n=LITE?2600:5200,r=mkR(4851),P=new Float32Array(n*3),C=new Float32Array(n*3),Z=new Float32Array(n),v=V3(),cc=new THREE.Color();
  for(let i=0;i<n;i++){/* denser toward the band; few bright, many faint */const a=r()*TAU,band=r()<.55,y=band?(r()+r()+r()-1.5)*.36:r()*2-1,e=Math.sqrt(Math.max(0,1-y*y));v.set(Math.cos(a)*e,y,Math.sin(a)*e).applyMatrix3(M3).multiplyScalar(5000);v.toArray(P,i*3);
   const b=Math.min(1,.05/Math.pow(r()+.045,1.05)),h=r();cc.set(h<.18?'#ffd2a1':h<.42?'#fff1de':h<.74?'#ffffff':'#c3d6ff').multiplyScalar(.16+b*1.5);cc.toArray(C,i*3);Z[i]=1.25+b*1.9}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aC',new THREE.BufferAttribute(C,3));g.setAttribute('aZ',new THREE.BufferAttribute(Z,1));
  const p=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{uP:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'attribute vec3 aC;attribute float aZ;uniform float uP;varying vec3 vC;void main(){vC=aC;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=aZ*uP*1.7;}',
-  fragmentShader:'varying vec3 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);gl_FragColor=vec4(vC*max(exp(-d*4.2)-.015,0.),1.);}'}));p.frustumCulled=false;p.renderOrder=-19;p.onBeforeRender=()=>{p.material.uniforms.uP.value=renderer.getPixelRatio()};s.add(p)}
+  fragmentShader:'varying vec3 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);gl_FragColor=vec4(vC*max(exp(-d*4.2)-.015,0.),1.);}'}));p.frustumCulled=false;p.renderOrder=-19;p.onBeforeRender=()=>{p.material.uniforms.uP.value=renderer.getPixelRatio()};s.add(p);
+ const U=m.material.uniforms,T=new THREE.Matrix4(),Q=new THREE.Quaternion();return{U,k,turn(a){Q.setFromAxisAngle(SKYAX,a);p.quaternion.copy(Q);U.uG.value.setFromMatrix4(T.makeRotationFromQuaternion(Q)).multiply(M3).transpose()}}}
+const SKYAX=new THREE.Vector3(.12,.62,-.78).normalize();
 /* what shiny things on the Moon reflect: black sky, a small hard Sun and the bright ground below */
 function moonEnv(sun){const s=new THREE.Scene(),m=new THREE.Mesh(new THREE.SphereGeometry(10,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uS:{value:sun}},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 uS;varying vec3 vD;void main(){vec3 d=normalize(vD);float a=dot(d,uS);vec3 c=mix(vec3(.42,.41,.39),vec3(.012,.015,.024),smoothstep(-.05,.03,d.y));c*=mix(1.,.55,smoothstep(0.,-1.,d.y));c+=vec3(1.,.97,.92)*(smoothstep(.985,.995,a)*26.+pow(max(a,0.),24.)*.35);gl_FragColor=vec4(c,1.);}'}));s.add(m);
@@ -2077,6 +2079,8 @@ const ROADWX={storm:{
 let ROADL;onLook(()=>{ROADL=WX!=='clear'?{...ROADWX[WX][TOD],f:WX+'_',wx:WX,az:-40,alt:62}:{night:{f:'night_',az:-105,alt:38,dl:'#b4c6f2',dk:1.9,hs:'#5f76b4',hg:'#1c2333',hk:1.5,env:1.9,fire:1.55,pool:.16,mote:['#d8e27a',1.5],bird:'#0c101c',stag:['#4e566a','#080b14'],wc:'#0c1530'},
  dawn:{f:'dawn_',az:-95,alt:9,dl:'#ffb9a6',dk:2.8,hs:'#c3c8e4',hg:'#8a7678',hk:2,env:1.6,fire:1.2,pool:.05,mote:['#ffd3c4',.9],bird:'#2c2430',stag:['#6a605e','#120f10'],wc:'#c9a3a6'}}[TOD];roadSet()});
 function roadPics(){const k=ROADL?ROADL.f:'';return[`road_${k}pano${LITE?'_s':''}.webp`,`road_${k||'r_'}a${mob()?'_m':LITE?'_s':''}.webp`,...(ROADL&&ROADL.wx?[`road_${k}f${mob()?'_m':LITE?'_s':''}.webp`]:[])]}
+/* the white city is a second, finer picture laid over its place in the valley's: ours, built and rendered by pipeline/city */
+function cityPics(){const k=ROADL?ROADL.f:'';return[`road_city_${k||'day_'}${LITE||mob()?'s':'l'}.webp`,...(ROADL&&ROADL.wx?[`road_city_${k}f.webp`]:[])]}
 /* what the look sets outside its scene; also right when the look changes while the page is open */
 function roadSet(){WC.road=ROADL?ROADL.wc:'#d9b98f';const e=document.documentElement;if(ROADL&&ROADL.wx)e.dataset.road=WX+' '+TOD;else delete e.dataset.road}
 /* the hour's light on the gray daylight picture. The relief and the panorama share it and it only depends on the direction, so they meet
@@ -2091,7 +2095,7 @@ BUILD.road=async()=>{
  const MB=mob(),rr=mkR(1954),RL=ROADL,[PF,AF1,FF]=roadPics(),RW=RL&&RL.wx,storm=RW==='storm',LU=RW?roadLook(RL):null,coat=(m,o)=>RW?ravenCoat(m,storm?{wet:.8}:{snow:.95,a:.2,b:.7,f:2.2,...o}):m;
  /* the whole valley is a Cycles render (Blender): real trees, grass, a worn cart track, the towers and the white city.
     Its depth comes along, so the picture is rebuilt as a relief you can look around a little; live things sit inside it. */
- const [IA,DA,PANO,ANG,IF,FT]=await Promise.all([tex(AF1),binI16('road_r_da.bin'),tex(PF),glb('anduril.glb'),FF?tex(FF):null,flameTex()]);
+ const [IA,DA,PANO,ANG,IF,FT,IC,ICF]=await Promise.all([tex(AF1),binI16('road_r_da.bin'),tex(PF),glb('anduril.glb'),FF?tex(FF):null,flameTex(),...cityPics().map(f=>tex(f))]);
  const s=new THREE.Scene();let sun;
  if(RL){/* shiny things reflect the very panorama around them */const a=RL.az*Math.PI/180,e=RL.alt*Math.PI/180,rt=RW?roadEnv():pmrem.fromEquirectangular(PANO);sun=V3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e));rt.texture.userData.rt=rt;s.environment=rt.texture;s.environmentIntensity=RL.env;s.environmentRotation.y=RW?0:Math.PI/2}
  else{const k=makeSky(18,300,{turb:5.5,ray:1.7,mie:.004,mieG:.8});sun=k.sun;s.environment=envFromSky(k.sky);s.environmentIntensity=.55}
@@ -2115,13 +2119,16 @@ BUILD.road=async()=>{
   img.anisotropy=maxAniso;img.wrapS=img.wrapT=THREE.ClampToEdgeWrapping;
   const m=new THREE.MeshBasicMaterial({map:img,toneMapped:false,fog:false,transparent:true,depthWrite:true});
   /* feather the frame edges into the panorama behind */
-  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{vec2 e=min(vMapUv,1.-vMapUv);diffuseColor.a*=smoothstep(0.,.012,e.x)*smoothstep(0.,.012,e.y);}');
+  const cr={value:new THREE.Vector4((86.25-c0)/(c1-c0),1-1350/2427,80/(c1-c0),585/2427)};
+  m.onBeforeCompile=sh=>{sh.uniforms.tCi={value:IC};sh.uniforms.uCr=cr;if(ICF)sh.uniforms.tCf={value:ICF};
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tCi;uniform vec4 uCr;').replace('#include <map_fragment>','#include <map_fragment>\n{vec2 e=min(vMapUv,1.-vMapUv);diffuseColor.a*=smoothstep(0.,.012,e.x)*smoothstep(0.,.012,e.y);}');
    /* the firelight is in the picture; here it only breathes, each pool with its own fire */
    if(RW){Object.assign(sh.uniforms,LU,{uF:UF,tFi:{value:IF},uFf:{value:RL.ff},uC:{value:RC.o}});sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aSky;varying float vSky;varying vec3 vRW;').replace('#include <project_vertex>','#include <project_vertex>\nvRW=transformed;vSky=aSky;');
     /* daylight in the color of the hour, plus the fires; each pool of firelight breathes with its own fire */
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+ROADG+'uniform sampler2D tFi;uniform float uFf;uniform vec3 uC;uniform vec4 uF[5];varying float vSky;varying vec3 vRW;').replace('#include <map_fragment>','#include <map_fragment>\n{vec3 e=vRW-uC;float r=length(e),k=0.;for(int i=0;i<5;i++){vec3 q=vRW-uF[i].xyz;k+=uF[i].w*exp(-dot(q,q)/900.);}diffuseColor.rgb=roadLight(diffuseColor.rgb,e/r,vSky)+texture2D(tFi,vMapUv).rgb*uFf*(1.+clamp(k*1.6,-.45,.9));}')}
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+ROADG+'uniform sampler2D tFi,tCf;uniform float uFf;uniform vec3 uC;uniform vec4 uF[5];varying float vSky;varying vec3 vRW;').replace('#include <map_fragment>','#include <map_fragment>\n{vec3 e=vRW-uC;float r=length(e),k=0.;for(int i=0;i<5;i++){vec3 q=vRW-uF[i].xyz;k+=uF[i].w*exp(-dot(q,q)/900.);}diffuseColor.rgb=roadLight(diffuseColor.rgb,e/r,vSky)+mix(texture2D(tFi,vMapUv).rgb,texture2D(tCf,cq).rgb,cm)*uFf*(1.+clamp(k*1.6,-.45,.9));}')}
    else if(RL){sh.uniforms.uF=UF;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRW;').replace('#include <project_vertex>','#include <project_vertex>\nvRW=transformed;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uF[5];varying vec3 vRW;').replace('#include <map_fragment>','#include <map_fragment>\n{float w=smoothstep(.0,.09,diffuseColor.r-diffuseColor.b),k=0.;for(int i=0;i<5;i++){vec3 q=vRW-uF[i].xyz;k+=uF[i].w*exp(-dot(q,q)/900.);}diffuseColor.rgb*=1.+w*clamp(k,-.4,.6);}')}};if(IF)m.tFi=IF;/* so warm() uploads it early */m.customProgramCacheKey=()=>'relief'+(RW?'w':RL?'f':'');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uF[5];varying vec3 vRW;').replace('#include <map_fragment>','#include <map_fragment>\n{float w=smoothstep(.0,.09,diffuseColor.r-diffuseColor.b),k=0.;for(int i=0;i<5;i++){vec3 q=vRW-uF[i].xyz;k+=uF[i].w*exp(-dot(q,q)/900.);}diffuseColor.rgb*=1.+w*clamp(k,-.4,.6);}')}
+   /* last, so that it comes first: the city takes the hour's light like the rest */sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec2 cq=(vMapUv-uCr.xy)/uCr.zw,ce=min(cq,1.-cq);float cm=smoothstep(0.,.02,min(ce.x,ce.y));diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(tCi,cq).rgb,cm);');};if(IF)m.tFi=IF;m.tCi=IC;if(ICF)m.tCf=ICF;/* so warm() uploads them early */m.customProgramCacheKey=()=>'relief'+(RW?'w':RL?'f':'');
   const me=new THREE.Mesh(g,m);me.frustumCulled=false;me.renderOrder=order;s.add(me);return me}
  /* phones only see a tall slice of the picture, so they get that slice at full sharpness */
  const REL=MB?relief(DA,401,305,LITE?2:1,IA,0,-2,48,208):relief(DA,401,305,LITE?2:1,IA,0,-2);
@@ -2183,7 +2190,7 @@ BUILD.road=async()=>{
  let chain=-99;
  const L=(n,u,a,l)=>`“${n}” by <a class="lnk" href="${u}" target="_blank" rel="noopener">${a}</a>, ${l}`;
  return{s,exposure:1,tm:THREE.NoToneMapping,bloom:.06,par:.35,pin:MB?[.25,.26,.42,.6]:[.415,.94,.42,.6],fov:MB?44:40,fov0:MB?54:52,final:fin,/* the relief only lines up from the spot it was rendered from, so the camera only ever turns and zooms, and never past the edge of the picture (see pinFov) */intro:{p:camP.clone(),t:tg.clone()},labels,pick:stones,eggs,hf:()=>-1e9,
-  credit:'Stag: '+SKF('Realistic Animated Elk 3D Model','realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7','WildMesh 3D')+' (recolored) · Rendered in Blender (Cycles) · Towers: '+L('Kickelhahn Tower','https://sketchfab.com/3d-models/kickelhahn-tower-weyeuTkdMADFF53EZq4U38mmx3P','3DHaupt','CC BY-NC-ND 4.0')+' · '+L('Minas Tirith','https://sketchfab.com/3d-models/minas-tirith-3837188c7b894bf2a4971d7f30e7dfdd','thequartermexican','CC BY-NC-SA 4.0')+' · Mountains: '+L('Mountain Range 01','https://sketchfab.com/3d-models/mountain-range-01-6dff907d427f4c9f8d301075f8019c82','solararchitect','CC BY 4.0')+' · Trees, grass, shrubs, rocks and ground textures: <a class="lnk" href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, CC0 · '+L('Andúril','https://sketchfab.com/3d-models/anduril-c8a166c71da24961a50d1f0e028f71a7','GabrielBazinet','CC BY 4.0'),
+  credit:'Stag: '+SKF('Realistic Animated Elk 3D Model','realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7','WildMesh 3D')+' (recolored) · Rendered in Blender (Cycles) · Towers: '+L('Kickelhahn Tower','https://sketchfab.com/3d-models/kickelhahn-tower-weyeuTkdMADFF53EZq4U38mmx3P','3DHaupt','CC BY-NC-ND 4.0')+' · The white city was built for this atlas; the small one in the book is '+L('Minas Tirith','https://sketchfab.com/3d-models/minas-tirith-3837188c7b894bf2a4971d7f30e7dfdd','thequartermexican','CC BY-NC-SA 4.0')+' · Mountains: '+L('Mountain Range 01','https://sketchfab.com/3d-models/mountain-range-01-6dff907d427f4c9f8d301075f8019c82','solararchitect','CC BY 4.0')+' · Trees, grass, shrubs, rocks and ground textures: <a class="lnk" href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, CC0 · '+L('Andúril','https://sketchfab.com/3d-models/anduril-c8a166c71da24961a50d1f0e028f71a7','GabrielBazinet','CC BY 4.0'),
   hover(o){const id=o&&o.userData.idx!==undefined?JOURNEY[o.userData.idx].id:null;$$('[data-j]').forEach(x=>x.classList.toggle('hl',x.dataset.j===id));return id},
   click(o){if(o&&o.userData.idx!==undefined){chain=clock.elapsedTime;foundEgg({id:'road-beacons',t:'The beacons',m:'Light one and the next one answers, all the way up the road to the city. Help is on its way.'})}},
   update(t,dt){if(motes)fall(motes,dt,t,.12,.05,.25);
@@ -2999,7 +3006,7 @@ BUILD.wood=async()=>{
 const SKYQ=()=>{const z=(mob()?V3(.3,.62,-1):V3(.2,.5,-1)).normalize(),x=new THREE.Vector3().crossVectors(UP,z).normalize(),y=new THREE.Vector3().crossVectors(z,x);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0,0,1),mob()?-1.02:-.62))};
 BUILD.observatory=async()=>{const MBO=mob(),BASEK=2;/* how large the Moon base stands */
  const [LT,L2,DU,env,MHB,MH2,STG]=await Promise.all([texB(LITE?'moon_lit_s.webp':'moon_lit.webp'),texB(LITE?'moon_lit2_s.webp':'moon_lit2.webp'),texB(LITE?'moon_dust_s.webp':'moon_dust.webp',{rep:1,lin:1}),null,binI16(LITE?'moon_h_s.bin':'moon_h.bin'),binI16(LITE?'moon_h2_s.bin':'moon_h2.bin'),glb(LITE?'station_s.glb':'station.glb')]);
- const s=new THREE.Scene(),sun=V3(.92,.25,.36).normalize();await deepSky(s,SKYQ(),.3);s.environment=moonEnv(sun);s.environmentIntensity=.9;s.fog=new THREE.Fog('#020308',1100,3200);
+ const s=new THREE.Scene(),sun=V3(.92,.25,.36).normalize();SKY5.sky=await deepSky(s,SKYQ(),.3);skyLook(1);s.environment=moonEnv(sun);s.environmentIntensity=.9;s.fog=new THREE.Fog('#020308',1100,3200);
  const dl=new THREE.DirectionalLight('#ffffff',3.2);dl.position.copy(sun).multiplyScalar(400);s.add(dl);s.add(new THREE.HemisphereLight('#26304a','#000',.22));
  /* Moon ground (pipeline/moon/moon3.py): large shapes from the Petavius sculpt, craters of every size and the sunlight computed for this Sun.
     A sharper square, NW units wide, covers the part the camera flies over */
@@ -3063,7 +3070,7 @@ BUILD.observatory=async()=>{const MBO=mob(),BASEK=2;/* how large the Moon base s
  return{s,exposure:.95,bloom:.5,final:{p:V3(-24,14,118),t:V3(-6,52,-60)},cons,sat,hf:h,eggs,credit:'Armillary sphere: '+SKF('Armillary sphere','armillary-sphere-534e240ac6b0412cb526dd2b14bf8909','KRei')+' · Base: <a class="lnk" href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> · Saturn: “Saturn (planet)” by <a class="lnk" href="https://sketchfab.com/3d-models/saturn-planet-9ab1eb3bb97f4e4a9305c0aae2d280a6" target="_blank" rel="noopener">SebastianSosnowski</a>, CC BY 4.0 · Ground: “Moon - Petavius crater” by <a class="lnk" href="https://sketchfab.com/3d-models/moon-petavius-crater-ce9c009b517b421eab8c8429b536382f" target="_blank" rel="noopener">SebastianSosnowski</a>, CC BY 4.0 · Station: “Giant Round Spacestation” by <a class="lnk" href="https://sketchfab.com/3d-models/giant-round-spacestation-by-jungle-jim-9ab0fb8c18cd484a97abdce2e6aab0ba" target="_blank" rel="noopener">Jungle Jim</a>, CC BY 4.0 · Planet: “Various Planets” by <a class="lnk" href="https://sketchfab.com/3d-models/various-planets-73c6c24e7c40409cafc6adacd5d71ff5" target="_blank" rel="noopener">feivelyn</a>, CC BY 4.0',
   update(t,dt){sat.userData.U.uTime.value=t;if(arm)arm.userData.tick(t,dt);if(station){const sk=t-dock;station.userData.spin.rotation.y+=dt*(.05+(sk<5?1.6*Math.sin(Math.PI*sk/5):0));station.position.y+=Math.sin(t*.4)*.02}const sp=t-spin;sat.userData.body.rotation.y+=dt*(.01+(sp<4?2.4*Math.sin(Math.PI*sp/4):0));sat.userData.moonsTick(t);if(popped&&!this.built){this.built=true;buildCons(this)}updCons(t);
    const sc=t-scope;dish.rotation.x=.85-(sc<6?.5*Math.sin(Math.PI*sc/6):0);blink.forEach((g,i)=>{const q=Math.pow(Math.max(0,Math.sin(t*2.1+i*1.7)),12);g.material.opacity=.12+.88*q});
-   const k=(t%17)/1.6;star.visible=k<1;if(star.visible){star.position.lerpVectors(sA,sB,k);star.userData.tr.forEach((q,i)=>q.position.copy(sD).multiplyScalar(-i*7))}else star.position.set(0,-1e5,0)}}};
+   skyTick(dt);if(SKY5.shot){SKY5.shot=false;SKY5.off=t}const k=((t-SKY5.off+17)%17)/1.6;star.visible=k<1;if(star.visible){star.position.lerpVectors(sA,sB,k);star.userData.tr.forEach((q,i)=>q.position.copy(sD).multiplyScalar(-i*7))}else star.position.set(0,-1e5,0)}}};
 /* ================= weather over the Raven Post: storm and snow (see WX) =================
    Each cloudy sky is one small picture, ray-marched for this scene. It holds no colors but three lights: red = daylight from above,
    green = a low sun in the west, blue = a low sun in the east. The shader mixes them with the colors of the hour, so one picture serves
@@ -3251,25 +3258,68 @@ const needBeads=()=>beadP??=(async()=>{await needBook();const L=await Promise.al
   for(const v of T){if(mode==='cover'&&!busy&&!qHold)await new Promise(r=>requestAnimationFrame(r));try{renderer.initTexture(v)}catch(e){}}}
  L.forEach(b=>cg.add(b.g));beads=L;setTimeout(minis,200)})();
 
-/* observatory constellations (3D) */
-let conStars=[];
+/* observatory constellations (3D). The first sky holds the skills; the button at the top turns to four real ones, a sky for each season.
+   A star is [right ascension in hours, declination in degrees, magnitude, name, color]; box = middle, width and height in the free part of the sky */
+const SEASONS=[null,
+ {n:'The winter sky',a:[.42,.72,1.75],b:[.80,.98,1.45],k:.42,t:1.35,g:[
+  {n:'Orion',m:'the Hunter',box:[.53,.50,.44,1],st:[[5.919,7.41,.5,'Betelgeuse','o'],[5.242,-8.2,.1,'Rigel','b'],[5.419,6.35,1.6,'Bellatrix','b'],[5.533,-.3,2.2],[5.604,-1.2,1.7,'Orion’s Belt','b'],[5.679,-1.94,1.8,'','b'],[5.796,-9.67,2.1,'Saiph'],[5.585,9.93,3.4,'Meissa'],[4.831,6.96,3.2,'Tabit'],[4.915,10.15,4.4],[4.853,5.6,3.7],[4.904,2.44,3.7],[6.04,9.65,4.1],[6.126,14.77,4.4],[5.907,20.28,4.4]],e:[0,7,7,2,0,5,2,3,3,4,4,5,5,6,3,1,1,6,2,8,9,8,8,10,10,11,0,12,12,13,13,14],neb:[5.588,-5.39,'#ff8fb4',30,'The Orion Nebula']},
+  {n:'Taurus',m:'the Bull',box:[.87,.30,.26,.52],st:[[4.599,16.51,.9,'Aldebaran','o'],[5.438,28.61,1.7,'Elnath','b'],[5.627,21.14,3],[4.478,15.87,3.4],[4.33,15.63,3.6],[4.382,17.54,3.8],[4.477,19.18,3.5],[4.011,12.49,3.4],[3.791,24.11,2.9,'The Pleiades','b']],e:[4,3,3,0,0,2,4,5,5,6,6,1,4,7],neb:[3.791,24.11,'#8fbcff',22]},
+  {n:'Canis Major',m:'the Great Dog',box:[.15,.60,.27,.72],st:[[6.752,-16.72,-1.4,'Sirius','b'],[6.378,-17.96,2,'Mirzam'],[7.063,-15.63,4.1],[7.05,-23.83,3],[7.14,-26.39,1.8,'Wezen'],[6.977,-28.97,1.5,'Adhara','b'],[7.402,-29.3,2.4,'Aludra'],[6.338,-30.06,3]],e:[0,1,0,2,0,3,3,4,4,6,4,5,5,7]}]},
+ {n:'The spring sky',a:[.34,1.15,1.12],b:[.86,1.1,.98],k:.34,t:2.7,g:[
+  {n:'Ursa Major',m:'the Great Bear',box:[.36,.30,.66,.58],st:[[11.062,61.75,1.8,'Dubhe','o'],[11.031,56.38,2.4],[11.897,53.69,2.4],[12.257,57.03,3.3],[12.9,55.96,1.8],[13.399,54.93,2.2,'Mizar'],[13.792,49.31,1.9,'Alkaid','b'],[9.525,63.06,3.7],[8.504,60.72,3.4,'Muscida'],[9.85,59.04,3.8],[9.548,51.68,3.2],[8.987,48.04,3.1,'Talitha'],[11.768,47.78,3.7],[11.161,44.5,3],[10.372,41.5,3,'Tania'],[11.308,33.09,3.5,'Alula']],e:[0,1,1,2,2,3,3,0,3,4,4,5,5,6,0,7,7,8,8,9,9,1,9,10,10,11,2,12,12,13,13,14,12,15]},
+  {n:'Leo',m:'the Lion',box:[.76,.76,.42,.46],st:[[10.14,11.97,1.4,'Regulus','b'],[11.818,14.57,2.1,'Denebola'],[10.333,19.84,2,'Algieba','o'],[11.235,20.52,2.6,'Zosma'],[11.237,15.43,3.3],[10.122,16.76,3.5],[10.278,23.42,3.4],[9.879,26.01,3.9],[9.764,23.77,3]],e:[0,5,5,2,2,6,6,7,7,8,2,3,3,1,1,4,4,0,3,4]},
+  {n:'Boötes',m:'the Herdsman',box:[.17,.79,.26,.42],st:[[14.261,19.18,0,'Arcturus','o'],[14.75,27.07,2.4,'Izar','o'],[13.911,18.4,2.7],[14.531,30.37,3.6],[14.535,38.31,3,'Seginus'],[15.032,40.39,3.5,'Nekkar'],[15.258,33.31,3.5]],e:[0,1,1,6,6,5,5,4,4,3,3,0,0,2]}]},
+ {n:'The summer sky',a:[1.25,.52,.86],b:[1.42,.98,.60],k:.50,t:-.55,tm:-.2,g:[
+  {n:'Scorpius',m:'the Scorpion',box:[.20,.54,.40,.98],st:[[16.49,-26.43,1,'Antares','o'],[16.006,-22.62,2.3,'Dschubba'],[16.091,-19.81,2.6,'Acrab'],[15.981,-26.11,2.9],[16.353,-25.59,2.9],[16.598,-28.22,2.8],[16.836,-34.29,2.3],[16.864,-38.05,3],[16.91,-42.36,3.6],[17.203,-43.24,3.3],[17.622,-43,1.9,'Sargas'],[17.793,-40.13,3],[17.708,-39.03,2.4],[17.56,-37.1,1.6,'Shaula','b']],e:[2,1,1,3,1,4,4,0,0,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13],neb:[16.62,-25.9,'#ff9a5c',44]},
+  {n:'Cygnus',m:'the Swan',box:[.57,.33,.36,.64],st:[[20.69,45.28,1.3,'Deneb','b'],[20.371,40.26,2.2,'Sadr'],[19.512,27.96,3.1,'Albireo','o'],[19.938,35.08,3.9],[20.77,33.97,2.5,'Aljanah'],[19.75,45.13,2.9,'Fawaris'],[19.285,53.37,3.8],[21.216,30.23,3.2]],e:[0,1,1,3,3,2,1,4,4,7,1,5,5,6]},
+  {n:'Lyra',m:'the Lyre',box:[.90,.26,.15,.34],st:[[18.616,38.78,0,'Vega','b'],[18.746,37.61,4.3],[18.835,33.36,3.5,'Sheliak'],[18.982,32.69,3.2,'Sulafat'],[18.908,36.9,4.3]],e:[0,1,1,2,2,3,3,4,4,1]},
+  {n:'Sagittarius',m:'the Archer',box:[.78,.82,.32,.36],st:[[18.403,-34.38,1.8,'Kaus Australis'],[18.921,-26.3,2,'Nunki','b'],[19.044,-29.88,2.6,'Ascella'],[18.35,-29.83,2.7,'Kaus Media','o'],[18.466,-25.42,2.8],[18.761,-26.99,3.2],[19.116,-27.67,3.3],[18.097,-30.42,3,'Alnasl']],e:[7,3,3,0,0,7,3,4,4,5,5,1,1,6,6,2,2,0,5,2,5,3]}]},
+ {n:'The autumn sky',a:[.86,.58,1.55],b:[1.18,.86,1.36],k:.40,t:.62,g:[
+  {n:'Pegasus and Andromeda',m:'the Winged Horse and the Princess',box:[.40,.68,.78,.60],st:[[23.079,15.21,2.5,'Markab'],[23.063,28.08,2.4,'Scheat','o'],[24.221,15.18,2.8,'Algenib'],[24.14,29.09,2.1,'Alpheratz','b'],[21.736,9.88,2.4,'Enif','o'],[22.17,6.2,3.5],[22.691,10.83,3.4],[22.717,30.22,2.9],[24.655,30.86,3.3],[25.162,35.62,2.1,'Mirach','o'],[26.065,42.33,2.1,'Almach','o'],[24.946,38.5,3.9],[24.83,41.08,4.5]],e:[0,1,1,3,3,2,2,0,0,6,6,5,5,4,1,7,3,8,8,9,9,10,9,11,11,12],neb:[24.712,41.27,'#ffe2c0',17,'The Andromeda Galaxy']},
+  {n:'Cassiopeia',m:'the Queen',box:[.46,.14,.24,.22],st:[[24.153,59.15,2.3,'Caph'],[24.675,56.54,2.2,'Schedar','o'],[24.945,60.72,2.2],[25.43,60.24,2.7,'Ruchbah'],[25.907,63.67,3.4,'Segin']],e:[0,1,1,2,2,3,3,4]},
+  {n:'Perseus',m:'the Hero',box:[.12,.26,.20,.54],st:[[3.405,49.86,1.8,'Mirfak'],[3.136,40.96,2.1,'Algol'],[3.08,53.51,2.9],[3.715,47.79,3],[3.964,40.01,2.9],[3.902,31.88,2.8],[3.983,35.79,4],[3.086,38.84,3.4],[2.845,55.9,3.8]],e:[8,2,2,0,0,3,3,4,4,6,6,5,0,1,1,7]}]}];
+const SKY5={i:0,sky:null,off:0,shot:false,k:1,a:0,a0:0,a1:0,c:[0,1,2,3].map(()=>new THREE.Color()),k0:.3};
+const SKYDEF={a:[.62,.80,1.32],b:[1.0,.96,1.02],k:.33,t:0},skyOf=i=>SEASONS[i]||SKYDEF;
+/* turn the sky to the chosen one: at once when the world is made, in two and a half seconds when the button is pressed */
+function skyLook(now){const S=SKY5,q=skyOf(S.i),qt=mob()?q.tm??q.t:q.t;if(!S.sky)return;const U=S.sky.U;S.c[0].copy(U.uA.value);S.c[1].copy(U.uB.value);S.c[2].setRGB(...q.a);S.c[3].setRGB(...q.b);S.k0=U.uK.value;S.a0=S.a;
+ S.a1=now?qt:S.a+(((qt-S.a)%TAU)+TAU)%TAU;S.k=now?.9999:0;skyTick(1)}
+function skyTick(dt){const S=SKY5;if(S.k>=1||!S.sky)return;S.k=Math.min(1,S.k+Math.min(dt,.05)/(RM?.05:2.6));if(S.k>.99)S.k=1;const e=ease(S.k),U=S.sky.U;S.a=lerp(S.a0,S.a1,e);S.sky.turn(S.a);U.uA.value.lerpColors(S.c[0],S.c[2],e);U.uB.value.lerpColors(S.c[1],S.c[3],e);U.uK.value=lerp(S.k0,skyOf(S.i).k,e);if(S.k===1)S.a=S.a1%TAU}
+function skyNext(){SKY5.i=(SKY5.i+1)%SEASONS.length;SKY5.shot=true;skyLook();if(curW&&curW.cons&&curW.built)buildCons(curW,true)}
+let conStars=[],conL=[];/* conL[0] = the skills, conL[1] = the season's constellations; conStars = those that answer to the pointer */
 function camAt(){const c=camera.clone();c.position.copy(D.pos);c.lookAt(D.tgt);const FW=W*2*Math.max(D.sx,1-D.sx),FH=H*2*Math.max(D.sy,1-D.sy);c.aspect=FW/FH;c.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(D.fov)/2)*FH/H));c.setViewOffset(FW,FH,FW/2-D.sx*W,FH/2-D.sy*H,W,H);c.updateProjectionMatrix();c.updateMatrixWorld(true);return c}
-function buildCons(w){const g=w.cons;g.clear();conStars=[];const r=$('#stage').getBoundingClientRect(),cam=camAt();consR=mob()?W:r.right;
- const MB=mob(),at=(u,v)=>{if(MB){u=.03+u*1.04;v=.4+(v-.33)*1.2}const sx=r.left+u*r.width,sy=r.top+v*r.height;const nd=V3(sx/W*2-1,-(sy/H)*2+1,.5).unproject(cam).sub(cam.position).normalize();return cam.position.clone().add(nd.multiplyScalar(700))};
- SK.forEach((grp,gi)=>{let dv=0;if(w.hf)for(let k=0;k<20;k++){dv=k*.025;if(grp.c.every(([u,v])=>!hidden(w.hf,cam.position,at(u,v-dv))))break}const pts=grp.c.map(([u,v])=>at(u,v-dv));
-  const lp=[];const E=grp.e||[...Array(pts.length-(grp.close?0:1))].map((_,i)=>[i,(i+1)%pts.length]);for(const [i,j] of E)lp.push(pts[i],pts[j])
-  const lg=new THREE.BufferGeometry().setFromPoints(lp);const lm=new THREE.LineBasicMaterial({color:hdr('#9fdfee',1.2),transparent:true,opacity:.0,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,fog:false});const line=new THREE.LineSegments(lg,lm);line.renderOrder=20;g.add(line);
-  pts.forEach((p,i)=>{const sp=glowSprite('#cfefff',1.6,7,.95);sp.material.fog=false;sp.material.depthTest=false;sp.renderOrder=21;sp.position.copy(p);g.add(sp);conStars.push({p,gi,i,sp,lab:null})});grp.line=line});
- const labs=$('#labels');conStars.forEach(c=>{const d=document.createElement('div');d.className='lab wl';d.style.transition='opacity .6s ease';d.textContent=(SK[c.gi].st||SK[c.gi].s)[c.i];labs.appendChild(d);c.lab=d});
- SK.forEach((grp,gi)=>{const d=document.createElement('div');d.className='lab wl';d.style.color='var(--accent)';d.style.fontWeight='600';d.textContent=grp.n;labs.appendChild(d);grp.lab=d});
- consT0=performance.now()/1000}
-let consT0=0,consR=1e4,grpHover=-1,skHover=-1;
-function updCons(){if(!conStars.length)return;const t=performance.now()/1000-consT0;
- /* a slow planetarium tour lights one constellation at a time until the visitor hovers */
- const ag=grpHover>=0?grpHover:t>2.4?Math.floor((t-2.4)/4.2)%SK.length:-1;
- SK.forEach((grp,gi)=>{const on=ag===gi;grp.line.material.opacity=clamp((t-gi*.4)/1.2)*(on?.95:.52);const n=grp.line.geometry.attributes.position.count;grp.line.geometry.setDrawRange(0,Math.floor(n*clamp((t-gi*.4)/1.4)/2)*2)});
- conStars.forEach(c=>{const hv=skHover===c.gi*10+c.i,on=ag===c.gi;c.sp.scale.setScalar(hv?11:on?8.5:6.2);_a.copy(c.p).project(camera);c.sx=(_a.x+1)/2*W;c.sy=(1-_a.y)/2*H;const lw=t>2?c.w??=c.lab.offsetWidth||90:c.lab.offsetWidth||90,left=c.sx+12+lw>consR-8;c.lab.style.transform=`translate3d(${(left?c.sx-12-lw:c.sx+10).toFixed(1)}px,${(c.sy-18).toFixed(1)}px,0)`;c.lab.style.opacity=popped?(hv?1:on?.95:0)*clamp(t-1):0});
- SK.forEach((grp,gi)=>{const ps=conStars.filter(c=>c.gi===gi);const minx=Math.min(...ps.map(c=>c.sx)),maxy=Math.max(...ps.map(c=>c.sy));grp.lab.style.transform=`translate3d(${minx.toFixed(1)}px,${(maxy+14).toFixed(1)}px,0)`;grp.lab.style.opacity=popped?(ag===gi?1:.6)*clamp(t-1.4):0})}
+function conFree(L){if(!L)return;L.g.traverse(o=>{if(o.isLine)o.geometry.dispose();if(o.material)o.material.dispose()});L.g.removeFromParent();L.stars.forEach(c=>c.lab&&c.lab.remove());L.grps.forEach(q=>q.lab.remove())}
+function conLayer(w,grps,hue){const L={g:new THREE.Group(),stars:[],grps:[],t0:performance.now()/1000,vis:0,season:!!hue},labs=$('#labels');w.cons.add(L.g);
+ grps.forEach((q,gi)=>{const lp=[];for(const [i,j] of q.e)lp.push(q.pts[i],q.pts[j]);const line=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp),new THREE.LineBasicMaterial({color:hdr(hue||'#9fdfee',1.2),transparent:true,opacity:0,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,fog:false}));line.renderOrder=20;L.g.add(line);
+  const spr=(p,col,k,sc)=>{const sp=glowSprite(col,k,sc,.95);sp.material.fog=false;sp.material.depthTest=false;sp.renderOrder=21;sp.position.copy(p);L.g.add(sp);return sp};
+  q.pts.forEach((p,i)=>{const mg=q.mag?q.mag[i]:2.6,z=q.mag?clamp(1.62-mg*.24,.55,1.95):1;L.stars.push({p,gi,i,z,sp:spr(p,q.col?q.col[i]:'#cfefff',1.6,7*z),lab:null,name:q.s[i]})});
+  if(q.neb)q.nsp=[spr(q.neb.p,q.neb.c,.55,q.neb.z),spr(q.neb.p,q.neb.c,1.1,q.neb.z*.42)];
+  const d=document.createElement('div');d.className='lab wl';d.style.color='var(--accent)';d.style.fontWeight='600';d.textContent=q.n;labs.appendChild(d);L.grps.push({line,lab:d,nsp:q.nsp})});
+ L.stars.forEach(c=>{const d=document.createElement('div');d.className='lab wl';d.style.transition='opacity .6s ease';d.textContent=c.name||'';labs.appendChild(d);c.lab=d});return L}
+function buildCons(w,turn){const r=$('#stage').getBoundingClientRect(),sy0=r.top+$('#chapter').scrollTop,cam=camAt();consR=mob()?W:r.right;
+ const MB=mob(),ray=(sx,sy)=>{const nd=V3(sx/W*2-1,-(sy/H)*2+1,.5).unproject(cam).sub(cam.position).normalize();return cam.position.clone().add(nd.multiplyScalar(700))},
+  at=(u,v)=>{if(MB){u=.03+u*1.04;v=.4+(v-.33)*1.2}return ray(r.left+u*r.width,sy0+v*r.height)};
+ if(!turn){conL.forEach(conFree);w.cons.clear();conL=[conLayer(w,SK.map(grp=>{let dv=0;if(w.hf)for(let k=0;k<20;k++){dv=k*.025;if(grp.c.every(([u,v])=>!hidden(w.hf,cam.position,at(u,v-dv))))break}
+  return{n:grp.n,pts:grp.c.map(([u,v])=>at(u,v-dv)),e:grp.e||[...Array(grp.c.length-1)].map((_,i)=>[i,i+1]),s:grp.st||grp.s}}))]}
+ else if(conL[1]){const o=conL[1];o.dead=true;conL[1]=null;conL.push(o)}
+ const q=SEASONS[SKY5.i];if(!q)return;
+ /* the free part of the sky, in pixels: the skills' own corners */
+ const [ax,ay]=(p=>[(p.x+1)/2*W,(1-p.y)/2*H])(at(.055,.315).project(cam)),[bx,by]=(p=>[(p.x+1)/2*W,(1-p.y)/2*H])(at(MB?.88:.755,MB?.69:.675).project(cam)),AW=bx-ax,AH=by-ay;
+ conL[1]=conLayer(w,q.g.map(c=>{const n=c.st.length,D2=Math.PI/180,ra0=c.st.reduce((a,x)=>a+x[0],0)/n*15*D2,de0=c.st.reduce((a,x)=>a+x[1],0)/n*D2;
+  const pj=(ra,de)=>{const a=ra*15*D2-ra0,d=de*D2,k=2/(1+Math.sin(de0)*Math.sin(d)+Math.cos(de0)*Math.cos(d)*Math.cos(a));return[-k*Math.cos(d)*Math.sin(a),-k*(Math.cos(de0)*Math.sin(d)-Math.sin(de0)*Math.cos(d)*Math.cos(a))]};
+  const P=c.st.map(x=>pj(x[0],x[1])),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),sc=Math.min(c.box[2]*AW/(x1-x0),(c.box[3]*AH-20)/(y1-y0)),
+   px=([x,y])=>ray(ax+c.box[0]*AW+(x-(x0+x1)/2)*sc,ay+c.box[1]*AH-8+(y-(y0+y1)/2)*sc),e=[];for(let i=0;i<c.e.length;i+=2)e.push([c.e[i],c.e[i+1]]);
+  return{n:c.n+' · '+c.m,pts:P.map(px),e,mag:c.st.map(x=>x[2]),s:c.st.map(x=>x[3]||''),col:c.st.map(x=>({o:'#ffc48a',b:'#a9cbff'})[x[4]]||'#e8f2ff'),neb:c.neb&&{p:px(pj(c.neb[0],c.neb[1])),c:c.neb[2],z:c.neb[3]}}}),'#'+new THREE.Color(...q.b).lerp(new THREE.Color(.75,.9,1),.5).multiplyScalar(.8).getHexString())}
+let consR=1e4,grpHover=-1,skHover=-1;
+function updCons(){if(!conL.length)return;const now=performance.now()/1000,sea=!!conL[1],pan=grpHover>=0&&!(sea&&conHov);
+ conStars=(sea&&!pan?conL[1]:conL[0]).stars;
+ for(const L of conL){if(!L)continue;const act=L.season?!L.dead&&!pan:!sea||pan;L.vis+=((act?1:0)-L.vis)*(RM?1:act?.055:.13);const t=now-L.t0,N=L.grps.length,V=L.vis;L.g.visible=V>.004;
+  /* a slow planetarium tour lights one constellation at a time until the visitor hovers */
+  const ag=act&&grpHover>=0?grpHover:t>2.4?Math.floor((t-2.4)/4.2)%N:-1;
+  L.grps.forEach((q,gi)=>{const on=ag===gi;q.line.material.opacity=V*clamp((t-gi*.4)/1.2)*(on?.95:.52);const n=q.line.geometry.attributes.position.count;q.line.geometry.setDrawRange(0,Math.floor(n*clamp((t-gi*.4)/1.4)/2)*2);if(q.nsp)q.nsp.forEach((x,i)=>x.material.opacity=V*clamp(t/2)*(i?.55:.38))});
+  L.stars.forEach(c=>{const hv=act&&skHover===c.gi*100+c.i,on=ag===c.gi;c.sp.scale.setScalar((hv?11:on?8.5:6.2)*c.z);c.sp.material.opacity=.95*V;if(V<.004){c.lab.style.opacity=0;return}_a.copy(c.p).project(camera);c.sx=(_a.x+1)/2*W;c.sy=(1-_a.y)/2*H;const lw=t>2?c.w??=c.lab.offsetWidth||90:c.lab.offsetWidth||90,left=c.sx+12+lw>consR-8;c.lab.style.transform=`translate3d(${(left?c.sx-12-lw:c.sx+10).toFixed(1)}px,${(c.sy-18).toFixed(1)}px,0)`;c.lab.style.opacity=popped&&c.name?V*(hv?1:on?.95:0)*clamp(t-1):0});
+  L.grps.forEach((q,gi)=>{if(V<.004){q.lab.style.opacity=0;return}const ps=L.stars.filter(c=>c.gi===gi),lw=q.w??=q.lab.offsetWidth||0,x=clamp(L.season?(Math.min(...ps.map(c=>c.sx))+Math.max(...ps.map(c=>c.sx))-lw)/2:Math.min(...ps.map(c=>c.sx)),10,Math.max(10,consR-lw-10)),y=Math.max(...ps.map(c=>c.sy));q.lab.style.transform=`translate3d(${x.toFixed(1)}px,${(y+14).toFixed(1)}px,0)`;q.lab.style.opacity=popped?V*(ag===gi?1:.6)*clamp(t-1.4):0})}
+ for(let i=conL.length-1;i>1;i--)if(conL[i]&&conL[i].dead&&conL[i].vis<.004){conFree(conL[i]);conL.splice(i,1)}}
+let conHov=false;/* the pointer is on a star, not on the list of skills */
 
 /* ================= views / routing ================= */
 let mode='cover',scene=bookScene,curW=null,busy=false,queued=null,popped=false,wLabels=[];
@@ -3296,7 +3346,7 @@ function zoomTo(id){const b=beads[CHI[id]],pp=b.pos.clone(),dir=A.pos.clone().su
 let EB=null;
 function eggBtn(e){if(EB){EB.el.remove();EB=null}if(!e)return;const el=document.createElement('button');el.id='pjb';el.type='button';el.setAttribute('aria-label',e.btn);el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M9.8 7.9v8.2l6.6-4.1z"/></svg>';el.onclick=ev=>{ev.stopPropagation();if(!popped||!curW||!curW.eggs.includes(e))return;e.act();foundEgg(e)};$('#stage').prepend(el);EB={el,e,on:null}}
 function eggBtnTick(){if(!EB||!mob())return;const {el,e}=EB,y1=$('#stage').offsetHeight-$('#chapter').scrollTop;e.o.getWorldPosition(_a).project(camera);const x=clamp((_a.x+1)/2*W,29,W-29),y=(1-_a.y)/2*H,on=popped&&_a.z<1&&y+2<y1;el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;if(on!==EB.on){EB.on=on;el.classList.toggle('on',on)}}
-function clearLabels(){eggBtn(null);$$('#labels .wl').forEach(x=>x.remove());wLabels=[];conStars=[];Object.values(WORLDS).forEach(p=>p.then&&p.then(w=>{if(w&&w.cons){w.built=false;w.cons.clear()}}))}
+function clearLabels(){eggBtn(null);$$('#labels .wl').forEach(x=>x.remove());wLabels=[];conStars=[];conL=[];Object.values(WORLDS).forEach(p=>p.then&&p.then(w=>{if(w&&w.cons){w.built=false;w.cons.clear()}}))}
 
 /* chapter dock: the same worlds as the contents page */
 function buildDock(){const pc={prologue:'#ffb36a',road:'#6fa3d8',candles:'#d98a62',banners:'#e0703a',wood:'#b8c8dc',observatory:'#e3c58c',raven:'#b0805a'};
@@ -3362,7 +3412,7 @@ async function render(h,wp){
 addEventListener('popstate',()=>{if(busy)return;const h=location.hash.slice(1)||'cover';if(h==='employers')return emp(true);if(cvp.classList.contains('on'))emp(false);if(h!==mode)render(h)});
 function bind(id){
  if(id==='road')$$('[data-j]').forEach(el=>{el.onmouseenter=()=>{listHover=el.dataset.j};el.onmouseleave=()=>{listHover=null}});
- if(id==='observatory')$$('[data-g]').forEach(el=>{el.onmouseenter=()=>{grpHover=+el.dataset.g};el.onmouseleave=()=>{grpHover=-1}});
+ if(id==='observatory')$$('[data-g]').forEach(el=>{el.onmouseenter=()=>{conHov=false;grpHover=+el.dataset.g};el.onmouseleave=()=>{grpHover=-1}});
  if(id==='wood'){const b=$('#wbtn');if(b)b.onclick=()=>curW&&curW.open&&curW.open()}
  if(id==='raven'){
   $('#letter').onsubmit=e=>{e.preventDefault();const n=$('#fn').value.trim(),em=$('#fe').value.trim(),m=$('#fm').value.trim();$('#mailgo').href='mailto:azanbabar@proton.me?subject='+encodeURIComponent('Hello from '+n)+'&body='+encodeURIComponent(m+'\n\n'+n+' · '+em);$('#sent').style.display='block';curW&&curW.send&&curW.send()};
@@ -3506,7 +3556,7 @@ addEventListener('pointermove',e=>{
  else if(closeHover&&e.target!==glc)closeTip(false);
  if(popped&&curW&&curW._pl&&curW._pl.length&&!e.target.closest('.sheet,.top,.btn,#dock,#toast')){const o=wPickAt();if(o!==wHover){wHover=o;const egg=eggOf(o);const id=!egg&&curW.hover?curW.hover(o):null;wLabels.forEach(l=>l.el.classList.toggle('hl',l.id===id));glc.style.cursor=o?'pointer':''}}
  if(popped&&curW&&curW.move&&!e.target.closest('.sheet,.top,.btn,#dock,#toast,a')){ndc.set(M.x/W*2-1,-(M.y/H)*2+1);ray.setFromCamera(ndc,camera);curW.move(ray.ray)}
- if(popped&&mode==='observatory'&&!e.target.closest('[data-g]')){const p=conStars.find(c=>Math.hypot(c.sx-px,c.sy-py)<18);skHover=p?p.gi*10+p.i:-1;grpHover=p?p.gi:-1;$$('[data-g]').forEach(x=>x.classList.toggle('hl',!!p&&+x.dataset.g===p.gi))}
+ if(popped&&mode==='observatory'&&!e.target.closest('[data-g]')){const p=conStars.find(c=>Math.hypot(c.sx-px,c.sy-py)<18);skHover=p?p.gi*100+p.i:-1;grpHover=p?p.gi:-1;conHov=!!p;$$('[data-g]').forEach(x=>x.classList.toggle('hl',!!p&&!conL[1]&&+x.dataset.g===p.gi))}
 },{passive:true});
 function beadAt(x,y){const hit=pick(beads.map(b=>b.g.userData.hit));if(hit.length)return beads.findIndex(b=>b.g.userData.hit===hit[0].object);let best=-1,bd=TOUCH?46:0;beads.forEach((b,i)=>{if(b.e<1)return;_a.copy(b.pos).project(camera);const d=Math.hypot((_a.x+1)/2*W-x,(1-_a.y)/2*H-y);if(d<bd){bd=d;best=i}});return best}
 glc.addEventListener('click',e=>{if(!GL||!book||busy)return;M.x=e.clientX;M.y=e.clientY;if(mode==='cover'&&pick([book]).length)go('contents');else if(mode==='contents'&&openK>=1){if(pageClick())return;let i=beadAt(e.clientX,e.clientY);if(i<0)i=tocRowAt();if(i<0&&hoverIdx>=0)i=hoverIdx;if(i>=0)go(CH[i].id);else if(pick([coverPivot]).length)go('cover')}});
@@ -3542,13 +3592,15 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&rv.classList.contains('on'))
 $$('#cvbody nav a').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.getAttribute('href')).scrollIntoView({behavior:RM?'auto':'smooth'})})}
 $('#tprev').onclick=()=>turnBy(-1);$('#tnext').onclick=()=>turnBy(1);$('#tlab').onclick=()=>{if(!PG.to)turnBy(1)};$('#snd').onclick=sndToggle;
 /* weather button: a shuffled deck of the twelve looks, so every one turns up before any repeats, and each turn changes the weather */
-const WXI={sun:'<circle cx="10" cy="10" r="3.4"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.2 1.2M14 14l1.2 1.2M4.8 15.2L6 14M14 6l1.2-1.2"/>',moon:'<path d="M15.8 12.2A6.6 6.6 0 0 1 7.8 4.2a6.6 6.6 0 1 0 8 8z"/>',low:'<path d="M2.6 14.4h14.8M5.8 14.4a4.2 4.2 0 0 1 8.4 0M10 5.4v1.9M3.9 8.3l1.4 1.3M16.1 8.3l-1.4 1.3M6 17h8"/>',storm:'<path d="M5.6 11.6a3 3 0 0 1 .2-6 4.3 4.3 0 0 1 8.2.9 2.6 2.6 0 0 1 .3 5.1M10.8 8.8l-2.2 3.6h2.8l-1.8 3.8M5.6 14l-.7 1.8M14.4 14l-.7 1.8"/>',snow:'<path d="M10 2.8v14.4M3.8 6.4l12.4 7.2M16.2 6.4L3.8 13.6M8.3 4l1.7 1.6L11.7 4M8.3 16l1.7-1.6 1.7 1.6M3.9 8.7l2.2-.8-.4-2.3M16.1 11.3l-2.2.8.4 2.3M16.1 8.7l-2.2-.8.4-2.3M3.9 11.3l2.2.8-.4 2.3"/>'};
+const skyName=()=>SKY5.i?SEASONS[SKY5.i].n:'The sky of skills';
+const WXI={stars:'<path d="M3.6 13.8L7.8 6.2l5 3.4 3.8-5M12.8 9.6l1 6.2" stroke-opacity=".75"/><g fill="currentColor"><circle cx="3.6" cy="13.8" r="1.2"/><circle cx="7.8" cy="6.2" r="1.5"/><circle cx="12.8" cy="9.6" r="1.2"/><circle cx="16.6" cy="4.6" r="1.2"/><circle cx="13.8" cy="15.8" r="1.5"/></g>',sun:'<circle cx="10" cy="10" r="3.4"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.2 1.2M14 14l1.2 1.2M4.8 15.2L6 14M14 6l1.2-1.2"/>',moon:'<path d="M15.8 12.2A6.6 6.6 0 0 1 7.8 4.2a6.6 6.6 0 1 0 8 8z"/>',low:'<path d="M2.6 14.4h14.8M5.8 14.4a4.2 4.2 0 0 1 8.4 0M10 5.4v1.9M3.9 8.3l1.4 1.3M16.1 8.3l-1.4 1.3M6 17h8"/>',storm:'<path d="M5.6 11.6a3 3 0 0 1 .2-6 4.3 4.3 0 0 1 8.2.9 2.6 2.6 0 0 1 .3 5.1M10.8 8.8l-2.2 3.6h2.8l-1.8 3.8M5.6 14l-.7 1.8M14.4 14l-.7 1.8"/>',snow:'<path d="M10 2.8v14.4M3.8 6.4l12.4 7.2M16.2 6.4L3.8 13.6M8.3 4l1.7 1.6L11.7 4M8.3 16l1.7-1.6 1.7 1.6M3.9 8.7l2.2-.8-.4-2.3M16.1 11.3l-2.2.8.4 2.3M16.1 8.7l-2.2-.8.4-2.3M3.9 11.3l2.2.8-.4 2.3"/>'};
 const wxName=()=>WX==='clear'?{night:'A clear night',dawn:'A clear dawn',day:'A clear day',dusk:'A clear dusk'}[TOD]:(WX==='storm'?'Storm ':'Snow ')+{night:'at night',dawn:'at dawn',day:'by day',dusk:'at dusk'}[TOD];
-function wxUI(){const b=$('#wxb');b.hidden=!CHIP_WX();b.firstElementChild.innerHTML=WXI[WX!=='clear'?WX:TOD==='night'?'moon':TOD==='day'?'sun':'low'];b.title='Change the weather · now: '+wxName().toLowerCase();if(b.hidden)$('#wxn').classList.remove('on')}
+const CHIP_SKY=()=>GL&&mode==='observatory';
+function wxUI(){const b=$('#wxb'),sk=CHIP_SKY();b.hidden=!CHIP_WX()&&!sk;b.setAttribute('aria-label',sk?'Change the stars':'Change the weather');if(sk){b.firstElementChild.innerHTML=WXI.stars;b.title='Change the stars · now: '+skyName().toLowerCase();return}b.firstElementChild.innerHTML=WXI[WX!=='clear'?WX:TOD==='night'?'moon':TOD==='day'?'sun':'low'];b.title='Change the weather · now: '+wxName().toLowerCase();if(b.hidden)$('#wxn').classList.remove('on')}
 let wxDeck=[],wxT=0;function wxNext(){if(wxDeck.length<1)for(const t of ['night','dawn','day','dusk'])for(const w of ['clear','storm','snow'])if(t!==TOD||w!==WX)wxDeck.splice(Math.random()*(wxDeck.length+1)|0,0,[t,w]);
  let i=wxDeck.findIndex(([t,w])=>t!==TOD&&w!==WX);if(i<0)i=wxDeck.findIndex(([,w])=>w!==WX);return wxDeck.splice(Math.max(i,0),1)[0]}
 $('#wxb').onclick=async()=>{const b=$('#wxb');if(busy||b.getAttribute('aria-busy')==='true')return;b.setAttribute('aria-busy','true');b.classList.add('sp');
- try{const n=wxNext();if(await relook(...n)){const e=$('#wxn');{const q=b.getBoundingClientRect();e.style.setProperty('--wx',q.left+q.width/2+'px')}e.textContent=wxName();e.classList.add('on');clearTimeout(wxT);wxT=setTimeout(()=>e.classList.remove('on'),3200)}}finally{b.removeAttribute('aria-busy');b.classList.remove('sp');wxUI()}};wxUI();
+ try{let ok;if(CHIP_SKY()){if(!popped)return;skyNext();ok=true;await new Promise(r=>setTimeout(r,700))}else ok=await relook(...wxNext());if(ok){const e=$('#wxn');{const q=b.getBoundingClientRect();e.style.setProperty('--wx',q.left+q.width/2+'px')}e.textContent=CHIP_SKY()?skyName():wxName();e.classList.add('on');clearTimeout(wxT);wxT=setTimeout(()=>e.classList.remove('on'),3200)}}finally{b.removeAttribute('aria-busy');b.classList.remove('sp');wxUI()}};wxUI();
 /* it has an address of its own, #employers, that can be sent to someone */
 const cvp=$('#cv'),emp=on=>{cvp.classList.toggle('on',on);if(on){cvp.scrollTop=0;history.replaceState(history.state,'','#employers');$('#cvx').focus({preventScroll:true})}else if(location.hash==='#employers')history.replaceState(history.state,'',mode&&mode!=='cover'?'#'+mode:location.pathname+location.search)};
 $('#cvbtn').onclick=()=>emp(true);$('#cvx').onclick=()=>{emp(false);$('#cvbtn').focus()};
