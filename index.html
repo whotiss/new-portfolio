@@ -874,6 +874,11 @@ function lgState(el){let s=LG.st.get(el);if(s)return s;s={hx:S0(),hy:S0(),pr:S0(
 function effOp(el){let o=1;for(let e=el;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden')return 0;o*=+c.opacity;if(o<.01)return 0}return o}
 const hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
 const LGSEL='#dock .in, .top .btn, #cover .btn, #stage .chip, .sheet .nav button, .sheet .btn';
+/* measuring the buttons asks the page for their place and style, so it is done every frame only while something moves or is being used,
+   and a few times a second otherwise (the bar drifts by about a pixel a second) */
+let gWake=0,gN=0,gDt=0;const gStir=()=>{gWake=performance.now()+1800};
+['pointermove','pointerdown','pointerup','pointerover','scroll','resize','keydown','focusin','transitionrun','transitionend','animationstart','popstate'].forEach(e=>addEventListener(e,gStir,{passive:true,capture:true}));
+function glassIdle(dt){gDt+=dt;if(busy||!popped&&CHI[mode]!==undefined)gStir();if(performance.now()>gWake&&++gN%5)return;glassFrame(Math.min(gDt,.1));gDt=0}
 function glassFrame(dt){
  const U=LG.mat?LG.mat.uniforms:null,pr=GL?renderer.getPixelRatio():1,chap=CHI[mode]!==undefined;
  const sheet=chap?$('#chapter .sheet'):null,sr=sheet?sheet.getBoundingClientRect():null;let n=0;
@@ -919,7 +924,7 @@ function glassFrame(dt){
 
 /* adaptive quality */
 let ftAvg=16,qLevel=0,qT=-2;
-window.__atlas={get comp(){return composer},get camera(){return camera},get beads(){return beads},get bloom(){return bloom},get w(){return curW},get ft(){return ftAvg},get popped(){return popped},relook,get look(){return TOD+' '+WX},get info(){return renderer.info},get busy(){return busy},get q(){return qLevel},set q(v){qLevel=v;applyQ()},view(p,t,fov=40,par=0){D.pos.set(...p);D.tgt.set(...t);D.fov=fov;D.par=par;camSnap=true},get cam(){return{p:camera.position.toArray(),t:A.tgt.toArray()}}};
+window.__atlas={get comp(){return composer},get camera(){return camera},get beads(){return beads},get bloom(){return bloom},get w(){return curW},get ft(){return ftAvg},get popped(){return popped},relook,get look(){return TOD+' '+WX},get info(){return renderer.info},get busy(){return busy},get q(){return qLevel},set q(v){qLevel=v;applyQ(true)},view(p,t,fov=40,par=0){D.pos.set(...p);D.tgt.set(...t);D.fov=fov;D.par=par;camSnap=true},get cam(){return{p:camera.position.toArray(),t:A.tgt.toArray()}}};
 const HQ=location.search.includes('hq');
 /* measure settled frames only. A world loading behind the veil, a transition or a one-off stall (a texture upload, a shader) says
    nothing about how fast this device draws; counted, they stepped fast desktops down to no shadows for good, and each step down is
@@ -930,10 +935,15 @@ let qHold=true;
 const shadowsOn=()=>qLevel<3;
 function wantDPR(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'||qKey==='cinema'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5));return Math.min(DPR0,l>=3?1:l>=2?1.15:DPR0)}
 function setDPR(r){if(Math.abs(renderer.getPixelRatio()-r)<.01)return;renderer.setPixelRatio(r);composer.setPixelRatio(r)}
-function applyQ(){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;
+function applyQ(live){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;
  [composer.renderTarget1,composer.renderTarget2].forEach(t=>{if(t.samples!==ms){t.samples=ms;t.dispose()}});
- fxaa.enabled=LITE?(qKey==='observatory'||qKey==='prologue'||qKey==='cinema')&&l<4:l>=1;DPR=wantDPR();renderer.shadowMap.enabled=shadowsOn();bloom.enabled=l<4;
+ fxaa.enabled=LITE?(qKey==='observatory'||qKey==='prologue'||qKey==='cinema')&&l<4:l>=1;DPR=wantDPR();if(live&&curW&&scene===curW.s&&renderer.shadowMap.enabled!==shadowsOn())shadowSwap(curW.s);else renderer.shadowMap.enabled=shadowsOn();bloom.enabled=l<4;
  setDPR(DPR)}
+/* shadows on or off is another shader for everything in the world. Changed at once, a phone stood still for seconds while they were made; so
+   the new set is ordered first, the old one goes on drawing, and they change places when all are ready */
+let swapN=0;function shadowSwap(s){const n=++swapN,on=shadowsOn(),was=renderer.shadowMap.enabled,rt=renderer.getRenderTarget();let P=[];
+ try{renderer.setRenderTarget(composer.readBuffer);renderer.shadowMap.enabled=on;P=[...renderer.compile(s,camera)].map(m=>renderer.properties.get(m).currentProgram).filter(Boolean);renderer.shadowMap.enabled=was;renderer.compile(s,camera)}catch(e){}finally{renderer.shadowMap.enabled=was;renderer.setRenderTarget(rt)}
+ const t0=performance.now(),k=()=>{if(n!==swapN||scene!==s)return;P=P.filter(p=>!p.isReady());if(P.length&&performance.now()-t0<8000)return setTimeout(k,60);renderer.shadowMap.enabled=on};k()}
 /* quality is kept per view (the book, each world): one heavy world no longer lowers the others. The level a device settles on is
    remembered, so the next visit starts there instead of stuttering, and each view's level is set behind the veil as it loads. */
 const QS=(()=>{try{return window.localStorage}catch(e){return null}})();
@@ -952,8 +962,8 @@ function qSave(){QL[qKey]=qLevel;try{QS&&QS.setItem('atlasQ4',JSON.stringify(QL)
 function qualityTick(dt){if(HQ)return;if(busy||qHold){qT=Math.min(qT,0);qFast=0;return}
  if(loadingNow()&&qLoad<40){qLoad+=dt;qT=Math.min(qT,-1);qFast=0;ftAvg=16;return}
  ftAvg=lerp(ftAvg,Math.min(dt,.06)*1000,.06);qT+=Math.min(dt,.5);qTry=Math.max(0,qTry-dt);
- if(qT>(LITE?1.5:2.5)&&ftAvg>(LITE?24:27)&&qLevel<4){qLevel++;if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;ftAvg=20;applyQ();qSave();return}
- qFast=ftAvg<18.5?qFast+dt:0;if(qFast>10&&qLevel>Math.max(qFloor[qKey]||0,qBest(qKey))){qLevel--;if(LITE&&qLevel===1)qLevel=0;qFast=0;qTry=12;qT=-1;ftAvg=16;applyQ();qSave()}}
+ if(qT>(LITE?1.5:2.5)&&ftAvg>(LITE?24:27)&&qLevel<4){qLevel++;if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;ftAvg=20;applyQ(true);qSave();return}
+ qFast=ftAvg<18.5?qFast+dt:0;if(qFast>10&&qLevel>Math.max(qFloor[qKey]||0,qBest(qKey))){qLevel--;if(LITE&&qLevel===1)qLevel=0;qFast=0;qTry=12;qT=-1;ftAvg=16;applyQ(true);qSave()}}
 if(GL)setQ('book');
 
 /* the book is full of small type and cheap to draw, so it keeps a sharper canvas than the worlds do, whatever the quality level */
@@ -3488,11 +3498,19 @@ $('#cvbtn').onclick=()=>emp(true);$('#cvx').onclick=()=>{emp(false);$('#cvbtn').
 
 /* ================= loop ================= */
 const clock=new THREE.Clock();
+/* the mirrors (lakes, sea, wet floor) used to be drawn in the middle of the main picture. three.js then took the world's lights for changed ones,
+   twice a frame, and looked up every material's shader again each time. Drawn before it, everything stays as it was */
+const mF=new THREE.Frustum(),mP=new THREE.Matrix4();function mirrors(){const w=curW;if(!w||scene!==w.s)return;if(!w._mr||++w._mn>90){w._mn=0;w._mr=[];w.s.traverse(o=>{if(o.isReflector)w._mr.push(o)});if(!w._md){w._md=true;return}}
+ if(!w._mr.length)return;camera.updateMatrixWorld();mF.setFromProjectionMatrix(mP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ for(const o of w._mr){let v=true;for(let p=o;p&&v;p=p.parent)v=p.visible;if(!v)continue;o.updateWorldMatrix(true,false);if(o.frustumCulled&&!mF.intersectsObject(o))continue;
+  if(!o.userData.mir){const f=o.onBeforeRender;o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}o.userData.mir.call(o,renderer,scene,camera);o.userData.did=true}}
 let occN=0;function hidden(hf,a,b){for(let k=1;k<24;k++){const t=k/24,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(y<hf(x,z)-.3)return true}return false}
+/* nothing is drawn while the employers' page lies over everything */
+let cvT=0;const covered=()=>{if(!cvp.classList.contains('on')){cvT=0;return false}cvT||=performance.now();return performance.now()-cvT>1200};
 function loop(){
- const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();
- try{glassFrame(dt)}catch(err){console.error(err)}
- if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}composer.render(dt);
+ const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();if(covered()){requestAnimationFrame(loop);return}
+ try{glassIdle(dt)}catch(err){console.error(err)}
+ if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}mirrors();composer.render(dt);
   if(scene===bookScene)updateLabels();else{occN++;wLabels.forEach((l,i)=>{_a.copy(l.pos).project(camera);{let lx=(_a.x+1)/2*W;const lw=l.ax?(l.w??=l.el.offsetWidth||120):0;if(l.lift||l.clamp)lx=Math.max(lx,18);let ax=l.ax||'-50%';if(l.ax){if(ax[0]!=='c'&&lx+lw+22>W)ax='calc(-100% - 14px)';else if(ax[0]==='c'&&lx-lw-22<0)ax='14px'}let ly=(1-_a.y)/2*H+(l.dy||0);if(l.lift){ly-=l.lift;l.el.style.setProperty('--ln',(l.lift-9)+'px')}if(l.ax)l.el.classList.toggle('flip',ax[0]==='c');l.el.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translateX(${ax})`};if(curW&&curW.hf&&(occN+i)%4===0)l.occ=hidden(curW.hf,camera.position,l.pos);l.el.style.opacity=popped&&_a.z<1&&!l.occ?1:0})}}catch(err){console.error(err)}}
  drawTrail(dt);requestAnimationFrame(loop)}
 (async()=>{
