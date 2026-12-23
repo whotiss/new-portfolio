@@ -945,7 +945,7 @@ function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await
 /* load ahead: while the visitor reads, the next worlds' files download and their models parse, so a chapter opens without the wait.
    Desktop fetches every world in chapter order; phones (LITE) only the world they point at and the next chapter, to spare mobile data. */
 const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way.jpg'],
- road:['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb','grass.jpg',LITE?'road_pano_s.webp':'road_pano.webp',mob()?'road_r_a_m.webp':LITE?'road_r_a_s.webp':'road_r_a.webp'],
+ get road(){return['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb','grass.jpg',...roadPics()]},
  candles:[LITE?'castle_s.glb':'castle.glb','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_near.webp'],
  banners:['hall_baked.glb','banners.glb','dragon_eggs.glb','balerion.glb',LITE?'hall_lightmap_s.webp':'hall_lightmap.webp'],
  wood:['wardrobe.glb','elk.glb','firs.glb','fir_needles.webp','fir_bark.webp','fir_views.webp','quarry.glb','lamp.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','snow_scan.webp','snow_scan_n.webp','moon_near.webp','portal_valley.webp'],
@@ -1948,18 +1948,28 @@ async function filmProjector(ground,x,z,k,ry,o={}){const [PJ,CR]=await Promise.a
  return{g,hb,tick(t){const f=.72+.28*Math.sin(t*23)*Math.sin(t*9.7);gl.material.opacity=.5*f+.35*Math.pow(Math.max(0,Math.sin(t*.8)),24);gl.scale.setScalar(1+.25*f);if(bm){bm.material.uniforms.uA.value=.8+.2*f;bm.material.uniforms.uT.value=t;pl.intensity=(o.lamp||40)*(.8+.2*f)}},
   open(from){cineWake();setTimeout(()=>{if(mode===from)go('cinema')},RM?300:1500)}}}
 const REELAT=[[9.5,128,4.6],[9,104,4.6]];/* x, z and size: desktop, phone */
+/* the valley was rendered three times from the same spot, so one depth grid fits all: late sun (day and dusk), moonlight with the
+   fires and the city's windows lit, and a cool pink dawn with mist in the low ground. Only the picture for this hour is loaded.
+   az and alt are the moon or the sun in the render; the live things are lit from there too */
+const ROADL={night:{f:'night_',az:-105,alt:38,dl:'#b4c6f2',dk:1.9,hs:'#5f76b4',hg:'#1c2333',hk:1.5,env:1.9,fire:1.55,pool:.16,mote:['#d8e27a',1.5],bird:'#0c101c',stag:['#4e566a','#080b14'],wc:'#0c1530'},
+ dawn:{f:'dawn_',az:-95,alt:9,dl:'#ffb3a0',dk:1.5,hs:'#b7bfe0',hg:'#5a4a4c',hk:.8,env:.75,fire:1.2,pool:.05,mote:['#ffd3c4',.9],bird:'#2c2430',stag:['#665a58','#0c0a0b'],wc:'#c9a3a6'}}[TOD];
+function roadPics(){const k=ROADL?ROADL.f:'';return[`road_${k}pano${LITE?'_s':''}.webp`,`road_${k||'r_'}a${mob()?'_m':LITE?'_s':''}.webp`]}
+if(ROADL)WC.road=ROADL.wc;
 BUILD.road=async()=>{
- const MB=mob(),rr=mkR(1954);
+ const MB=mob(),rr=mkR(1954),RL=ROADL,[PF,AF1]=roadPics();
  /* the whole valley is a Cycles render (Blender): real trees, grass, a worn cart track, the towers and the white city.
     Its depth comes along, so the picture is rebuilt as a relief you can look around a little; live things sit inside it. */
- const [IA,DA,PANO,G,ANG]=await Promise.all([tex(MB?'road_r_a_m.webp':LITE?'road_r_a_s.webp':'road_r_a.webp'),binI16('road_r_da.bin'),tex(LITE?'road_pano_s.webp':'road_pano.webp'),tex('grass.jpg',{rep:1}),glb('anduril.glb')]);
- const s=new THREE.Scene();const {sky,sun}=makeSky(18,300,{turb:5.5,ray:1.7,mie:.004,mieG:.8});s.environment=envFromSky(sky);s.environmentIntensity=.55;
+ const [IA,DA,PANO,G,ANG]=await Promise.all([tex(AF1),binI16('road_r_da.bin'),tex(PF),tex('grass.jpg',{rep:1}),glb('anduril.glb')]);
+ const s=new THREE.Scene();let sun;
+ if(RL){/* shiny things reflect the very panorama around them */const a=RL.az*Math.PI/180,e=RL.alt*Math.PI/180,rt=pmrem.fromEquirectangular(PANO);sun=V3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e));rt.texture.userData.rt=rt;s.environment=rt.texture;s.environmentIntensity=RL.env;s.environmentRotation.y=Math.PI/2}
+ else{const k=makeSky(18,300,{turb:5.5,ray:1.7,mie:.004,mieG:.8});sun=k.sun;s.environment=envFromSky(k.sky);s.environmentIntensity=.55}
  /* all around the render: a 360° panorama rendered from the same spot, so the edges never show while the camera moves in */
  {PANO.wrapS=THREE.RepeatWrapping;const m=new THREE.ShaderMaterial({uniforms:{tP:{value:PANO},uC:{value:V3(0,19.66,300)}},depthWrite:false,side:THREE.BackSide,toneMapped:false,fog:false,
    vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
    fragmentShader:'uniform sampler2D tP;uniform vec3 uC;varying vec3 vW;void main(){vec3 d=normalize(vW-uC);float lon=atan(d.x,-d.z),lat=asin(clamp(d.y,-1.,1.));gl_FragColor=vec4(texture2D(tP,vec2(.5+lon/6.2831853,.5+lat/3.1415927)).rgb,1.);}'});
   const pano=new THREE.Mesh(new THREE.SphereGeometry(3000,64,32),m);pano.position.set(0,19.66,300);pano.frustumCulled=false;pano.renderOrder=-10;s.add(pano)}
  const RC={o:V3(0,19.66,300),r:V3(1,0,0),u:V3(0,.99395,.10981),b:V3(0,-.10981,.99395),L:-.44503,R:.96597,T:.44506,B:-.62510};
+ const TW=[[-24.79,172.07,-.55,19.15],[15.98,120.08,-2.67,17.03],[27.07,68.08,-.57,19.14],[-21.18,14.07,-.77,18.94],[-16.48,-37.93,5.11,24.82]],UF={value:TW.map(([x,z,,y])=>new THREE.Vector4(x,y+1.7,z,0))};
  function relief(D,GX,GY,step,img,tear,order,c0=0,c1=GX-1){if(!D)return null;const q=new Uint16Array(D.buffer,D.byteOffset,GX*GY),nx=Math.floor((c1-c0)/step)+1,ny=Math.floor((GY-1)/step)+1,K=Math.log(12000)/65535;
   const pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2),dep=new Float32Array(nx*ny),P=V3();
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const gi=Math.min(c0+i*step,c1),gj=Math.min(j*step,GY-1),u=gi/(GX-1),v=gj/(GY-1),d=.5*Math.exp(q[gj*GX+gi]*K),k=j*nx+i;
@@ -1969,25 +1979,27 @@ BUILD.road=async()=>{
   img.anisotropy=maxAniso;img.wrapS=img.wrapT=THREE.ClampToEdgeWrapping;
   const m=new THREE.MeshBasicMaterial({map:img,toneMapped:false,fog:false,transparent:true,depthWrite:true});
   /* feather the frame edges into the panorama behind */
-  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{vec2 e=min(vMapUv,1.-vMapUv);diffuseColor.a*=smoothstep(0.,.012,e.x)*smoothstep(0.,.012,e.y);}')};m.customProgramCacheKey=()=>'relief';
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{vec2 e=min(vMapUv,1.-vMapUv);diffuseColor.a*=smoothstep(0.,.012,e.x)*smoothstep(0.,.012,e.y);}');
+   /* the firelight is in the picture; here it only breathes, each pool with its own fire */
+   if(RL){sh.uniforms.uF=UF;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRW;').replace('#include <project_vertex>','#include <project_vertex>\nvRW=transformed;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uF[5];varying vec3 vRW;').replace('#include <map_fragment>','#include <map_fragment>\n{float w=smoothstep(.0,.09,diffuseColor.r-diffuseColor.b),k=0.;for(int i=0;i<5;i++){vec3 q=vRW-uF[i].xyz;k+=uF[i].w*exp(-dot(q,q)/900.);}diffuseColor.rgb*=1.+w*clamp(k,-.4,.6);}')}};m.customProgramCacheKey=()=>'relief'+(RL?'f':'');
   const me=new THREE.Mesh(g,m);me.frustumCulled=false;me.renderOrder=order;s.add(me);return me}
  /* phones only see a tall slice of the picture, so they get that slice at full sharpness */
  const REL=MB?relief(DA,401,305,LITE?2:1,IA,0,-2,48,208):relief(DA,401,305,LITE?2:1,IA,0,-2);
  /* live light for the small things placed into the render */
- const dl=new THREE.DirectionalLight('#ffe1b8',2.3);dl.position.copy(sun).multiplyScalar(300);s.add(dl);s.add(new THREE.HemisphereLight('#bcd0ee','#4a4430',.85));
+ const dl=new THREE.DirectionalLight(RL?RL.dl:'#ffe1b8',RL?RL.dk:2.3);dl.position.copy(sun).multiplyScalar(300);s.add(dl);s.add(RL?new THREE.HemisphereLight(RL.hs,RL.hg,RL.hk):new THREE.HemisphereLight('#bcd0ee','#4a4430',.85));
  /* five beacon towers along the road (in the render); fires, hit areas and labels live here */
- const TW=[[-24.79,172.07,-.55,19.15],[15.98,120.08,-2.67,17.03],[27.07,68.08,-.57,19.14],[-21.18,14.07,-.77,18.94],[-16.48,-37.93,5.11,24.82]];
  const stones=[],labels=[],beacons=[],camP=RC.o.clone();
  TW.forEach(([x,z,y0,y1],i)=>{const g=new THREE.Group();g.position.set(x,y0,z);const hgt=y1-y0;
-  const bc=beacon(hgt-.2,i<2);bc.scale.setScalar(1.25);g.add(bc);beacons.push(bc);
+  const bc=beacon(hgt-.2,i<2);bc.scale.setScalar(1.25);if(RL){bc.scale.multiplyScalar(RL.fire);const ha=glowSprite('#ff8f3c',RL.pool*2,11,.5);ha.position.y=.6;bc.add(ha)}g.add(bc);beacons.push(bc);
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,hgt,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=hgt/2;hit.userData.idx=i;g.add(hit);stones.push(hit);s.add(g);
   /* each name sits right beside its tower's fire; sides alternate so neighbors never overlap (phones use short names) */
   const L='calc(-100% - 14px)',Rt='14px',side=(MB?[Rt,L,L,Rt,Rt]:[L,L,Rt,L,Rt])[i],short=['New Jersey','Istanbul','Kuala Lumpur','Beijing','Tokyo · remote'][i];
   labels.push({html:`<span>${MB?short:JOURNEY[i].place}</span><small>${JOURNEY[i].when}</small>`,pos:V3(x,y1+1.2,z),id:JOURNEY[i].id,ax:side,dy:MB?[0,4,-3,0,0][i]:0,clamp:1})});
  const tg=V3(0,69.4,-150),fin={p:camP,t:tg};
- const motes=snowPoints(MB?120:260,[-14,14,camP.y-14,camP.y+2,CZR(150),CZR(60)],.16,.75);motes.material.color=hdr('#ffe2b0',1.1);motes.material.blending=THREE.AdditiveBlending;s.add(motes);
+ const motes=snowPoints(MB?120:260,[-14,14,camP.y-14,camP.y+2,CZR(150),CZR(60)],.16,.75);motes.material.color=RL?hdr(...RL.mote):hdr('#ffe2b0',1.1);motes.material.blending=THREE.AdditiveBlending;s.add(motes);
  function CZR(d){return 300-d}
- const birds=await flock('Stork.glb',5,{scale:.045,r:[90,150],y:[180,220],sp:.12,color:'#2a2018'});birds.forEach(b=>s.add(b.m));
+ const birds=await flock('Stork.glb',5,{scale:.045,r:[90,150],y:[180,220],sp:.12,color:RL?RL.bird:'#2a2018'});birds.forEach(b=>s.add(b.m));
  /* little things on the road (see EGGS) */
  const eggs=[],eggT=[];
  {const x=1.96,y=-.64+.1,z=214;const ring=new THREE.Mesh(new THREE.TorusGeometry(.13,.032,16,48),new THREE.MeshStandardMaterial({color:'#f3c25a',metalness:1,roughness:.16,envMapIntensity:1.6}));ring.rotation.x=Math.PI/2-.12;ring.position.set(x,y,z);s.add(ring);
@@ -2018,7 +2030,7 @@ BUILD.road=async()=>{
   door.position.set(x,fy,fz);door.rotation.y=-Math.PI/2;s.add(door);let op=0,tg2=0;eggT.push((t,dt)=>{op+=(tg2-op)*Math.min(1,dt*2.5);hinge.rotation.y=-op*1.35;pl.intensity=op*30});
   eggs.push({o:door,id:'road-door',t:'A round green door',m:'Set into a grassy bank, with a brass knob right in the middle. Nobody is home. They have gone off on an adventure.',act(){tg2=tg2?0:1}})}
  /* a white stag, pale as morning, grazing beside the track. It lifts its head when noticed */
- let stag=null;{const EG=await glb('elk.glb');if(EG&&REL){const g0={scene:skClone(EG.scene)},A={};stag=stand(g0,MB?7.4:8);stag.name='stag';stag.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material=o.material.clone();m.envMapIntensity=.55;m.roughness=.9;m.color.set('#5d564c');m.emissive=new THREE.Color('#0b0a08');
+ let stag=null;{const EG=await glb('elk.glb');if(EG&&REL){const g0={scene:skClone(EG.scene)},A={};stag=stand(g0,MB?7.4:8);stag.name='stag';stag.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material=o.material.clone();m.envMapIntensity=.55;m.roughness=.9;m.color.set(RL?RL.stag[0]:'#5d564c');m.emissive=new THREE.Color(RL?RL.stag[1]:'#0b0a08');
     m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(.5,.44,.36),vec3(1.,.97,.9),smoothstep(.0,.16,l));}')};m.customProgramCacheKey=()=>'whitestag'});
    const [x,z]=MB?[5,66]:[3,62],rc=new THREE.Raycaster(V3(x,60,z),V3(0,-1,0));REL.updateMatrixWorld(true);const ht=rc.intersectObject(REL)[0];stag.position.set(x,(ht?ht.point.y:0)-.12,z);stag.rotation.y=.95;
    const sh=new THREE.Mesh(new THREE.PlaneGeometry(9,4.6),new THREE.MeshBasicMaterial({map:glowTex,color:'#000',transparent:true,opacity:.42,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.22;stag.add(sh);
@@ -2027,7 +2039,7 @@ BUILD.road=async()=>{
    eggT.push(t=>{const dt=Math.min(.1,t-pt);pt=t;mix.update(dt);if(t>next)flip(t);const e=Math.max(0,1-(t-bl)/3.5);au.material.opacity=.1+.04*Math.sin(t*.9)+.5*e});
    eggs.push({o:stag,id:'road-stag',t:'A white stag',m:'Travelers say that seeing one means the road ahead has something good on it. It seems in no hurry to say what.',act(){bl=clock.elapsedTime;if(eating)flip(clock.elapsedTime)}})}}
  /* an old projector on a crate beside the track, still running: the way into the hidden cinema */
- if(REL){const [x,z,k]=REELAT[MB?1:0],pj=await filmProjector(REL,x,z,k,-.95);if(pj){s.add(pj.g);eggT.push(pj.tick);eggs.push({o:pj.hb,id:'road-cinema',t:'An old film projector',m:'Left running at the side of the road, and still warm. The show is about to start.',act(){pj.open('road')}})}}
+ if(REL){const [x,z,k]=REELAT[MB?1:0],pj=await filmProjector(REL,x,z,k,-.95,RL&&TOD==='night'?{beam:6,tilt:-.3,yaw:-.5,env:2.6,lamp:26}:{});if(pj){s.add(pj.g);eggT.push(pj.tick);eggs.push({o:pj.hb,id:'road-cinema',t:'An old film projector',m:'Left running at the side of the road, and still warm. The show is about to start.',act(){pj.open('road')}})}}
  let chain=-99;
  const L=(n,u,a,l)=>`“${n}” by <a class="lnk" href="${u}" target="_blank" rel="noopener">${a}</a>, ${l}`;
  return{s,exposure:1,tm:THREE.NoToneMapping,bloom:.06,par:.35,pin:MB?[.25,.26,.42,.6]:[.415,.94,.42,.6],fov:MB?44:40,fov0:MB?54:52,final:fin,/* the relief only lines up from the spot it was rendered from, so the camera only ever turns and zooms, and never past the edge of the picture (see pinFov) */intro:{p:camP.clone(),t:tg.clone()},labels,pick:stones,eggs,hf:()=>-1e9,
@@ -2035,7 +2047,7 @@ BUILD.road=async()=>{
   hover(o){const id=o&&o.userData.idx!==undefined?JOURNEY[o.userData.idx].id:null;$$('[data-j]').forEach(x=>x.classList.toggle('hl',x.dataset.j===id));return id},
   click(o){if(o&&o.userData.idx!==undefined){chain=clock.elapsedTime;foundEgg({id:'road-beacons',t:'The beacons',m:'Light one and the next one answers, all the way up the road to the city. Help is on its way.'})}},
   update(t,dt){fall(motes,dt,t,.12,.05,.25);flyFlock(birds,dt,t,{x:0,z:-150});eggT.forEach(f=>f(t,dt));
-   beacons.forEach((b,i)=>{const id=JOURNEY[i].id,ch=t-chain-i*.7;b.userData.tick(t,dt,listHover===id||(wHover&&wHover.userData.idx===i)||(ch>0&&ch<3.2))});wLabels.forEach(l=>l.el.classList.toggle('hl',l.id===listHover||(wHover&&wHover.userData.idx!==undefined&&JOURNEY[wHover.userData.idx]&&JOURNEY[wHover.userData.idx].id===l.id)))}}};
+   beacons.forEach((b,i)=>{const id=JOURNEY[i].id,ch=t-chain-i*.7,on=listHover===id||(wHover&&wHover.userData.idx===i)||(ch>0&&ch<3.2);b.userData.tick(t,dt,on);if(RL){const f=RM?0:.5*Math.sin(t*2.3+i*1.9)+.3*Math.sin(t*5.1+i*2.7)+.2*Math.sin(t*11+i),v=UF.value[i];v.w+=(RL.pool*f+(on?RL.pool*2.4:0)-v.w)*Math.min(1,dt*7)}});wLabels.forEach(l=>l.el.classList.toggle('hl',l.id===listHover||(wHover&&wHover.userData.idx!==undefined&&JOURNEY[wHover.userData.idx]&&JOURNEY[wHover.userData.idx].id===l.id)))}}};
 function windowTex(){const c=cnv(64,128),g=c.getContext('2d');g.clearRect(0,0,64,128);g.beginPath();g.moveTo(8,124);g.lineTo(8,40);g.quadraticCurveTo(8,6,32,4);g.quadraticCurveTo(56,6,56,40);g.lineTo(56,124);g.closePath();
  const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#ffd9a0');gr.addColorStop(1,'#ff9a40');g.fillStyle=gr;g.fill();g.fillStyle='rgba(40,20,10,.85)';g.fillRect(30,8,4,116);g.fillRect(8,62,48,4);g.fillRect(8,92,48,3);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 /* a curtain of northern light: a long folded sheet standing on a wandering line. Where a fold turns edge-on the light adds up and brightens,
