@@ -10,9 +10,9 @@
  window.fullH=()=>{const h=innerHeight;let x=0;if(q)x=+q[1];else if(v&&+v[1]>=26&&!navigator.standalone&&innerWidth<h){const g=screen.height-h;x=g<20?0:g<125?g:Math.min(160,g-50)/* the clock sits above the page */}
   R.classList.toggle('ib',x>0);R.style.setProperty('--xb',x+'px');R.style.setProperty('--fh',h+x+'px');return h+x};fullH();addEventListener('scroll',()=>{if((scrollX||scrollY)&&R.classList.contains('ib'))scrollTo(0,0)})})()
 </script>
-<title>The Atlas of Azan</title>
+<title>The Atlas of ZAN</title>
 <meta name="description" content="The portfolio of Azan Babar: open the book, choose a planet and explore small 3D worlds about my studies, work, projects and skills.">
-<meta property="og:title" content="The Atlas of Azan">
+<meta property="og:title" content="The Atlas of ZAN">
 <meta property="og:description" content="The portfolio of Azan Babar: open the book, choose a planet and explore small 3D worlds about my studies, work, projects and skills.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#04050a">
@@ -1470,7 +1470,7 @@ function paperBase(){const c=cnv(TOC.w,TOC.h),g=c.getContext('2d'),W=TOC.w,H=TOC
 /* the row under the pointer is lit by a thin strip lying on the page: redrawing and re-uploading the whole page stalled the frame at every planet the mouse crossed */
 let tocStrip=null;function tocLight(i){if(!tocStrip)return;const on=i>=0;tocStrip.visible=on;if(on){const y=TOC.top+i*TOC.step,w=TOC.pw/TOC.w,h=TOC.ph/TOC.h;tocStrip.position.set(TOC.px+(512-TOC.w/2)*w,(TOC.h/2-(y-78+(TOC.step-10)/2))*h,TOC.pz)}}
 function drawTOC(hl){tocLight(hl);if(tocHL===1)return;tocHL=1;const g=tocCanvas.getContext('2d'),ink='#2a2219';g.setTransform(TOC.s,0,0,TOC.s,0,0);g.drawImage(tocPaper,0,0);
- g.fillStyle=ink;g.globalAlpha=.5;g.font=`400 24px ${IN}`;g.textAlign='left';g.fillText('The Atlas of Azan Babar',112,120);g.textAlign='right';g.fillText('iii',912,120);g.globalAlpha=1;
+ g.fillStyle=ink;g.globalAlpha=.5;g.font=`400 24px ${IN}`;g.textAlign='left';g.fillText('The Atlas of ZAN',112,120);g.textAlign='right';g.fillText('iii',912,120);g.globalAlpha=1;
  g.textAlign='left';g.font=`400 132px ${IS}`;g.fillText('Contents',104,300);g.fillRect(112,340,800,1.5);
  TOC.rows=[];CH.forEach((c,i)=>{const y=TOC.top+i*TOC.step;
   g.strokeStyle=ink;g.lineWidth=1.6;g.beginPath();g.arc(152,y-20,22,0,TAU);g.stroke();g.fillStyle=PDEF[c.id].atm;g.beginPath();g.arc(152,y-20,7,0,TAU);g.fill();
@@ -1492,7 +1492,7 @@ function endpaper(g,f,S){g.save();g.scale(S,S);g.strokeStyle=f;g.fillStyle=f;
   g.globalAlpha=.42;g.beginPath();pts.forEach((p,j)=>j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.globalAlpha=.85;pts.forEach(p=>{g.beginPath();g.arc(p[0],p[1],1.25,0,TAU);g.fill()})});
  /* the author picture sits in this ring (see authorPic) */
  g.globalAlpha=1;g.lineWidth=.9;g.beginPath();g.arc(150,164,82.6,0,TAU);g.stroke();g.lineWidth=.35;g.beginPath();g.arc(150,164,87,0,TAU);g.stroke();
- g.textAlign='center';g.font=`400 30px ${IS}`;g.fillText('The Atlas',150,291);g.font=`italic 400 15px ${IS}`;g.fillText('of Azan Babar',150,312);g.restore()}
+ g.textAlign='center';g.font=`400 30px ${IS}`;g.fillText('The Atlas',150,291);g.font=`italic 400 15px ${IS}`;g.fillText('of ZAN',150,312);g.restore()}
 /* the author picture (pipeline/portrait/layers.py): a real photo in two layers, printed on the inside cover. The place behind and
    the person move by different amounts with the mouse or a tilted phone, so the print has depth */
 const AUTH={u:{tMe:{value:null},uP:{value:new THREE.Vector2()}},m:null,g:0,b:0,on:false};
@@ -1700,7 +1700,7 @@ const credRows=(g,hot,L,y0,dy=34.6)=>L.forEach((c,i)=>{const y=y0+i*dy;g.textAli
  if(c[4])hot.push({x:X0,y:y-24,w:X1-X0,h:34,act:()=>open(c[4],'_blank','noopener')})});
 PDRAW.L11=(g,s,hot)=>{pHead(g,'Credits','This atlas stands on the work of generous people.');credRows(g,hot,CREDS.slice(0,27),284,28.2)};
 PDRAW.R11=(g,s,hot)=>{credRows(g,hot,CREDS.slice(27),146,28.2);const y=146+(CREDS.length-27)*28.2+30;g.fillStyle=INK;g.font=`400 34px ${IS}`;g.fillText('Music and sound',X0,y);credRows(g,hot,TUNES,y+37,28.2);g.fillStyle=INK2;g.font=`italic 400 18.5px ${IS}`;wrapT(g,'Music evened out in volume, four tracks shortened, two fires mixed into one loop. Boat lettering and moon base markings removed, stag recolored, moon ground, black hole and spruces reworked. Wind, water and birds are made in code.',X0,y+37+TUNES.length*28.2+4,X1-X0,23)};
-function drawPage(e){const g=e.g;g.setTransform(PG.s,0,0,PG.s,0,0);const left=e.key[0]==='L',s=+e.key.slice(1);g.save();if(left){g.translate(PG.w,0);g.scale(-1,1)}g.drawImage(tocPaper,0,0,PG.w,PG.h);g.restore();g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle='rgba(42,34,25,.5)';g.font=`400 18px ${IN}`;g.fillText(left?'The Atlas of Azan Babar':SPN(s),X0,90);g.textAlign='right';g.fillText(String(s*2+(left?0:1)),X1,90);g.textAlign='left';
+function drawPage(e){const g=e.g;g.setTransform(PG.s,0,0,PG.s,0,0);const left=e.key[0]==='L',s=+e.key.slice(1);g.save();if(left){g.translate(PG.w,0);g.scale(-1,1)}g.drawImage(tocPaper,0,0,PG.w,PG.h);g.restore();g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle='rgba(42,34,25,.5)';g.font=`400 18px ${IN}`;g.fillText(left?'The Atlas of ZAN':SPN(s),X0,90);g.textAlign='right';g.fillText(String(s*2+(left?0:1)),X1,90);g.textAlign='left';
  e.hot=[];const f=s>=1&&s<=7?PDRAW[left?'chL':'chR']:PDRAW[e.key];f&&f(g,s,e.hot);if(e.t)e.t.needsUpdate=true}
 function pageEnt(key){let e=PG.tex.get(key);if(e){PG.tex.delete(key);PG.tex.set(key,e);return e}const c=cnv(PG.w*PG.s,PG.h*PG.s);e={key,g:c.getContext('2d'),hot:[]};e.t=new THREE.CanvasTexture(c);e.t.colorSpace=THREE.SRGBColorSpace;e.t.anisotropy=maxAniso;drawPage(e);PG.tex.set(key,e);
  if(PG.tex.size>(LITE?10:8)){const k=PG.tex.keys().next().value;PG.tex.get(k).t.dispose();PG.tex.delete(k)}return e}
@@ -3321,7 +3321,7 @@ function frostArt(r,cnv,put){
 {const c=cnv(8,8),g=c.getContext('2d');for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)%4<2?'rgba(255,205,180,.085)':'rgba(30,0,4,.13)';g.fillRect(x,y,1,1)}document.documentElement.style.setProperty('--weave',`url(${c.toDataURL()})`)}
 async function render(h,wp){
  h=h||'cover';if(mode==='cinema'&&h!=='cinema')cineOff();if(h==='cinema')return cineShow();qHold=true;const c=CH.find(c=>c.id===h);mode=c?h:(h==='contents'?'contents':'cover');
- document.title=c?c.name+' · Azan Babar':'The Atlas of Azan';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet(h);wxUI();$('#cv').classList.remove('on');clearLabels();popped=false;if(c)$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
+ document.title=c?c.name+' · Azan Babar':'The Atlas of ZAN';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet(h);wxUI();$('#cv').classList.remove('on');clearLabels();popped=false;if(c)$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
  if(GL&&!c&&!book){veil(1,WC.book,0);const vb=setTimeout(()=>$('#veil').classList.add('wait'),350);scene=VOID;curW=null;if(LITE)evict(null);await(h==='contents'?needBeads():needBook());clearTimeout(vb);$('#veil').classList.remove('wait');if(mode!==(h==='contents'?h:'cover'))return}
  if(GL&&LITE){if(c){veil(1,WC[h],0);scene=VOID;curW=null;freeBook(h)}else{PG.mc=-1}evict(c?h:null)}
  if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;setTimeout(needBeads,900);return}
