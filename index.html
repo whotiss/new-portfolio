@@ -1304,13 +1304,13 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float mu=max(dot
  vec3 col=mix(lane,cell,smoothstep(.1,.72,br));col=mix(col,hot,smoothstep(.9,1.45,br));col*=.32+br*.92;
  float gz=pow(1.-mu,3.);col=mix(col*mix(.55,1.,pow(mu,.4)),vec3(1.,.36,.06)*.9,gz*.55);
  gl_FragColor=vec4(col*uK,1.);}`;
-function prepSun(gltf,T,ps=.035){const PMAT=new THREE.PointsMaterial({map:glowTex,color:new THREE.Color('#ff6a22').multiplyScalar(.4),size:ps*.65,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});const root=gltf.scene.clone(true);const U={uT:T||{value:0},uK:{value:1.25}};
+function prepSun(gltf,T,ps=.035){const PMAT=new THREE.PointsMaterial({map:glowTex,color:new THREE.Color('#ff6a22').multiplyScalar(.4),size:ps*.65,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});const root=gltf.scene.clone(true),PG=new Map();/* the flames are two shapes, used seven times each */const U={uT:T||{value:0},uK:{value:1.25}};
  root.traverse(o=>{if(!o.isMesh)return;const m0=o.material,n=m0.name;
   if(n==='7777777777'||n==='0000222'){o.visible=false;return}
   if(n==='0001'){o.material=new THREE.ShaderMaterial({uniforms:{map:{value:m0.map},...U},vertexShader:SUNV,fragmentShader:SUNF});return}
   if(n==='Material.001'){o.material=new THREE.MeshBasicMaterial({color:new THREE.Color('#ff5a1a').multiplyScalar(2.2),map:m0.map,alphaTest:.15,side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:true});o.renderOrder=2;
-   const ga=o.geometry.attributes.position,st=3,n=Math.floor(ga.count/st),arr=new Float32Array(n*3);for(let i=0;i<n;i++){const j=i*st;arr[i*3]=ga.getX(j);arr[i*3+1]=ga.getY(j);arr[i*3+2]=ga.getZ(j)}
-   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(arr,3));const pts=new THREE.Points(pg,PMAT);pts.frustumCulled=false;pts.renderOrder=3;o.add(pts)}});
+   let pg=PG.get(o.geometry);if(!pg){const ga=o.geometry.attributes.position,st=3,n=Math.floor(ga.count/st),arr=new Float32Array(n*3);for(let i=0;i<n;i++){const j=i*st;arr[i*3]=ga.getX(j);arr[i*3+1]=ga.getY(j);arr[i*3+2]=ga.getZ(j)}
+   pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(arr,3));PG.set(o.geometry,pg)}const pts=new THREE.Points(pg,PMAT);pts.frustumCulled=false;pts.renderOrder=3;o.add(pts)}});
  const mixer=new THREE.AnimationMixer(root);(gltf.animations||[]).forEach(a=>mixer.clipAction(a).play());return{root,mixer,U}}
 const COV=`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const COF=`uniform vec3 uC,uO,uCol;uniform float uR,uH,uK;varying vec3 vW;
