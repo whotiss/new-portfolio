@@ -383,7 +383,7 @@ input:focus,textarea:focus{border-bottom-color:var(--accent);box-shadow:0 1px 0 
 /* the page behind Safari's floating address bar (see the script at the top) */
 html.ib,html.ib body{height:var(--fh);overflow:hidden;overscroll-behavior:none}
 html.ib :is(canvas.full,#labels,.view,#veil,#loading,#cv){position:absolute;inset:0 0 auto;height:var(--fh)}
-html.ib :is(.hint,.byline,#turn,#cbar){margin-bottom:var(--xb)}html.ib #cv{padding-bottom:var(--xb)}
+html.ib :is(.hint,.byline,#turn,#cbar,#wxn){margin-bottom:var(--xb)}html.ib #cv{padding-bottom:var(--xb)}
 @media(orientation:landscape){.top{padding-left:max(3vw,16px,env(safe-area-inset-left));padding-right:max(3vw,16px,env(safe-area-inset-right))}#chapter{padding-right:env(safe-area-inset-right)}}
 #labels .lab.bl{text-align:center}
 @media(max-width:820px){.hint.top2{display:none!important}#labels .lab.bl{text-align:left;pointer-events:auto;padding:10px 14px 10px 4px;margin:-10px 0}#labels .lab.bl span{font-size:11px}}
@@ -468,6 +468,13 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 /* sound switch, page turning */
 #snd{padding:0;width:42px;flex:none;display:grid;place-items:center}#snd::before{display:none}#snd svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}#snd .w{display:none}#snd[aria-pressed=true] .w{display:block}#snd[aria-pressed=true] .m{display:none}
 #cont[hidden]{display:none}
+/* the weather button shows the look you are in; its name appears under it after a change */
+#wxb{padding:0;width:42px;flex:none;display:grid;place-items:center}#wxb[hidden]{display:none}#wxb::before{display:none}#wxb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;transition:transform .6s var(--ease)}#wxb.sp svg{transform:rotate(-40deg) scale(.7)}#wxb[aria-busy=true] svg{opacity:.6}
+#wxn{position:fixed;z-index:36;top:70px;left:var(--wx,50%);white-space:nowrap;padding:8px 14px;border-radius:99px;background:rgba(8,10,18,.72);color:#f6ead0;font:600 11px/1.3 var(--cap);letter-spacing:.16em;text-transform:uppercase;opacity:0;transform:translate(-50%,-6px);transition:opacity .4s ease,transform .5s var(--ease);pointer-events:none}#wxn.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:820px){#wxn{top:auto;left:50%;bottom:calc(84px + env(safe-area-inset-bottom))}}
+/* a narrow desktop window: the planets move into the space left of the buttons */
+@media(min-width:821px) and (max-width:1200px){#dock{left:calc((97vw - 412px)/2 + 6px)}}
+@media(max-width:350px){.top .btn{padding-inline:9px;letter-spacing:.1em}#wxb,#snd{padding:0;width:38px}}
 @media(min-width:821px){#cover .hint:has(#cont:not([hidden])){grid-template-columns:auto auto;justify-content:center}#cover .hint:has(#cont:not([hidden]))>i{grid-column:1/-1}}
 #gl{touch-action:none}
 #turn{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--gold-soft);background:rgba(7,9,18,.72);pointer-events:auto;white-space:nowrap}
@@ -481,8 +488,10 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 <canvas id="gl" class="full" aria-hidden="true"></canvas>
 <div id="labels" aria-hidden="true"></div>
 
+<div id="wxn" role="status"></div>
 <div class="top">
   <div class="right">
+    <button class="btn" id="wxb" hidden aria-label="Change the weather" title="Change the weather"><svg viewBox="0 0 20 20" aria-hidden="true"></svg></button>
     <button class="btn" data-go="contents">Contents</button>
     <button class="btn" id="cvbtn">For Employers</button>
     <button class="btn" id="snd" aria-label="Turn sound on" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3.4V4.6L6 8z"/><path class="w" d="M13 7.2a4 4 0 0 1 0 5.6M15.2 5a7 7 0 0 1 0 10"/><path class="m" d="M13 8l4 4M17 8l-4 4"/></svg></button>
@@ -866,7 +875,7 @@ function glassFrame(dt){
 
 /* adaptive quality */
 let ftAvg=16,qLevel=0,qT=-2;
-window.__atlas={get comp(){return composer},get camera(){return camera},get beads(){return beads},get bloom(){return bloom},get w(){return curW},get ft(){return ftAvg},get popped(){return popped},get q(){return qLevel},set q(v){qLevel=v;applyQ()},view(p,t,fov=40,par=0){D.pos.set(...p);D.tgt.set(...t);D.fov=fov;D.par=par;camSnap=true},get cam(){return{p:camera.position.toArray(),t:A.tgt.toArray()}}};
+window.__atlas={get comp(){return composer},get camera(){return camera},get beads(){return beads},get bloom(){return bloom},get w(){return curW},get ft(){return ftAvg},get popped(){return popped},relook,get look(){return TOD+' '+WX},get info(){return renderer.info},get busy(){return busy},get q(){return qLevel},set q(v){qLevel=v;applyQ()},view(p,t,fov=40,par=0){D.pos.set(...p);D.tgt.set(...t);D.fov=fov;D.par=par;camSnap=true},get cam(){return{p:camera.position.toArray(),t:A.tgt.toArray()}}};
 const HQ=location.search.includes('hq');
 /* measure settled frames only. A world loading behind the veil, a transition or a one-off stall (a texture upload, a shader) says
    nothing about how fast this device draws; counted, they stepped fast desktops down to no shadows for good, and each step down is
@@ -1717,10 +1726,12 @@ const sndWake=()=>{if(!SND.on||!SND.ctx||document.hidden)return;if(SND.sil&&SND.
 function sndToggle(){if(!SND.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ctx=new A();SND.master=SND.ctx.createGain();SND.master.gain.value=0;SND.master.connect(SND.ctx.destination)}SND.on=!SND.on;sndMedia(SND.on);SND.ctx.resume();SND.master.gain.setTargetAtTime(SND.on?(TOUCH?.9:.5):0,SND.ctx.currentTime,.25);const b=$('#snd');b.setAttribute('aria-pressed',SND.on);b.setAttribute('aria-label',SND.on?'Turn sound off':'Turn sound on');cineMute();if(SND.on)sndSet(mode==='cinema'||CHI[mode]!==undefined?mode:'book');else{clearTimeout(SND.tm);const o=SND.bed;SND.id=null;SND.bed=null;if(o)setTimeout(()=>o.n.forEach(x=>{try{x.stop()}catch(_){}}),900)}}
 document.addEventListener('visibilitychange',()=>{if(SND.ctx&&SND.on){if(document.hidden){SND.ctx.suspend();SND.sil&&SND.sil.pause()}else sndWake()}});
 
-/* the visitor's own hour decides the light over the Raven Post (?hour=0–23 to look at another one) */
-const HOUR=(()=>{const q=/[?&]hour=(\d+)/.exec(location.search);return q?+q[1]%24:new Date().getHours()})(),TOD=HOUR<5||HOUR>=20?'night':HOUR<8?'dawn':HOUR<16?'day':'dusk';
-/* the weather of the day: the same for everyone who opens the book on that date, and clear most of the time. ?wx=storm|snow|clear picks one, ?hour=0-23 picks the time */
-const WX=(()=>{const q=/[?&]wx=(clear|storm|snow)/.exec(location.search);if(q)return q[1];const d=new Date(),h=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(h>>>8)%100;return k<64?'clear':k<82?'storm':'snow'})();
+/* The visitor's own hour decides the light and the date decides the weather: the same for everyone who opens the book on that day, and clear
+   most of the time. ?hour=0-23 and ?wx=clear|storm|snow pick others. The weather button changes both while the page is open (see relook), so
+   whatever is worked out from them ahead of time goes through onLook, which runs it again after a change */
+let TOD=(()=>{const q=/[?&]hour=(\d+)/.exec(location.search),h=q?+q[1]%24:new Date().getHours();return h<5||h>=20?'night':h<8?'dawn':h<16?'day':'dusk'})(),
+ WX=(()=>{const q=/[?&]wx=(clear|storm|snow)/.exec(location.search);if(q)return q[1];const d=new Date(),h=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(h>>>8)%100;return k<64?'clear':k<82?'storm':'snow'})();
+const LOOKS=[],onLook=f=>{f();LOOKS.push(f)},LOOKW=['road','candles','banners','wood','raven'],NEED0={};
 
 /* ================= worlds ================= */
 const WORLDS={},BUILD={};
@@ -1957,10 +1968,9 @@ const REELAT=[[9.5,128,4.6],[9,104,4.6]];/* x, z and size: desktop, phone */
 /* the valley was rendered three times from the same spot, so one depth grid fits all: late sun (day and dusk), moonlight with the
    fires and the city's windows lit, and a cool pink dawn with mist in the low ground. Only the picture for this hour is loaded.
    az and alt are the moon or the sun in the render; the live things are lit from there too */
-const ROADL={night:{f:'night_',az:-105,alt:38,dl:'#b4c6f2',dk:1.9,hs:'#5f76b4',hg:'#1c2333',hk:1.5,env:1.9,fire:1.55,pool:.16,mote:['#d8e27a',1.5],bird:'#0c101c',stag:['#4e566a','#080b14'],wc:'#0c1530'},
- dawn:{f:'dawn_',az:-95,alt:9,dl:'#ffb9a6',dk:2.8,hs:'#c3c8e4',hg:'#8a7678',hk:2,env:1.6,fire:1.2,pool:.05,mote:['#ffd3c4',.9],bird:'#2c2430',stag:['#6a605e','#120f10'],wc:'#c9a3a6'}}[TOD];
+let ROADL;onLook(()=>{ROADL={night:{f:'night_',az:-105,alt:38,dl:'#b4c6f2',dk:1.9,hs:'#5f76b4',hg:'#1c2333',hk:1.5,env:1.9,fire:1.55,pool:.16,mote:['#d8e27a',1.5],bird:'#0c101c',stag:['#4e566a','#080b14'],wc:'#0c1530'},
+ dawn:{f:'dawn_',az:-95,alt:9,dl:'#ffb9a6',dk:2.8,hs:'#c3c8e4',hg:'#8a7678',hk:2,env:1.6,fire:1.2,pool:.05,mote:['#ffd3c4',.9],bird:'#2c2430',stag:['#6a605e','#120f10'],wc:'#c9a3a6'}}[TOD];WC.road=ROADL?ROADL.wc:'#d9b98f'});
 function roadPics(){const k=ROADL?ROADL.f:'';return[`road_${k}pano${LITE?'_s':''}.webp`,`road_${k||'r_'}a${mob()?'_m':LITE?'_s':''}.webp`]}
-if(ROADL)WC.road=ROADL.wc;
 BUILD.road=async()=>{
  const MB=mob(),rr=mkR(1954),RL=ROADL,[PF,AF1]=roadPics();
  /* the whole valley is a Cycles render (Blender): real trees, grass, a worn cart track, the towers and the white city.
@@ -2102,7 +2112,7 @@ function nightCastle(root,lake=null){const LU={uL:{value:lake?lake.level:-1e4},u
    CDL is null on a clear night: that is the world as it was first made, and none of the code below runs. Every other hour has its own sky
    picture (Poly Haven, CC0: 180 degrees around the way the camera looks, mirrored behind it), and the haze, the light, the lake and the
    windows are all worked out from the same few numbers, so they agree. Angles: az from straight ahead (-z) to the right (+x). */
-const CDL=TOD==='night'&&WX==='clear'?null:(()=>{const w=WX==='clear'?'':WX,
+let CDL;onLook(()=>{CDL=TOD==='night'&&WX==='clear'?null:(()=>{const w=WX==='clear'?'':WX,
  /* sky: picture, its strength; fA/fB: haze away from and toward the sun; fd: how fast it thickens; mist: on the lake; sun: az, elevation */
  B={dawn:{sky:'dawn',kk:.95,fA:'#7d7299',fB:'#ffb48c',fp:3.2,fk:.5,fd:.00026,mist:.0115,mh:6.5,mc:'#ffc6b4',mk:.8,az:-52,el:15,dl:'#ff945e',dk:6,env:.95,gr:'#8b7f95',win:.6,body:'#1b2f42',sp:1.1,sc:'#ffc08c',ex:1.02,bl:.3},
   day:{sky:'day',kk:.86,fA:'#7fafe0',fB:'#b9d2ea',fp:2.2,fk:.56,fd:.00027,mist:.002,mh:7,mc:'#e6f0fa',mk:.7,az:111,el:27,dl:'#fff0da',dk:4.9,env:.68,gr:'#93a8c0',win:.07,body:'#0a4250',sp:.9,sc:'#fff3dc',ex:.92,bl:.16},
@@ -2112,7 +2122,8 @@ const CDL=TOD==='night'&&WX==='clear'?null:(()=>{const w=WX==='clear'?'':WX,
  if(!w)return{...B[TOD],wx:''};
  const st=w==='storm',c=S[0],k=S[2];
  return{wx:w,sky:'storm',k:c,kk:k*(st?.66:1.2),fA:c,fB:S[1],fp:3,fk:k*(st?.2:.56),fd:st?.00046:.0008,mist:st?.0045:.0055,mh:st?16:22,mc:c,mk:k*(st?.32:.62),ceil:st?[215,390,.97]:[150,330,.9],az:TOD==='dawn'?-50:TOD==='dusk'?20:111,el:62,dl:c,dk:k*(st?1:1.35),env:st?1.15:1.3,gr:c,grk:k*(st?.16:.45),win:S[3],body:st?'#0f1d25':'#1a2a33',bk:k,sp:0,sc:'#fff',ex:S[4],bl:TOD==='night'?.42:.28,wet:st?1:0,chop:st?1:0}})();
-if(CDL){const s=LITE?'_s':'';CDL.f='candles_sky_'+CDL.sky+s+'.webp';CDL.r='candles_rock'+s+'.webp';NEED.candles=NEED.candles.filter(f=>!/^(g_2k|moon_near|dirt_|grass|water_n)/.test(f)).concat(CDL.f,CDL.r)}
+ NEED.candles=NEED0.candles??=NEED.candles;
+ if(CDL){const s=LITE?'_s':'';CDL.f='candles_sky_'+CDL.sky+s+'.webp';CDL.r='candles_rock'+s+'.webp';NEED.candles=NEED.candles.filter(f=>!/^(g_2k|moon_near|dirt_|grass|water_n)/.test(f)).concat(CDL.f,CDL.r)}});
 const candlesDir=(az,el)=>{const a=az*Math.PI/180,e=el*Math.PI/180;return V3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))};
 /* one haze for everything: it thins with height, leans toward the sun's color on the sun's side, and a low mist lies on the lake (worked out
    along the line of sight, so nothing cuts through it with a hard edge) */
@@ -2247,7 +2258,7 @@ function candlesRain(n,box,wd,K,op){const g=new THREE.InstancedBufferGeometry(),
   fragmentShader:'uniform vec3 uC;uniform float uO,uFl;varying float vA;varying vec2 vQ;void main(){gl_FragColor=vec4(uC*(1.+uFl*1.5),(1.-abs(vQ.x)*.8)*smoothstep(0.,.3,vQ.y)*smoothstep(1.,.55,vQ.y)*vA*uO);}'});
  const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.layers.set(1);o.renderOrder=6;o.onBeforeRender=()=>{m.uniforms.uPx.value=H*renderer.getPixelRatio()*.5};return o}
 /* the title is white: over a bright sky it gets a soft shade of the sky's own color behind it, and the small lines a tighter one */
-function candlesRead(K){if($('#candles-read'))return;const n=TOD==='night',d=TOD==='day'&&!K.wx,e=document.createElement('style');e.id='candles-read';const c=n?'6,9,20':TOD==='dusk'?'30,14,34':TOD==='dawn'?'38,26,52':'14,34,60';
+function candlesRead(K){$('#candles-read')?.remove();const n=TOD==='night',d=TOD==='day'&&!K.wx,e=document.createElement('style');e.id='candles-read';const c=n?'6,9,20':TOD==='dusk'?'30,14,34':TOD==='dawn'?'38,26,52':'14,34,60';
  e.textContent=`#chapter[data-ch=candles] #stage::before{content:"";position:absolute;z-index:-1;inset:0 0 35% 0;pointer-events:none;background:radial-gradient(75% 85% at 0 20%,rgba(${c},${n?.3:d?.5:.46}),transparent 78%)}
 #chapter[data-ch=candles] .head .num{color:#ffe3b0;text-shadow:0 0 14px rgba(${c},1),0 0 5px rgba(${c},.85),0 1px 2px rgba(${c},.95)}#chapter[data-ch=candles] .head .epi{color:#fffaf0;text-shadow:0 0 16px rgba(${c},.95),0 1px 3px rgba(${c},.85)}
 @media(max-width:820px){#chapter[data-ch=candles] #stage::before{inset:0;background:linear-gradient(rgba(${c},${n?.2:.62}),transparent 170px)}}`;document.head.append(e)}
@@ -2369,7 +2380,7 @@ const flick=(t,p)=>.86+.2*SN(t*1.9+p*13,p*7)+.13*SN(t*6.3+p*5,p*3)+.06*SN(t*15+p
       depth picture (drawn once, when the hall opens) for a column in the way. No shadow map is redrawn while the hall is open;
    3. the shafts: a few see-through sheets per arch that ask the same two questions, so they always meet the pools on the floor.
    d = the way the light travels, so = how soft its edge is (at the arch, and more per meter), sk/dk = Sun and bounced light, f = the fires */
-const bannersLook=(()=>{const T={
+let bannersLook;onLook(()=>{bannersLook=(()=>{const T={
   dawn:{d:[1,-.2,-.27],so:[.03,.006],sc:'#ffd3a0',sk:6.5,sh:.19,dc:'#ffffff',dk:3,f:.9,ex:1.05,sky:['#5b7398','#ffc98a','#f6b878'],fog:'#1a1712',sp:'#ffdcb0',spk:.7,bl:.4},
   day:{d:[1,-.48,-.27],so:[.03,.005],sc:'#fff0d6',sk:11,sh:.36,dc:'#ffffff',dk:3,f:.36,ex:1.15,sky:['#3f7fc8','#a9cbe8','#dfeaf0'],fog:'#1c2126',sp:'#dfe9f5',spk:.8,bl:.34},
   dusk:{d:[-1,-.17,-.3],so:[.03,.006],sc:'#ff8a3c',sk:9,sh:.3,dc:'#ffffff',dk:2.6,f:1,ex:1.08,sky:['#3a3f6e','#ff9a55','#ff7a35'],fog:'#1d120c',sp:'#ffb27a',spk:.8,bl:.42}}[TOD],
@@ -2378,7 +2389,7 @@ const bannersLook=(()=>{const T={
  /* clouds hide the Sun: the arches themselves become the lamps, wide and soft */
  const W=WX==='storm'?{sc:'#8fa6c8',sh:.55,dg:2.3,dc:'#86a0cc',sky:['#222b38','#56657a','#6b7889'],fog:'#0d1118',sp:'#a9bcd6',spk:.3,f:.7,ex:1.05,bl:.4,rain:1}:{sc:'#dbe6f6',sh:.85,dg:6,dc:'#c4d6f4',sky:['#8c9bb0','#c3cfde','#dfe6ee'],fog:'#12161d',sp:'#dbe6f6',spk:.45,f:.55,ex:1.1,bl:.38,snow:1};
  return{...W,d:[1,-.75,-.2],so:[.9,.05],sk:2.6*(.25+.75*k),sh:W.sh*(.3+.7*k),dk:W.dg*(.15+.85*k),sky:W.sky.map(c=>'#'+new THREE.Color(c).multiplyScalar(k*k).getHexString()),id:WX,lm:'sky'}})();
-if(bannersLook)NEED.banners.push(`hall_${bannersLook.lm}${LITE?'_s':''}.webp`);
+NEED.banners=(NEED0.banners??=NEED.banners).concat(bannersLook?`hall_${bannersLook.lm}${LITE?'_s':''}.webp`:[])});
 /* the question both the stone and the shafts ask. The arches: center z, 1.5 m half width, sill at 2.95, round top from y 20 */
 const bannersSunGL=`uniform vec3 uSd;uniform vec2 uSo;uniform vec4 uSr;uniform float uWx;uniform float uWz[4];uniform mat4 uSm;uniform sampler2D tSd;
 float bArch(vec2 q,float w){float m=0.;for(int i=0;i<4;i++){float z=abs(q.x-uWz[i]),s=q.y<20.?max(z-1.5,2.95-q.y):length(vec2(z,q.y-20.))-1.5;m=max(m,1.-smoothstep(-w,w,s));}return m;}
@@ -2913,7 +2924,7 @@ const RAVEN_WX={storm:{file:'raven_storm',m:[1,3.2,3],fog:[150,1500],g:2,
   day:{cz:'#a2aab4',ch:'#b9c0c6',kz:2.7,kh:2.3,c1:[.03,.03,.03],c2:[.05,.05,.048],fog:'#98a0a6',dl:'#f3f4f4',dk:1.2,dir:[.45,.85,.5],hs:'#c3ccd6',hg:'#57504e',hk:2,env:.95,ex:.92,sea:'#1f2f36',flake:[.90,.93,.96],bloom:.22},
   dusk:{cz:'#7b7a92',ch:'#a28e97',kz:2.1,kh:1.8,c1:[.20,.115,.075],c2:[0,0,0],fog:'#776a72',dl:'#ffc49c',dk:1.25,dir:[-.86,.3,-.1],hs:'#9290aa',hg:'#443538',hk:1.9,env:.9,ex:.95,sea:'#141f27',flake:[.72,.66,.69],bloom:.32}}};
 /* the file goes on the list of things to load ahead, for that weather only */
-if(WX!=='clear')NEED.raven.push(RAVEN_WX[WX].file+(LITE?'_s':'')+'.webp');
+onLook(()=>{NEED.raven=(NEED0.raven??=NEED.raven).concat(WX!=='clear'?RAVEN_WX[WX].file+(LITE?'_s':'')+'.webp':[])});
 async function ravenSky(K,L){const t=await tex(K.file+(LITE?'_s':'')+'.webp',{lin:1});t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;
  const U={tC:{value:t},uM:{value:V3(...K.m)},uG:{value:K.g},cz:{value:hdr(L.cz,L.kz)},ch:{value:hdr(L.ch,L.kh)},c1:{value:V3(...L.c1)},c2:{value:V3(...L.c2)},uFog:{value:C(L.fog)},uT:{value:0},uFD:{value:V3(0,0,-1)},uF:{value:0}};
  const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
@@ -3053,8 +3064,21 @@ BUILD.raven=async()=>{
    const fl=tl.userData.flare!==undefined?Math.max(0,1-(t-tl.userData.flare)/3):0;tl.intensity=60*(1+fl*2);win.material.color=hdr('#ffffff',1.6*(1+fl));flyFlock(fly?birds.slice(1):birds,dt,t,{x:sx,z:sz});if(WL)weather(t,fly?birds.slice(1):birds);
    if(fly){const e=(performance.now()/1000-fly.t0)/5,b=fly.b;beat(b,dt,t);const to=V3(-600,180,-900);b.m.position.lerpVectors(fly.from,to,ease(clamp(e)));b.m.rotation.y=Math.atan2(to.x-fly.from.x,to.z-fly.from.z);if(e>1)fly=null}}}};
 /* every file a world needs is asked for at once, not one after another as the building reaches it */
-function world(id){return WORLDS[id]??=(NEED[id].forEach(fetchAhead),BUILD[id]())}
+function world(id){return WORLDS[id]??=(NEED[id].forEach(fetchAhead),LOOKW.includes(id)?BUILD[id]().then(lookKey):BUILD[id]())}
+/* shaders written for one hour and weather must never be picked up by another: the look becomes part of each one's name */
+function lookKey(w){const l='|'+TOD+WX,S=new Set();w&&w.s.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))if(!S.has(m)&&!m.isShaderMaterial){S.add(m);const k=m.customProgramCacheKey;m.customProgramCacheKey=()=>k.call(m)+l}});return w}
+/* the weather button: another hour and weather for the five worlds that have a sky. The worlds made for the old look are let go, the open one is
+   made again behind the veil, and the page, the music and the point of view stay as they are */
+async function relook(tod,wx){if(busy||!CHIP_WX())return false;busy=true;const h=mode,ch=$('#chapter');
+ try{
+  if(GL){await veil(1,WC[h],.45);if(mode!==h)return false;scene=VOID;curW=null}
+  TOD=tod;WX=wx;const old=LOOKW.filter(id=>WORLDS[id]).map(id=>{const p=WORLDS[id];delete WORLDS[id];return Promise.resolve(p).then(w=>w&&freeScene(w.s,true)).catch(()=>{})});LOOKS.forEach(f=>f());
+  /* the models are changed while a world is made from them, so they are unpacked afresh; what the other worlds use stays */
+  const N=new Set(Object.keys(WORLDS).flatMap(id=>NEED[id]||[]));for(const k in CACHE)if(!BOOKF.test(k)&&!/^(mini_|cinema)/.test(k)&&!N.has(k.replace(/#.*/,'')))delete CACHE[k];LOOKW.forEach(id=>AD.delete(id));
+  await Promise.all(old);const y=ch.scrollTop,py=$('.page').scrollTop;reLook=true;if(GL)await render(h);ch.scrollTop=y;$('.page').scrollTop=py;return true
+ }finally{reLook=false;busy=false;if(queued){const q=queued;queued=null;if(q!==mode)go(q)}}}
 /* the book takes seconds to make on a phone: someone who arrives by a link to a world gets the world first */
+let reLook=false;const CHIP_WX=()=>GL&&LOOKW.includes(mode);
 let bookP=null;const needBook=()=>bookP??=(async()=>{await buildBook();await warm(bookScene)})();
 
 /* observatory constellations (3D) */
@@ -3127,16 +3151,16 @@ function frost(){if(frost.on)return;frost.on=1;const st=document.documentElement
 {const c=cnv(8,8),g=c.getContext('2d');for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)%4<2?'rgba(255,205,180,.085)':'rgba(30,0,4,.13)';g.fillRect(x,y,1,1)}document.documentElement.style.setProperty('--weave',`url(${c.toDataURL()})`)}
 async function render(h,wp){
  h=h||'cover';if(mode==='cinema'&&h!=='cinema')cineOff();if(h==='cinema')return cineShow();qHold=true;const c=CH.find(c=>c.id===h);mode=c?h:(h==='contents'?'contents':'cover');
- document.title=c?c.name+' · Azan Babar':'The Atlas of Azan';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet(h);$('#cv').classList.remove('on');clearLabels();popped=false;if(c)$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
+ document.title=c?c.name+' · Azan Babar':'The Atlas of Azan';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet(h);wxUI();$('#cv').classList.remove('on');clearLabels();popped=false;if(c)$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
  if(GL&&!c&&!book){veil(1,WC.book,0);const vb=setTimeout(()=>$('#veil').classList.add('wait'),350);scene=VOID;curW=null;if(LITE)evict(null);await needBook();clearTimeout(vb);$('#veil').classList.remove('wait');if(mode!==(h==='contents'?h:'cover'))return}
  if(GL&&LITE){if(c){veil(1,WC[h],0);scene=VOID;curW=null;freeBook(h)}else{PG.mc=-1}evict(c?h:null)}
  if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;return}
- const i=CHI[h],ch=$('#chapter');ch.classList.remove('pop','live','prime');ch.dataset.ch=h;showView('chapter');ch.scrollTop=0;
+ const i=CHI[h],ch=$('#chapter'),re=reLook;if(!re){ch.classList.remove('pop','live','prime');ch.dataset.ch=h;showView('chapter');ch.scrollTop=0;
  $('#stage').innerHTML=`<div class="head"><div class="num">${c.n} · ${c.sub}</div><h1>${c.name}</h1><p class="epi">${c.epi}</p></div>${CHIP[h]||''}`;
- $('#sheet').innerHTML=P[h]()+nav(i);$('.page').scrollTop=0;bind(h);grpHover=-1;skHover=-1;
+ $('#sheet').innerHTML=P[h]()+nav(i);$('.page').scrollTop=0;bind(h)}grpHover=-1;skHover=-1;
  if(h==='wood')frost();ch.classList.add('prime');
  /* the box, the seal and the next world's unpacking each cost a frame or more, so they take turns */
- const pop=()=>{popped=true;poppedAt=performance.now();ch.classList.add('pop');setTimeout(()=>pressSeal(h),1500)};sndSet(h);
+ const pop=()=>{popped=true;poppedAt=performance.now();ch.classList.add('pop');if(!re)setTimeout(()=>pressSeal(h),1500)};sndSet(h);
  if(!GL){pop();requestAnimationFrame(()=>ch.classList.add('live'));return}
  const vt=setTimeout(()=>$('#veil').classList.add('wait'),350);
  let w=null;try{w=await(wp||world(h))}catch(e){console.error('world failed',h,e)}clearTimeout(vt);$('#veil').classList.remove('wait');
@@ -3154,7 +3178,7 @@ async function render(h,wp){
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(mode!==h)return;
  requestAnimationFrame(()=>ch.classList.add('live'));veil(0,null,1.2);qT=-3;qHold=false;
  const rel=V3();
- tween(RM?0:4,k=>{const e=ease(k);D.tgt.lerpVectors(g0,ft,e);D.pos.lerpVectors(p0,fp,e);if(!it){rel.copy(D.pos).sub(D.tgt).applyAxisAngle(UP,(1-e)*1.4);D.pos.copy(D.tgt).add(rel)}D.fov=lerp(w.fov0??58,w.fov??40,e);D.par=e*e*(w.par??1)}).then(()=>setTimeout(()=>{if(mode===h)pop()},RM?0:450))}
+ tween(RM||re?0:4,k=>{const e=ease(k);D.tgt.lerpVectors(g0,ft,e);D.pos.lerpVectors(p0,fp,e);if(!it){rel.copy(D.pos).sub(D.tgt).applyAxisAngle(UP,(1-e)*1.4);D.pos.copy(D.tgt).add(rel)}D.fov=lerp(w.fov0??58,w.fov??40,e);D.par=e*e*(w.par??1)}).then(()=>setTimeout(()=>{if(mode===h)pop()},RM||re?0:450));if(re)camSnap=true}
 addEventListener('popstate',()=>{if(busy)return;const h=location.hash.slice(1)||'cover';if(h==='employers')return emp(true);if(cvp.classList.contains('on'))emp(false);if(h!==mode)render(h)});
 function bind(id){
  if(id==='road')$$('[data-j]').forEach(el=>{el.onmouseenter=()=>{listHover=el.dataset.j};el.onmouseleave=()=>{listHover=null}});
@@ -3257,7 +3281,7 @@ BUILD.cinema=async()=>{
    if(performance.now()-CINE.ui>3600&&st==='film'&&!CINE.held)$('#cine').classList.add('idle')}};
  function D0(c){D.pos.copy(c.p);D.tgt.copy(c.t);D.fov=c.f}};
 async function cineShow(){const from=mode;if(from!=='cinema')CINE.from=CHI[from]!==undefined?from:'road';mode='cinema';qHold=true;
- document.title='The picture house · Azan Babar';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet('cinema');$('#cv').classList.remove('on');clearLabels();popped=false;$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
+ document.title='The picture house · Azan Babar';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet('cinema');wxUI();$('#cv').classList.remove('on');clearLabels();popped=false;$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
  cineWake();Object.assign(CINE,{near:0,st:'wait',t0:1e9,held:false,bad:0,i:0});showView('cine');cineBar(true);sndSet('cinema');
  const list=fetch('films/films.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(l=>{CINE.films=Array.isArray(l)?l.filter(f=>f&&f.file):[];cineBar(true)});
  if(!GL){await list;CINE.v.controls=true;$('#cine').prepend(CINE.v);CINE.films.length?cinePlay():cineCard();return}
@@ -3337,6 +3361,14 @@ $('#eres').onclick=()=>resv(true);$('#rback').onclick=()=>resv(false);rv.onclick
 addEventListener('keydown',e=>{if(e.key==='Escape'&&rv.classList.contains('on')){e.stopImmediatePropagation();resv(false)}},true);$('#ecopy').onclick=e=>{const b=e.target;navigator.clipboard?.writeText('azanbabar@proton.me').then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy email',1800)}).catch(()=>{})};
 $$('#cvbody nav a').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.getAttribute('href')).scrollIntoView({behavior:RM?'auto':'smooth'})})}
 $('#tprev').onclick=()=>turnBy(-1);$('#tnext').onclick=()=>turnBy(1);$('#tlab').onclick=()=>{if(!PG.to)turnBy(1)};$('#snd').onclick=sndToggle;
+/* weather button: a shuffled deck of the twelve looks, so every one turns up before any repeats, and each turn changes the weather */
+const WXI={sun:'<circle cx="10" cy="10" r="3.4"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.2 1.2M14 14l1.2 1.2M4.8 15.2L6 14M14 6l1.2-1.2"/>',moon:'<path d="M15.8 12.2A6.6 6.6 0 0 1 7.8 4.2a6.6 6.6 0 1 0 8 8z"/>',low:'<path d="M2.6 14.4h14.8M5.8 14.4a4.2 4.2 0 0 1 8.4 0M10 5.4v1.9M3.9 8.3l1.4 1.3M16.1 8.3l-1.4 1.3M6 17h8"/>',storm:'<path d="M5.6 11.6a3 3 0 0 1 .2-6 4.3 4.3 0 0 1 8.2.9 2.6 2.6 0 0 1 .3 5.1M10.8 8.8l-2.2 3.6h2.8l-1.8 3.8M5.6 14l-.7 1.8M14.4 14l-.7 1.8"/>',snow:'<path d="M10 2.8v14.4M3.8 6.4l12.4 7.2M16.2 6.4L3.8 13.6M8.3 4l1.7 1.6L11.7 4M8.3 16l1.7-1.6 1.7 1.6M3.9 8.7l2.2-.8-.4-2.3M16.1 11.3l-2.2.8.4 2.3M16.1 8.7l-2.2-.8.4-2.3M3.9 11.3l2.2.8-.4 2.3"/>'};
+const wxName=()=>WX==='clear'?{night:'A clear night',dawn:'A clear dawn',day:'A clear day',dusk:'A clear dusk'}[TOD]:(WX==='storm'?'Storm ':'Snow ')+{night:'at night',dawn:'at dawn',day:'by day',dusk:'at dusk'}[TOD];
+function wxUI(){const b=$('#wxb');b.hidden=!CHIP_WX();b.firstElementChild.innerHTML=WXI[WX!=='clear'?WX:TOD==='night'?'moon':TOD==='day'?'sun':'low'];b.title='Change the weather · now: '+wxName().toLowerCase();if(b.hidden)$('#wxn').classList.remove('on')}
+let wxDeck=[],wxT=0;function wxNext(){if(wxDeck.length<1)for(const t of ['night','dawn','day','dusk'])for(const w of ['clear','storm','snow'])if(t!==TOD||w!==WX)wxDeck.splice(Math.random()*(wxDeck.length+1)|0,0,[t,w]);
+ let i=wxDeck.findIndex(([t,w])=>t!==TOD&&w!==WX);if(i<0)i=wxDeck.findIndex(([,w])=>w!==WX);return wxDeck.splice(Math.max(i,0),1)[0]}
+$('#wxb').onclick=async()=>{const b=$('#wxb');if(busy||b.getAttribute('aria-busy')==='true')return;b.setAttribute('aria-busy','true');b.classList.add('sp');
+ try{const n=wxNext();if(await relook(...n)){const e=$('#wxn');{const q=b.getBoundingClientRect();e.style.setProperty('--wx',q.left+q.width/2+'px')}e.textContent=wxName();e.classList.add('on');clearTimeout(wxT);wxT=setTimeout(()=>e.classList.remove('on'),3200)}}finally{b.removeAttribute('aria-busy');b.classList.remove('sp');wxUI()}};wxUI();
 /* it has an address of its own, #employers, that can be sent to someone */
 const cvp=$('#cv'),emp=on=>{cvp.classList.toggle('on',on);if(on){cvp.scrollTop=0;history.replaceState(history.state,'','#employers');$('#cvx').focus({preventScroll:true})}else if(location.hash==='#employers')history.replaceState(history.state,'',mode&&mode!=='cover'?'#'+mode:location.pathname+location.search)};
 $('#cvbtn').onclick=()=>emp(true);$('#cvx').onclick=()=>{emp(false);$('#cvbtn').focus()};
