@@ -2146,8 +2146,12 @@ function auroraCurtain(o,U){const N=o.n||520,pos=[],uv=[],idx=[],sd=o.seed||0;
  const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=-3;return mesh}
 function mistTex(){const c=cnv(512,512),g=c.getContext('2d');g.clearRect(0,0,512,512);for(let i=0;i<90;i++){const x=R()*512,y=R()*512,r=40+R()*110,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.16)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;for(const dx of [-512,0,512])for(const dy of [-512,0,512])g.fillRect(x-r+dx,y-r+dy,r*2,r*2)}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+/* the castle's file brings its own smooth normals and, per vertex, how much sky each spot sees (_ao, worked out in Blender) */
+const castleAO=(sh,k=.92)=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float _ao;varying float vAO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAO=_ao;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAO;').replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ {float a=pow(clamp(vAO*1.12,0.,1.),${k.toFixed(2)});reflectedLight.indirectDiffuse*=a;reflectedLight.indirectSpecular*=a;reflectedLight.directDiffuse*=mix(1.,a,.6);reflectedLight.directSpecular*=a;}`)};
 function nightCastle(root,lake=null){const LU={uL:{value:lake?lake.level:-1e4},uT:lake?lake.t:{value:0}},refl=!!(lake&&lake.refl);
- root.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,LU);
+ root.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,LU);castleAO(sh);
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uL,uT;varying float vWY;')
   .replace('#include <project_vertex>',refl?`vec4 wp=modelMatrix*vec4(transformed,1.);float dd=max(0.,uL-wp.y);
    wp.x+=(sin(wp.y*.42+uT*1.6)*.5+sin(wp.y*1.3-uT*2.3)*.18)*min(dd*.08,2.4);wp.z+=sin(wp.y*.31+uT*1.1+wp.x*.05)*min(dd*.05,1.6);
@@ -2158,7 +2162,7 @@ function nightCastle(root,lake=null){const LU={uL:{value:lake?lake.level:-1e4},u
  vec3 nb=lum*vec3(.34,.43,.78),tn=cc*vec3(.62,.7,.95);vec3 g=mix(nb,tn,.42);g=pow(max(g,vec3(0.)),vec3(1.12))*1.12;
  diffuseColor.rgb=g+cc*vec3(1.,.68,.36)*warm*3.;
  {float h=abs(vWY-uL);diffuseColor.rgb*=mix(vec3(.36,.42,.6),vec3(1.),smoothstep(.5,9.,h));`+(refl?`
-  diffuseColor.rgb*=vec3(.42,.5,.72)*exp(-h/70.);`:'')+`}`)};if(m.map)m.map.anisotropy=maxAniso;m.roughness=Math.max(m.roughness??1,.82);m.metalness=0;m.envMapIntensity=refl?.12:.35;m.customProgramCacheKey=()=>'nightCastle3'+(refl?'r':'');m.needsUpdate=true})}
+  diffuseColor.rgb*=vec3(.42,.5,.72)*exp(-h/70.);`:'')+`}`)};if(m.map)m.map.anisotropy=maxAniso;m.roughness=Math.max(m.roughness??1,.82);m.metalness=0;m.envMapIntensity=refl?.12:.35;m.customProgramCacheKey=()=>'nightCastle4'+(refl?'r':'');m.needsUpdate=true})}
 /* ---------- the castle by the visitor's own hour and weather ----------
    CDL is null on a clear night: that is the world as it was first made, and none of the code below runs. Every other hour has its own sky
    picture (Poly Haven, CC0: 180 degrees around the way the camera looks, mirrored behind it), and the haze, the light, the lake and the
@@ -2214,10 +2218,9 @@ void main(){vec3 d=normalize(vD);float el=degrees(asin(clamp(d.y,-1.,1.)));const
  gl_FragColor=vec4(max(c+(cfh(gl_FragCoord.xy)-.5)*.004*c,0.),1.);}`}));m.frustumCulled=false;m.renderOrder=-20;return m}
 /* the castle's picture has a snowy evening painted into it: a soft light from above and in front, blue shade, orange lamplight on the walls.
    By day that paint is taken back out (the shade is lifted, the lamplight cooled) and the real sun and sky light the stone instead */
-function candlesCastle(root,K,L){root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,p=g.attributes.position;
- if(p.normalized||p.isInterleavedBufferAttribute){const A=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){A[i*3]=p.getX(i);A[i*3+1]=p.getY(i);A[i*3+2]=p.getZ(i)}g.setAttribute('position',new THREE.BufferAttribute(A,3));g.deleteAttribute('normal');g.computeVertexNormals()}
+function candlesCastle(root,K,L){root.traverse(o=>{if(!o.isMesh)return;
  const m=o.material=new THREE.MeshStandardMaterial({map:o.material.map,roughness:K.wet?.5:.88,metalness:0,side:THREE.DoubleSide});m.map.anisotropy=maxAniso;o.castShadow=o.receiveShadow=true;
- m.onBeforeCompile=sh=>{sh.uniforms.uWin=K.U.uWin;sh.uniforms.uCL={value:L};
+ m.onBeforeCompile=sh=>{castleAO(sh);sh.uniforms.uWin=K.U.uWin;sh.uniforms.uCL={value:L};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCP,vCN;').replace('#include <fog_vertex>','#include <fog_vertex>\nvCP=(modelMatrix*vec4(transformed,1.)).xyz;vCN=mat3(modelMatrix)*objectNormal;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWin,uCL;varying vec3 vCP,vCN;vec3 cEm=vec3(0.);')
   .replace('#include <map_fragment>',`#include <map_fragment>
@@ -2229,8 +2232,6 @@ function candlesCastle(root,K,L){root.traverse(o=>{if(!o.isMesh)return;const g=o
  float snow=max(smoothstep(.3,.62,up)*smoothstep(.02,.2,lum),bright*smoothstep(-.25,.2,up)*(1.-glow));al=mix(al,vec3(.82,.86,.91)*(.72+.4*smoothstep(.05,.6,lum)),snow*(1.-warm)*.94);
  al=mix(al*${K.wet?'.62':'1.'},al,snow);al*=mix(.55,1.,smoothstep(-.2,2.6,vCP.y-uCL));
  cEm=(cc*vec3(1.,.66,.33)*warm*3.4+cc*vec3(1.,.5,.22)*glow*(1.-warm)*.55)*uWin;diffuseColor.rgb=mix(al,al*vec3(.9,.6,.3),warm);}`)
-  .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
- {vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));normal=normalize(mix(fN,normal,smoothstep(.72,.94,dot(fN,normal))));}`)
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cEm;')};
  m.customProgramCacheKey=()=>'candlesCastle'+(K.wet?'w':'')})}
 /* the land by daylight: rock where it is steep, snow where it is not, broken up by noise at several sizes; and the mountains shade each
@@ -2328,7 +2329,7 @@ BUILD.candles=async()=>{
  const w=(y,sl)=>{const r=clamp(ss(.33,.58,sl)+(y<L+5?.85:0));return[0,0,r,1-r]};
  let land=null;if(K)s.add(land=candlesLand(5200,LITE?300:440,h,K,N,L));else s.add(buildTerrain(5200,320,h,w,terrainMat({a:Dt,b:Dt,n:N},{scale:.045,cR:'#4f5663',cS:'#d9e2f0',nk:.35})));
  const water=K?await candlesLake(6000,L,K):await rippleWater(6000,L,{tile:22,color:'#0a1822',rough:.16,envK:1.1,envRot:[.12,2.4,.55],k:1,ds:.07,alpha:.6});s.add(water);
- if(cg0){const castle=cg0.scene;castle.position.y-=5;castle.updateMatrixWorld(true);K&&TOD!=='night'?candlesCastle(castle,K,L):nightCastle(castle,{level:L,t:LT});s.add(lit('candles','castle',castle));
+ if(cg0){const castle=cg0.scene;castle.position.y=-5;castle.updateMatrixWorld(true);K&&TOD!=='night'?candlesCastle(castle,K,L):nightCastle(castle,{level:L,t:LT});s.add(castle);
   /* the castle belongs to the lake: its mirror image sits under the see-through water, dimmer the deeper it goes and swaying with
      the ripples, and low mist gathers where the rock meets the water */
   {if(!K){const mir=new THREE.Group();mir.position.y=2*L;mir.scale.y=-1;const rc=castle.clone(true);rc.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.castShadow=o.receiveShadow=false}});
@@ -2339,7 +2340,7 @@ BUILD.candles=async()=>{
     sp.position.set(c.x+Math.cos(a)*rx*f,L+2.5+R()*3,c.z+Math.sin(a)*rz*f);sp.scale.set(70+R()*60,10+R()*7,1);sp.userData={x:sp.position.x,p:R()*TAU,o:sp.material.opacity};s.add(sp);shore.push(sp)}
    castle.userData.shore=shore}
   let mesh=null;castle.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});
-  if(mesh&&(!K||(K.win>.3&&TOD!=='night'))){castle.updateMatrixWorld(true);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);if(!geo.attributes.normal)geo.computeVertexNormals();
+  if(mesh&&(!K||(K.win>.3&&TOD!=='night'))){castle.updateMatrixWorld(true);const geo=new THREE.BufferGeometry(),g0=mesh.geometry,fa=k=>{const a=g0.attributes[k],z=a.itemSize,A=new Float32Array(a.count*z);for(let i=0;i<a.count;i++)for(let j=0;j<z;j++)A[i*z+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(A,z))};['position','normal','uv'].forEach(fa);geo.setIndex(g0.index);geo.applyMatrix4(mesh.matrixWorld);
    const sm=new MeshSurfaceSampler(new THREE.Mesh(geo)).build(),p=V3(),n=V3(),uv=new THREE.Vector2(),cc=new THREE.Color(),pts=[];let px=null;const img=mesh.material.map&&mesh.material.map.image;
    if(img){try{const cv=cnv(512,512),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,512,512);px=cx.getImageData(0,0,512,512).data}catch(e){px=null}}
    const lin=v=>Math.pow(v/255,2.2),warmAt=(u,v)=>{const i=((Math.min(511,Math.max(0,Math.floor(v*512)))*512)+Math.min(511,Math.max(0,Math.floor(u*512))))*4,r=lin(px[i]),g=lin(px[i+1]),b=lin(px[i+2]);return ss(.3,.5,r-b)*ss(.36,.52,g/Math.max(r,.001))*ss(.28,.55,r)};
@@ -2348,7 +2349,6 @@ BUILD.candles=async()=>{
    s.add(new THREE.Points(wg,new THREE.PointsMaterial({map:glowTex,color:hdr('#ffb866',K?1.5*K.win:1.8),size:K?4:3,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));geo.dispose();
    if(!K){const rp2=pts.slice();for(let i=1;i<rp2.length;i+=3)rp2[i]=2*L-rp2[i];const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp2,3));
     const rpt=new THREE.Points(rg,new THREE.PointsMaterial({map:glowTex,color:hdr('#ffb866',.9),size:3.6,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));rpt.renderOrder=-1;s.add(rpt)}}}
- await blendLight('candles',.8);
  const CL=900*(K?K.win:1),cl=new THREE.PointLight('#ffb36a',CL,420,1.7);cl.position.set(0,60,90);s.add(cl);
  const UT={value:0};
  if(!K)[{a0:-1.5,a1:1.25,r:3500,w:900,f:2.6,y:640,h:1500,k:.8,seed:1.3,n:760},{a0:-.9,a1:1.6,r:4300,w:950,f:1.9,y:1150,h:1500,k:.42,seed:4.1,rays:300},...(mob()?[]:[{a0:-1.7,a1:.3,r:4600,w:700,f:1.6,y:1700,h:1300,k:.22,seed:7.7,rays:340}])].forEach(o=>s.add(auroraCurtain(o,UT)));
