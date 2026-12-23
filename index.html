@@ -495,7 +495,29 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 #turn #tlab{font:600 11px/1 var(--cap);letter-spacing:.16em;text-transform:uppercase;padding:0 10px}.read #tlab{cursor:default}
 #contents.read .hint{opacity:0;pointer-events:none}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>
+/* A head start. The page's own code can only ask for its files once all of it and three.js have arrived, so the first view's own files and
+   three.js are asked for here, the moment the page begins to load. What a link points at decides the list (see NEED for the full lists: a
+   file missing here only comes a little later, and one that is no longer used should be taken out). The hour and the weather are set here too. */
+(()=>{const q=location.search,h=(q.match(/[?&]hour=(\d+)/)||[])[1],H=h?+h%24:new Date().getHours(),t=H<5||H>=20?'night':H<8?'dawn':H<16?'day':'dusk';
+let w=(q.match(/[?&]wx=(clear|storm|snow)/)||[])[1];if(!w){const d=new Date(),n=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(n>>>8)%100;w=k<64?'clear':k<82?'storm':'snow'}window.NOW=[t,w];
+const M=(as,u)=>{const l=document.createElement('link');l.rel=as?'preload':'modulepreload';if(as)l.as=as;l.crossOrigin='anonymous';l.href=u;document.head.appendChild(l)};
+['build/three.module.min.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js','postprocessing/OutputPass.js','postprocessing/ShaderPass.js','shaders/FXAAShader.js','postprocessing/Pass.js','environments/RoomEnvironment.js','geometries/RoundedBoxGeometry.js','utils/BufferGeometryUtils.js','loaders/GLTFLoader.js','libs/meshopt_decoder.module.js','math/MeshSurfaceSampler.js','objects/Sky.js','objects/Reflector.js','utils/SkeletonUtils.js','postprocessing/MaskPass.js','shaders/OutputShader.js','shaders/CopyShader.js','shaders/LuminosityHighPassShader.js'].forEach((f,i)=>M(0,'https://cdn.jsdelivr.net/npm/three@0.170.0/'+(i?'examples/jsm/':'')+f));
+const S=(matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',cl=w==='clear',night=cl&&t==='night',k=!cl?w+'_':t==='night'||t==='dawn'?t+'_':'',G='g_2k_stars_milky_way.jpg';/* phones draw these in half the size, from copies made for them */
+SM=window.SMALL={};if(S)'raven_tower.glb quarry.glb rr_stack.glb lamp.glb projector.glb crate.glb wardrobe.glb rowboat.glb owl.glb rr_soil_diff.webp rr_soil_nor.webp rr_cliff_diff.webp rr_cliff_nor.webp waternormals.jpg dirt_color.jpg dirt_normal.jpg grass.jpg moon_near.webp moon_1024.jpg snow_scan.webp snow_scan_n.webp fir_views.webp'.split(' ').forEach(f=>SM[f]=f.replace('.glb','_s.glb').replace(/\.(jpg|webp)$/,'_s.webp'));
+const B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin '+G},c=location.hash.slice(1)||'cover';B.employers=B.cover;
+B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_continental_c.webp p_smac.webp p_lava.webp p_smac_c.webp p_barren.webp p_frozen.webp p_lava_e.webp p_lava_n.webp p_smac_n.webp p_barren_n.webp p_frozen_n.webp p_continental_s.webp p_continental_n.webp saturn_ring.webp'+` saturn_clouds${s}.webp saturn_body${s}.webp`;
+B.cinema='cinema.glb';
+B.prologue='sun.glb parker.glb bh_disk.webp '+G;
+B.road=`road_${k||'r_'}a${innerWidth<820?'_m':s}.webp road_${k}pano${s}.webp road_r_da.bin${cl?'':` road_${k}f${innerWidth<820?'_m':s}.webp`} projector.glb anduril.glb elk.glb crate.glb Stork.glb road_fire${s}.webp`;
+B.candles=`castle${s}.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg blend_candles.bin ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_near.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
+B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion.glb hall_lightmap${s}.webp ${G}${night?'':` hall_${cl?t:'sky'}${s}.webp`}`;
+B.wood='wardrobe.glb elk.glb firs.glb quarry.glb lamp.glb fir_views.webp fir_needles.webp fir_bark.webp snow_scan.webp snow_scan_n.webp dirt_color.jpg dirt_normal.jpg grass.jpg portal_valley.webp moon_near.webp blend_wood.webp blend_wood.bin'+(night?' '+G:'');
+B.observatory=`moon_lit${s}.webp moon_lit2${s}.webp moon_dust${s}.webp sky_mw${s}.webp moon_h${s}.bin moon_h2${s}.bin station${s}.glb armillary${s}.glb lander${s}.glb habitat.glb saturn_body${s}.webp saturn_clouds${s}.webp saturn_ring.webp blend_observatory.webp blend_observatory.bin moon_1024.jpg`;
+B.raven='raven_tower.glb quarry.glb rr_stack.glb crow.glb projector.glb crate.glb castle_wall.jpg rr_soil_diff.webp rr_soil_nor.webp rr_cliff_diff.webp rr_cliff_nor.webp waternormals.jpg blend_raven.bin'+(night?` ${G} moon_near.webp`:'')+(cl?'':` raven_${w}${s}.webp`);
+const P=window.PRE={};(B[c]||'').split(' ').filter(Boolean).forEach(f=>{f=SM[f]||f;const d=/\.(glb|bin)$/.test(f),u='assets/'+f+(d?'.txt':'');if(d||/^(moon_lit|moon_dust|sky_mw)/.test(f))(P[u]=fetch(u)).catch(()=>{delete P[u]});else M('image',u)})})();
+</script>
 </head>
 <body>
 <canvas id="gl" class="full" aria-hidden="true"></canvas>
@@ -684,7 +706,15 @@ if(GL){
  fxaa=new ShaderPass(FXAAShader);fxaa.enabled=false;composer.addPass(fxaa);
  maxAniso=renderer.capabilities.getMaxAnisotropy();
 }
-const pmrem=GL?new THREE.PMREMGenerator(renderer):null;
+/* Shaders are made by the graphics driver on threads of its own as long as nobody asks for the result. So the ones every visit needs (the
+   blur behind the reflections, the bloom, the output, the glass) are ordered here, while the files are still on their way; asked for at
+   their first draw instead, they froze the page for one to three seconds. */
+const preShade=(o,rt=null)=>{const t=renderer.getRenderTarget();try{renderer.setRenderTarget(rt);renderer.compile(o,camera)}catch(e){}finally{renderer.setRenderTarget(t)}};
+/* a generator throws its blur shader away whenever the picture size changes, so each size keeps its own */
+const pmrem=GL?(()=>{const G={},gen=n=>{let g=G[n];if(!g){g=G[n]=new THREE.PMREMGenerator(renderer);g._setSize(n);g._allocateTargets().dispose();preShade(new THREE.Mesh(g._lodPlanes[0],g._blurMaterial),g._pingPongRenderTarget)}return g},
+ /* the scratch picture is made again when it is next needed; a phone does not keep it */done=(g,t)=>{if(LITE)g._pingPongRenderTarget.dispose();return t};
+ return{ready:n=>{gen(n)},readyMap:n=>{const g=gen(n),t=renderer.getRenderTarget();renderer.setRenderTarget(g._pingPongRenderTarget);g.compileEquirectangularShader();renderer.setRenderTarget(t)},fromScene:(...a)=>done(gen(256),gen(256).fromScene(...a)),fromEquirectangular:t=>{const g=gen(2**Math.floor(Math.log2(t.image.width/4)));return done(g,g.fromEquirectangular(t))}}})():null;
+if(GL){pmrem.ready(256);/* the plain backdrop three.js draws first into every reflection */preShade(pmrem.box=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({name:'PMREM.Background',side:THREE.BackSide,depthWrite:false,depthTest:false})),composer.renderTarget1)}
 /* ================= liquid glass =================
    The dock and the floating buttons are drawn as liquid glass over the live 3D frame.
    Lens, light and shadow are ported from Liquid Glass UI by Bilal Abdullah Gürşen
@@ -782,8 +812,14 @@ if(GL){
    this.cq=new FullScreenQuad(new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:LGV,fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=texture2D(t,vUv);}',depthTest:false,depthWrite:false}));this.q=new FullScreenQuad(mat)}
   setSize(w,h){this.rt.setSize(w,h);mat.uniforms.uRes.value.set(w,h)}
   render(r,wb,rb){this.cq.material.uniforms.t.value=rb.texture;r.setRenderTarget(this.rt);this.cq.render(r);mat.uniforms.tBack.value=this.rt.texture;r.setRenderTarget(this.renderToScreen?null:wb);this.q.render(r)}}
- const pass=new GlassPass();pass.enabled=false;composer.addPass(pass);
+ const pass=new GlassPass();pass.enabled=false;composer.addPass(pass);mat.toneMapped=pass.cq.material.toneMapped=false;
  LG.mat=mat;LG.pass=pass;
+ /* see preShade: every step of the picture, in the order it is needed. The output step is written for one tone mapping, which two places change */
+ const rt=composer.renderTarget1,q=m=>new THREE.Mesh(pass.q._mesh.geometry,m),[,clampP,,out]=composer.passes;fxaa.material.toneMapped=false;
+ LG.pre=tm=>{const t0=renderer.toneMapping,b=out.renderToScreen;try{renderer.toneMapping=tm;out.renderToScreen=false;if(out._toneMapping!==tm){out._outputColorSpace=renderer.outputColorSpace;out._toneMapping=tm;out.material.defines={SRGB_TRANSFER:'',...(tm===THREE.ACESFilmicToneMapping?{ACES_FILMIC_TONE_MAPPING:''}:{})};out.material.needsUpdate=true}preShade(q(out.material),rt)}finally{renderer.toneMapping=t0;out.renderToScreen=b}};
+ /* three.js turns a sky picture into a cube with a shader it throws away each time: catch it once and keep it */
+ try{let k=null;const cr=new THREE.WebGLCubeRenderTarget(1);cr.fromEquirectangularTexture({getRenderTarget(){},getActiveCubeFace(){},getActiveMipmapLevel(){},setRenderTarget(){},coordinateSystem:THREE.WebGLCoordinateSystem,xr:{},render(m){k=m.clone()}},new THREE.Texture());if(k)preShade(q(LG.cube=k.material),rt)}catch(e){}
+ [clampP.material,bloom.materialHighPassFilter,...bloom.separableBlurMaterials,bloom.compositeMaterial,bloom.blendMaterial,pass.cq.material,fxaa.material].forEach(m=>preShade(q(m),rt));LG.pre(renderer.toneMapping);preShade(q(mat));
 }
 /* haptics. Android: the Vibration API. iPhone: Safari plays the Taptic Engine only for a real tap on an <input type=checkbox switch>,
    so each glass control carries a transparent label over itself wired to a hidden switch; the tap lands on the label, toggles the
@@ -843,6 +879,11 @@ function lgState(el){let s=LG.st.get(el);if(s)return s;s={hx:S0(),hy:S0(),pr:S0(
 function effOp(el){let o=1;for(let e=el;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden')return 0;o*=+c.opacity;if(o<.01)return 0}return o}
 const hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
 const LGSEL='#dock .in, .top .btn, #cover .btn, #stage .chip, .sheet .nav button, .sheet .btn';
+/* measuring the buttons asks the page for their place and style, so it is done every frame only while something moves or is being used,
+   and a few times a second otherwise (the bar drifts by about a pixel a second) */
+let gWake=0,gN=0,gDt=0;const gStir=()=>{gWake=performance.now()+1800};
+['pointermove','pointerdown','pointerup','pointerover','scroll','resize','keydown','focusin','transitionrun','transitionend','animationstart','popstate'].forEach(e=>addEventListener(e,gStir,{passive:true,capture:true}));
+function glassIdle(dt){gDt+=dt;if(busy||!popped&&CHI[mode]!==undefined)gStir();if(performance.now()>gWake&&++gN%5)return;glassFrame(Math.min(gDt,.1));gDt=0}
 function glassFrame(dt){
  const U=LG.mat?LG.mat.uniforms:null,pr=GL?renderer.getPixelRatio():1,chap=CHI[mode]!==undefined;
  const sheet=chap?$('#chapter .sheet'):null,sr=sheet?sheet.getBoundingClientRect():null;let n=0;
@@ -888,7 +929,7 @@ function glassFrame(dt){
 
 /* adaptive quality */
 let ftAvg=16,qLevel=0,qT=-2;
-window.__atlas={get comp(){return composer},get camera(){return camera},get beads(){return beads},get bloom(){return bloom},get w(){return curW},get ft(){return ftAvg},get popped(){return popped},relook,get look(){return TOD+' '+WX},get info(){return renderer.info},get busy(){return busy},get q(){return qLevel},set q(v){qLevel=v;applyQ()},view(p,t,fov=40,par=0){D.pos.set(...p);D.tgt.set(...t);D.fov=fov;D.par=par;camSnap=true},get cam(){return{p:camera.position.toArray(),t:A.tgt.toArray()}}};
+window.__atlas={get comp(){return composer},get camera(){return camera},get beads(){return beads},get bloom(){return bloom},get w(){return curW},get ft(){return ftAvg},get popped(){return popped},relook,get look(){return TOD+' '+WX},get info(){return renderer.info},get busy(){return busy},get q(){return qLevel},set q(v){qLevel=v;applyQ(true)},view(p,t,fov=40,par=0){D.pos.set(...p);D.tgt.set(...t);D.fov=fov;D.par=par;camSnap=true},get cam(){return{p:camera.position.toArray(),t:A.tgt.toArray()}}};
 const HQ=location.search.includes('hq');
 /* measure settled frames only. A world loading behind the veil, a transition or a one-off stall (a texture upload, a shader) says
    nothing about how fast this device draws; counted, they stepped fast desktops down to no shadows for good, and each step down is
@@ -899,10 +940,15 @@ let qHold=true;
 const shadowsOn=()=>qLevel<3;
 function wantDPR(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'||qKey==='cinema'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5));return Math.min(DPR0,l>=3?1:l>=2?1.15:DPR0)}
 function setDPR(r){if(Math.abs(renderer.getPixelRatio()-r)<.01)return;renderer.setPixelRatio(r);composer.setPixelRatio(r)}
-function applyQ(){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;
+function applyQ(live){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;
  [composer.renderTarget1,composer.renderTarget2].forEach(t=>{if(t.samples!==ms){t.samples=ms;t.dispose()}});
- fxaa.enabled=LITE?(qKey==='observatory'||qKey==='prologue'||qKey==='cinema')&&l<4:l>=1;DPR=wantDPR();renderer.shadowMap.enabled=shadowsOn();bloom.enabled=l<4;
+ fxaa.enabled=LITE?(qKey==='observatory'||qKey==='prologue'||qKey==='cinema')&&l<4:l>=1;DPR=wantDPR();if(live&&curW&&scene===curW.s&&renderer.shadowMap.enabled!==shadowsOn())shadowSwap(curW.s);else renderer.shadowMap.enabled=shadowsOn();bloom.enabled=l<4;
  setDPR(DPR)}
+/* shadows on or off is another shader for everything in the world. Changed at once, a phone stood still for seconds while they were made; so
+   the new set is ordered first, the old one goes on drawing, and they change places when all are ready */
+let swapN=0;function shadowSwap(s){const n=++swapN,on=shadowsOn(),was=renderer.shadowMap.enabled,rt=renderer.getRenderTarget();let P=[];
+ try{renderer.setRenderTarget(composer.readBuffer);renderer.shadowMap.enabled=on;P=[...renderer.compile(s,camera)].map(m=>renderer.properties.get(m).currentProgram).filter(Boolean);renderer.shadowMap.enabled=was;renderer.compile(s,camera)}catch(e){}finally{renderer.shadowMap.enabled=was;renderer.setRenderTarget(rt)}
+ const t0=performance.now(),k=()=>{if(n!==swapN||scene!==s)return;P=P.filter(p=>!p.isReady());if(P.length&&performance.now()-t0<8000)return setTimeout(k,60);renderer.shadowMap.enabled=on};k()}
 /* quality is kept per view (the book, each world): one heavy world no longer lowers the others. The level a device settles on is
    remembered, so the next visit starts there instead of stuttering, and each view's level is set behind the veil as it loads. */
 const QS=(()=>{try{return window.localStorage}catch(e){return null}})();
@@ -921,8 +967,8 @@ function qSave(){QL[qKey]=qLevel;try{QS&&QS.setItem('atlasQ4',JSON.stringify(QL)
 function qualityTick(dt){if(HQ)return;if(busy||qHold){qT=Math.min(qT,0);qFast=0;return}
  if(loadingNow()&&qLoad<40){qLoad+=dt;qT=Math.min(qT,-1);qFast=0;ftAvg=16;return}
  ftAvg=lerp(ftAvg,Math.min(dt,.06)*1000,.06);qT+=Math.min(dt,.5);qTry=Math.max(0,qTry-dt);
- if(qT>(LITE?1.5:2.5)&&ftAvg>(LITE?24:27)&&qLevel<4){qLevel++;if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;ftAvg=20;applyQ();qSave();return}
- qFast=ftAvg<18.5?qFast+dt:0;if(qFast>10&&qLevel>Math.max(qFloor[qKey]||0,qBest(qKey))){qLevel--;if(LITE&&qLevel===1)qLevel=0;qFast=0;qTry=12;qT=-1;ftAvg=16;applyQ();qSave()}}
+ if(qT>(LITE?1.5:2.5)&&ftAvg>(LITE?24:27)&&qLevel<4){qLevel++;if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;ftAvg=20;applyQ(true);qSave();return}
+ qFast=ftAvg<18.5?qFast+dt:0;if(qFast>10&&qLevel>Math.max(qFloor[qKey]||0,qBest(qKey))){qLevel--;if(LITE&&qLevel===1)qLevel=0;qFast=0;qTry=12;qT=-1;ftAvg=16;applyQ(true);qSave()}}
 if(GL)setQ('book');
 
 /* the book is full of small type and cheap to draw, so it keeps a sharper canvas than the worlds do, whatever the quality level */
@@ -954,33 +1000,36 @@ function tween(dur,fn,ez=x=>x){return new Promise(res=>{if(RM||dur<=0){fn(1);res
 function runTweens(){const n=performance.now();for(const w of TW){const k=Math.min(1,(n-w.t0)/w.d);w.fn(w.ez(k));if(k>=1){TW.delete(w);w.res()}}}
 
 /* ================= assets ================= */
+/* the phone's own copy of a file, where there is one (the list is at the top of the page) */const small=f=>SMALL[f]||f;
 const texL=new THREE.TextureLoader(),gltfL=new GLTFLoader(),CACHE={};gltfL.setMeshoptDecoder(MeshoptDecoder);
 let pend=0,done=0;const prog=()=>{const l=$('#loading');if(l)l.style.setProperty('--p',pend?done/pend:1)};
 const track=p=>{pend++;prog();return p.finally(()=>{done++;prog()})};
 const WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;
-function tex(f,o={}){const key=f+(o.lin?'#l':'')+(o.mirror?'#m':'');return CACHE[key]??=track(new Promise(res=>{let n=0;const get=()=>texL.load(BASE+f,t=>{if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep||o.mirror){t.wrapS=t.wrapT=o.mirror?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);res(t)},undefined,()=>{if(n++<3)return setTimeout(get,400*n*n);console.warn('texture failed',f);delete CACHE[key];res(WHITE)});get()}))}
+function tex(f,o={}){const key=f+(o.lin?'#l':'')+(o.mirror?'#m':'');return CACHE[key]??=track(new Promise(res=>{let n=0;const get=()=>texL.load(BASE+small(f),t=>{if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep||o.mirror){t.wrapS=t.wrapT=o.mirror?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);res(t)},undefined,()=>{if(n++<3)return setTimeout(get,400*n*n);console.warn('texture failed',f);delete CACHE[key];res(WHITE)});get()}))}
 /* binaries are base64 text (the artifact host serves text); the native decoder is much faster than a charCodeAt loop where it exists */
 /* a weak signal drops requests now and then: ask again (after .4, 1.6 and 3.6 s) before going without */
-const RAW={};const getTxt=(u,n=1)=>fetch(u).catch(e=>{if(n>3)throw e;return new Promise(r=>setTimeout(r,400*n*n)).then(()=>getTxt(u,n+1))});const rawTxt=f=>RAW[f]??=getTxt(BASE+f+'.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).catch(e=>{delete RAW[f];throw e});
+const RAW={};const getTxt=(u,n=1)=>{const p=window.PRE&&PRE[u];/* already on its way: see the head of the page */if(p){delete PRE[u];return p.catch(()=>getTxt(u,n))}return fetch(u).catch(e=>{if(n>3)throw e;return new Promise(r=>setTimeout(r,400*n*n)).then(()=>getTxt(u,n+1))})};const rawTxt=f=>RAW[f]??=getTxt(BASE+small(f)+'.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).catch(e=>{delete RAW[f];throw e});
 const b64=b=>{b=b.trim();if(Uint8Array.fromBase64)try{return Uint8Array.fromBase64(b)}catch(e){}const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-function glb(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return gltfL.parseAsync(b64(b).buffer,'')}).catch(e=>{console.warn('model failed',f,e);delete CACHE[f];return null}))}
+function glb(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return gltfL.parseAsync(b64(b).buffer,'')}).then(g=>f==='tree_pine_b.glb'?pineB(g):g).catch(e=>{console.warn('model failed',f,e);delete CACHE[f];return null}))}
+/* the second pine wears the bark and the needles of the first, so its file holds only its shape */
+async function pineB(g){const a=await glb('tree_pine_a.glb'),M=[];if(a)a.scene.traverse(o=>o.isMesh&&M.push(o.material));g.scene.traverse(o=>{if(o.isMesh)o.material=M.find(m=>m.alphaTest>0===o.material.alphaTest>0)||o.material});return g}
 function binI16(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return new Int16Array(b64(b).buffer)}).catch(e=>{console.warn('data failed',f,e);return null}))}
 /* large pictures, decoded away from the main thread so the page does not freeze while they unpack. They come unflipped (flipY=false): shaders read v downward */
-const BMP=/^(moon_lit|moon_dust|sky_mw)/;const rawBlob=f=>RAW[f]??=getTxt(BASE+f).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).catch(e=>{delete RAW[f];throw e});
-function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await createImageBitmap(await rawBlob(f));t=new THREE.Texture(i);/* a phone has no room for a second copy once the graphics chip has it */if(LITE)t.onUpdate=()=>{t.onUpdate=null;i.close()}}catch(e){t=await texL.loadAsync(BASE+f).catch(()=>{console.warn('texture failed',f);delete CACHE[f];return null});if(!t)return WHITE}
+const BMP=/^(moon_lit|moon_dust|sky_mw)/;const rawBlob=f=>RAW[f]??=getTxt(BASE+small(f)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).catch(e=>{delete RAW[f];throw e});
+function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await createImageBitmap(await rawBlob(f));t=new THREE.Texture(i);/* a phone has no room for a second copy once the graphics chip has it */if(LITE)t.onUpdate=()=>{t.onUpdate=null;i.close()}}catch(e){t=await texL.loadAsync(BASE+small(f)).catch(()=>{console.warn('texture failed',f);delete CACHE[f];return null});if(!t)return WHITE}
  delete RAW[f];t.flipY=false;if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.flat){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);t.needsUpdate=true;return t})())}
 /* load ahead: while the visitor reads, the next worlds' files download and their models parse, so a chapter opens without the wait.
    Desktop fetches every world in chapter order; phones (LITE) only the world they point at and the next chapter, to spare mobile data. */
 const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way.jpg'],
  get road(){return['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb',fireFile(),...roadPics()]},
- candles:[LITE?'castle_s.glb':'castle.glb','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_near.webp'],
+ candles:[LITE?'castle_s.glb':'castle.glb','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_near.webp','blend_candles.bin'],
  banners:['hall_baked.glb','banners.glb','dragon_eggs.glb','balerion.glb',LITE?'hall_lightmap_s.webp':'hall_lightmap.webp'],
- wood:['wardrobe.glb','elk.glb','firs.glb','fir_needles.webp','fir_bark.webp','fir_views.webp','quarry.glb','lamp.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','snow_scan.webp','snow_scan_n.webp','moon_near.webp','portal_valley.webp'],
+ wood:['wardrobe.glb','elk.glb','firs.glb','fir_needles.webp','fir_bark.webp','fir_views.webp','quarry.glb','lamp.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','snow_scan.webp','snow_scan_n.webp','moon_near.webp','portal_valley.webp','blend_wood.webp','blend_wood.bin'],
  observatory:LITE?['sky_mw_s.webp','moon_lit_s.webp','moon_lit2_s.webp','moon_h_s.bin','moon_h2_s.bin','moon_dust_s.webp','station_s.glb','armillary_s.glb','habitat.glb','lander_s.glb','saturn_body_s.webp','saturn_clouds_s.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin','moon_1024.jpg']
   :['sky_mw.webp','moon_lit.webp','moon_lit2.webp','moon_h.bin','moon_h2.bin','moon_dust.webp','station.glb','armillary.glb','habitat.glb','lander.glb','saturn_body.webp','saturn_clouds.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin'],
- raven:['projector.glb','crate.glb','quarry.glb','raven_tower.glb','rr_stack.glb','crow.glb','castle_wall.jpg','rr_soil_diff.webp','rr_soil_nor.webp','rr_cliff_diff.webp','rr_cliff_nor.webp','waternormals.jpg']};
+ raven:['projector.glb','crate.glb','quarry.glb','raven_tower.glb','rr_stack.glb','crow.glb','castle_wall.jpg','rr_soil_diff.webp','rr_soil_nor.webp','rr_cliff_diff.webp','rr_cliff_nor.webp','waternormals.jpg','blend_raven.bin']};
 const IMGS={};
-function preImg(f){return IMGS[f]??=new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=i.onerror=()=>res(i);i.src=BASE+f})}
+function preImg(f){return IMGS[f]??=new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=i.onerror=()=>res(i);i.src=BASE+small(f)})}
 function fetchAhead(f){if(BMP.test(f))return CACHE[f]||rawBlob(f).catch(()=>{});if(/\.glb$/.test(f)&&!LITE)return glb(f);if(/\.(glb|bin)$/.test(f))return CACHE[f]?CACHE[f]:rawTxt(f).catch(()=>{});return preImg(f)}
 const AQ=[],AD=new Set();let aRun=false;
 function ahead(ids,first){for(const id of [].concat(ids)){if(!id||AD.has(id)||!NEED[id])continue;const k=AQ.indexOf(id);if(k>=0)AQ.splice(k,1);first?AQ.unshift(id):AQ.push(id)}if(!aRun)aNext()}
@@ -1008,13 +1057,15 @@ function freeScene(s,whole,next){if(!s||!renderer)return;const T=new Set(),add=v
  s.traverse(o=>{if(o.isReflector){if(!whole)return;o.dispose()}if(o.isInstancedMesh)o.dispose();if(o.isLight&&whole&&o.dispose)o.dispose();o.geometry&&o.geometry.dispose();o.skeleton&&whole&&o.skeleton.dispose();
   for(const m of o.material?[].concat(o.material):[]){for(const k in m)add(m[k]);for(const u of [m.uniforms,(renderer.properties.get(m)||{}).uniforms])if(u)for(const k in u)add(u[k]&&u[k].value);if(whole)m.dispose()}});
  /* what the next world draws too (the stars, Saturn) stays where it is */
- const N=new Set(NEED[next]||[]);for(const t of T)if(t!==WHITE&&t!==glowTex&&!(t.image&&t.image.src&&N.has(t.image.src.split('/').pop()))){if(!t.isRenderTargetTexture)t.dispose();else if(whole&&t.userData.rt)t.userData.rt.dispose()}}
+ const N=new Set((NEED[next]||[]).map(small));for(const t of T)if(t!==WHITE&&t!==glowTex&&!(t.image&&t.image.src&&N.has(t.image.src.split('/').pop()))){if(!t.isRenderTargetTexture)t.dispose();else if(whole&&t.userData.rt)t.userData.rt.dispose()}}
 const VOID=new THREE.Scene(),BOOKF=/^(saturn_|g_|sun|moon_1024|p_|paper|leather|env)/;
 function evict(keep){for(const id in WORLDS){if(id===keep)continue;const p=WORLDS[id];delete WORLDS[id];Promise.resolve(p).then(w=>w&&freeScene(w.s,true)).catch(()=>{})}
  const N=new Set(NEED[keep]||[]);AD.clear();if(keep)AD.add(keep);for(const o of [CACHE,RAW,IMGS])for(const k in o)if(!BOOKF.test(k)&&!N.has(k.replace(/#.*/,'')))delete o[k]}
 function dropMini(i){const p=PG.pops[i];if(!p)return;PG.pops[i]=undefined;book.remove(p);const id='mini_'+CH[i].id;delete CACHE[id+'.glb'];delete CACHE[id+'.webp'];p.userData.ready.then(()=>freeScene(p,true))}
 function freeBook(next){for(let i=0;i<7;i++)dropMini(i);PG.tex.forEach(e=>e.t.dispose());PG.tex.clear();freeScene(bookScene,false,next)}
-function envHDR(){return CACHE.envNight??=tex('g_2k_stars_milky_way.jpg').then(t=>{if(LITE){/* reflections of a night sky need no detail: the full picture cost 50 MB */const c=cnv(1024,512);c.getContext('2d').drawImage(t.image,0,0,1024,512);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace}t.mapping=THREE.EquirectangularReflectionMapping;const e=pmrem.fromEquirectangular(t).texture;if(LITE)t.dispose();return e}).catch(()=>null)}
+function envHDR(){if(!CACHE.envNight)pmrem.readyMap(LITE?256:512);return CACHE.envNight??=tex('g_2k_stars_milky_way.jpg').then(t=>{if(LITE){/* reflections of a night sky need no detail: the full picture cost 50 MB */const c=cnv(1024,512);c.getContext('2d').drawImage(t.image,0,0,1024,512);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace}t.mapping=THREE.EquirectangularReflectionMapping;const e=pmrem.fromEquirectangular(t).texture;if(LITE)t.dispose();return e}).catch(()=>null)}
+/* a softly lit room, for things that should look photographed in a studio */
+let ROOM=null;const roomScene=()=>{if(!ROOM&&!CACHE.envRoom){ROOM=new RoomEnvironment();preShade(ROOM,composer.renderTarget1)}return ROOM},roomEnv=()=>CACHE.envRoom??=(()=>{const q=roomScene(),t=pmrem.fromScene(q,.04).texture;q.dispose();ROOM=null;return t})();
 const cnv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const glowTex=(()=>{const c=cnv(128,128),g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');/* falls away like light in air; a straight fade ended in a visible disc */[[.1,.72],[.2,.46],[.32,.25],[.46,.115],[.6,.05],[.76,.017],[.9,.004],[1,0]].forEach(([p,a])=>r.addColorStop(p,`rgba(255,255,255,${a})`));g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 const hdr=(hex,k)=>new THREE.Color(hex).multiplyScalar(k);
@@ -1077,7 +1128,7 @@ function snowify(mat,k){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentSh
    blend_<world>.bin holds one byte per vertex for every mesh tagged with lit(); blend_<world>.webp is the same thing painted on the
    ground from above: red = open sky, green = what the lamp reaches */
 const LITW={};function lit(w,key,root,sel){(LITW[w]??=[]);let i=0;root.traverse(o=>{if(o.isMesh&&o.material&&o.material.visible!==false&&!o.material.isShaderMaterial&&(!sel||sel(o))){o.userData.lit=key+i++;LITW[w].push(o)}});return root}
-async function blendLight(w,k=1,dust=null){const L=LITW[w];delete LITW[w];if(!L)return;let b;try{b=b64(await rawTxt('blend_'+w+'.bin'))}catch(e){return}
+async function blendLight(w,k=1,dust=null){const L=LITW[w];delete LITW[w];if(!L)return;let b;try{const f='blend_'+w+'.bin';b=b64(await rawTxt(f));delete RAW[f]}catch(e){return}
  const hl=new DataView(b.buffer,b.byteOffset).getUint32(0,true),hd=JSON.parse(new TextDecoder().decode(b.subarray(4,4+hl)));
  for(const o of L){const e=hd[o.userData.lit],n=o.geometry.attributes.position.count,c=n*(o.isInstancedMesh?o.count:1);if(!e||e[1]!==c)continue;const TW=1024,th=Math.ceil(c/TW),d=new Uint8Array(TW*th).fill(255);d.set(b.subarray(4+hl+e[0],4+hl+e[0]+c));
   const t=new THREE.DataTexture(d,TW,th,THREE.RedFormat);t.unpackAlignment=1;t.needsUpdate=true;const m0=o.material,m=m0.clone(),ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey();m.onBeforeCompile=(sh,r)=>{ob&&ob.call(m,sh,r);sh.uniforms.tAO={value:t};sh.uniforms.uAN={value:n};
@@ -1273,13 +1324,13 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float mu=max(dot
  vec3 col=mix(lane,cell,smoothstep(.1,.72,br));col=mix(col,hot,smoothstep(.9,1.45,br));col*=.32+br*.92;
  float gz=pow(1.-mu,3.);col=mix(col*mix(.55,1.,pow(mu,.4)),vec3(1.,.36,.06)*.9,gz*.55);
  gl_FragColor=vec4(col*uK,1.);}`;
-function prepSun(gltf,T,ps=.035){const PMAT=new THREE.PointsMaterial({map:glowTex,color:new THREE.Color('#ff6a22').multiplyScalar(.4),size:ps*.65,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});const root=gltf.scene.clone(true);const U={uT:T||{value:0},uK:{value:1.25}};
+function prepSun(gltf,T,ps=.035){const PMAT=new THREE.PointsMaterial({map:glowTex,color:new THREE.Color('#ff6a22').multiplyScalar(.4),size:ps*.65,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});const root=gltf.scene.clone(true),PG=new Map();/* the flames are two shapes, used seven times each */const U={uT:T||{value:0},uK:{value:1.25}};
  root.traverse(o=>{if(!o.isMesh)return;const m0=o.material,n=m0.name;
   if(n==='7777777777'||n==='0000222'){o.visible=false;return}
   if(n==='0001'){o.material=new THREE.ShaderMaterial({uniforms:{map:{value:m0.map},...U},vertexShader:SUNV,fragmentShader:SUNF});return}
   if(n==='Material.001'){o.material=new THREE.MeshBasicMaterial({color:new THREE.Color('#ff5a1a').multiplyScalar(2.2),map:m0.map,alphaTest:.15,side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:true});o.renderOrder=2;
-   const ga=o.geometry.attributes.position,st=3,n=Math.floor(ga.count/st),arr=new Float32Array(n*3);for(let i=0;i<n;i++){const j=i*st;arr[i*3]=ga.getX(j);arr[i*3+1]=ga.getY(j);arr[i*3+2]=ga.getZ(j)}
-   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(arr,3));const pts=new THREE.Points(pg,PMAT);pts.frustumCulled=false;pts.renderOrder=3;o.add(pts)}});
+   let pg=PG.get(o.geometry);if(!pg){const ga=o.geometry.attributes.position,st=3,n=Math.floor(ga.count/st),arr=new Float32Array(n*3);for(let i=0;i<n;i++){const j=i*st;arr[i*3]=ga.getX(j);arr[i*3+1]=ga.getY(j);arr[i*3+2]=ga.getZ(j)}
+   pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(arr,3));PG.set(o.geometry,pg)}const pts=new THREE.Points(pg,PMAT);pts.frustumCulled=false;pts.renderOrder=3;o.add(pts)}});
  const mixer=new THREE.AnimationMixer(root);(gltf.animations||[]).forEach(a=>mixer.clipAction(a).play());return{root,mixer,U}}
 const COV=`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const COF=`uniform vec3 uC,uO,uCol;uniform float uR,uH,uK;varying vec3 vW;
@@ -1370,6 +1421,8 @@ async function makePlanet(id,scale=1,light=LIGHT){
 /* lettering drawn on the book: each world's title face and how much to scale it, matching --wf and --wk */
 const WF={prologue:["'Italiana'",1.06],road:["'Fondamento'",.96],candles:["'Almendra'",1.04],banners:["'Cinzel Decorative'",.78],wood:["'IM Fell English'",1.02],observatory:["'Michroma'",.62],raven:["'Tangerine'",1.38]},thin={prologue:.022,banners:.016,raven:.008},wtext=(g,id,px,t,x,y)=>{g.font=wfont(id,px);if(thin[id]){g.lineJoin='round';g.lineWidth=px*thin[id];g.strokeStyle=g.fillStyle;g.strokeText(t,x,y)}g.fillText(t,x,y)},wfont=(id,px)=>`400 ${(px*WF[id][1]).toFixed(1)}px ${WF[id][0]}, Georgia, serif`;
 const IS="'IM Fell English', Georgia, serif",IN="Inter, Helvetica, Arial, sans-serif";
+/* a canvas whose pixels are read back stays out of the graphics chip: fetching them from there made the page wait up to half a second */
+const CPU2D={willReadFrequently:true};
 function grain(g,w,h,amt){const id=g.getImageData(0,0,w,h),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*amt;d[i]+=n;d[i+1]+=n;d[i+2]+=n}g.putImageData(id,0,0)}
 function weave(g,w,h,base,amt){g.fillStyle=base;g.fillRect(0,0,w,h);const id=g.getImageData(0,0,w,h),d=id.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,wv=(((x>>1)+(y>>1))&1)?1:-1,n=(Math.random()-.5)*amt+wv*amt*.4;d[i]+=n;d[i+1]+=n;d[i+2]+=n}g.putImageData(id,0,0)}
 function star4(g,x,y,s){g.beginPath();g.moveTo(x,y-s);g.quadraticCurveTo(x,y,x+s,y);g.quadraticCurveTo(x,y,x,y+s);g.quadraticCurveTo(x,y,x-s,y);g.quadraticCurveTo(x,y,x,y-s);g.fill()}
@@ -1383,11 +1436,11 @@ function coverArt(g,f,S){g.save();g.scale(S,S);g.strokeStyle=f;g.fillStyle=f;
  star4(g,150,352,4);g.font=`500 7.5px ${IN}`;g.fillText('PORTFOLIO · 2026',150,372);g.restore()}
 function foilMat(w,h,base,draw,opt={}){
  const goldG=g=>{const gr=g.createLinearGradient(0,0,w,h*.6);gr.addColorStop(0,'#e7c98b');gr.addColorStop(.5,'#c59d58');gr.addColorStop(1,'#e2c487');return gr};
- const col=cnv(w,h),cg=col.getContext('2d');if(opt.paper){cg.fillStyle=base;cg.fillRect(0,0,w,h);grain(cg,w,h,10)}else if(BK.lea){cg.fillStyle=base;cg.fillRect(0,0,w,h);cg.globalCompositeOperation='overlay';cg.globalAlpha=.85;const q=w/1024*620;for(let y=0;y<h;y+=q)for(let x=0;x<w;x+=q)cg.drawImage(BK.lea,x,y,q,q);cg.globalAlpha=1;cg.globalCompositeOperation='source-over'}else weave(cg,w,h,base,14);
+ const col=cnv(w,h),cg=col.getContext('2d',opt.paper&&CPU2D);if(opt.paper){cg.fillStyle=base;cg.fillRect(0,0,w,h);grain(cg,w,h,10)}else if(BK.lea){cg.fillStyle=base;cg.fillRect(0,0,w,h);cg.globalCompositeOperation='overlay';cg.globalAlpha=.85;const q=w/1024*620;for(let y=0;y<h;y+=q)for(let x=0;x<w;x+=q)cg.drawImage(BK.lea,x,y,q,q);cg.globalAlpha=1;cg.globalCompositeOperation='source-over'}else weave(cg,w,h,base,14);
  const vg=cg.createRadialGradient(w*.45,h*.4,w*.1,w*.5,h*.5,w*.85);vg.addColorStop(0,'rgba(255,255,255,.03)');vg.addColorStop(1,'rgba(0,0,0,.28)');cg.fillStyle=vg;cg.fillRect(0,0,w,h);draw(cg,goldG(cg));
  const met=cnv(w,h),mg=met.getContext('2d');mg.fillStyle='#000';mg.fillRect(0,0,w,h);draw(mg,'#d0d0d0');
  const rou=cnv(w,h),og=rou.getContext('2d');og.fillStyle=opt.paper?'#e4e4e4':'#a8a8a8';og.fillRect(0,0,w,h);draw(og,'#7a7a7a');
- const bmp=cnv(w,h),bg=bmp.getContext('2d');if(opt.paper){bg.fillStyle='#888';bg.fillRect(0,0,w,h);grain(bg,w,h,20)}else{bg.fillStyle='#808080';bg.fillRect(0,0,w,h);if(BK.lea){bg.globalAlpha=.55;const q=w/1024*620;for(let y=0;y<h;y+=q)for(let x=0;x<w;x+=q)bg.drawImage(BK.lea,x,y,q,q);bg.globalAlpha=1}}draw(bg,'#3c3c3c');
+ const bmp=cnv(w,h),bg=bmp.getContext('2d',opt.paper&&CPU2D);if(opt.paper){bg.fillStyle='#888';bg.fillRect(0,0,w,h);grain(bg,w,h,20)}else{bg.fillStyle='#808080';bg.fillRect(0,0,w,h);if(BK.lea){bg.globalAlpha=.55;const q=w/1024*620;for(let y=0;y<h;y+=q)for(let x=0;x<w;x+=q)bg.drawImage(BK.lea,x,y,q,q);bg.globalAlpha=1}}draw(bg,'#3c3c3c');
  const T=c=>{const t=new THREE.CanvasTexture(c);t.anisotropy=maxAniso;return t};const map=T(col);map.colorSpace=THREE.SRGBColorSpace;
  return new THREE.MeshStandardMaterial({map,metalnessMap:T(met),roughnessMap:T(rou),bumpMap:T(bmp),bumpScale:opt.paper?.9:1.7,metalness:1,roughness:1,envMapIntensity:opt.paper?.55:.8})}
 function edgeTex(vertical){const c=cnv(512,512),g=c.getContext('2d'),r=mkR(vertical?5:6);g.fillStyle='#d9c9a6';g.fillRect(0,0,512,512);
@@ -1435,10 +1488,11 @@ const bookScene=new THREE.Scene();bookScene.background=new THREE.Color('#04050a'
 let book,coverPivot,block,beads=[],strMesh,flow,flowPos,curve=null,cg=null;
 let openK=0,zooming=false,hoverIdx=-1,listHover=null,settled=false,closeHover=false;
 async function buildBook(){
+ const PA=Promise.all([tex('paper_c.webp'),tex('leather_c.webp'),tex('paper_n.webp',{rep:1,lin:1})]);buildGalaxy();
  if(document.fonts){try{await Promise.race([Promise.all([document.fonts.load(`400 80px ${IS}`),document.fonts.load(`italic 400 40px ${IS}`),document.fonts.load(`500 24px ${IN}`),document.fonts.load("700 50px 'Alegreya SC'"),...Object.keys(WF).map(k=>document.fonts.load(wfont(k,40)))]),new Promise(r=>setTimeout(r,2500))])}catch(e){}}
- {const [a,b,n]=await Promise.all([tex('paper_c.webp'),tex('leather_c.webp'),tex('paper_n.webp',{rep:1,lin:1})]);BK.paper=a&&a.image;BK.lea=b&&b.image;BK.n=n}
- bookScene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;bookScene.environmentIntensity=.32;
- nightSky(bookScene,{k:.5,rx:.9,ry:0,rz:.5});buildGalaxy();
+ {const [a,b,n]=await PA;BK.paper=a&&a.image;BK.lea=b&&b.image;BK.n=n}
+ bookScene.environment=roomEnv();bookScene.environmentIntensity=.32;
+ nightSky(bookScene,{k:.5,rx:.9,ry:0,rz:.5});
  const key=new THREE.DirectionalLight('#fff1dc',2.1);key.position.set(-3,4,6);const rim=new THREE.DirectionalLight('#8fb4ff',1.4);rim.position.set(5,2.5,-4);bookScene.add(key,rim,new THREE.HemisphereLight('#3a4a70','#050608',.35));
  const BW=2,BH=2.8,CT=.055,PD=.32,zc=PD/2+CT/2;
  const S=1024/300,coverMat=foilMat(1024,1434,'#16203a',(g,f)=>coverArt(g,f,S));
@@ -1459,7 +1513,6 @@ async function buildBook(){
  book.userData.marker=i=>{const r=TOC.rows[i];return V3(.025+(r.mu-.5)*(BW-.07),(r.mv-.5)*(BH-.1),PD/2+.01)};
  buildPages(BW,BH,PD,zc,CT,pageMat);
  cg=new THREE.Group();bookScene.add(cg);
- beads=await Promise.all(CH.map(async(c,i)=>{const g=await makePlanet(c.id);g.scale.setScalar(.001);g.visible=false;cg.add(g);return{g,i,id:c.id,h:0,e:0,pos:V3()}}));
  strMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:hdr('#cfe4ff',1.6),transparent:true,opacity:.7,depthWrite:false}));strMesh.visible=false;cg.add(strMesh);
  flowPos=new Float32Array(70*3);const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(flowPos,3));
  flow=new THREE.Points(fg,new THREE.PointsMaterial({map:glowTex,color:hdr('#e6f0ff',1.6),size:.07,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));flow.frustumCulled=false;flow.visible=false;cg.add(flow);
@@ -1649,7 +1702,7 @@ function cutSpine(P,T,H,I){for(const c of[-.1,-.06,-.02,.02,.06,.1]){const E=new
    if(!A){const m=cut(b,d);O.push(a,b,m,a,m,d)}else if(!B){const m=cut(a,d);O.push(a,b,m,m,b,d)}else if(!D){const m=cut(a,b);O.push(a,m,d,m,b,d)}else{const m=cut(a,b),o=cut(a,d);O.push(a,m,o,m,b,d,m,d,o)}}
   I=O}return I}
 /* one at a time, so nothing stutters: the page being read first, then the ones around it. Phones stay two pages ahead */
-let mRun=false;function minis(){if(mRun||!renderer||!book||(LITE&&CHI[mode]!==undefined))return;const c=Math.max(1,Math.round(PG.P||0));if(LITE)for(let i=0;i<7;i++)if(Math.abs(i+1-c)>2)dropMini(i);const L=[0,1,2,3,4,5,6].filter(i=>!PG.pops[i]&&(!LITE||Math.abs(i+1-c)<=2)).sort((a,b)=>Math.abs(a+1-c)-Math.abs(b+1-c)||b-a);if(!L.length)return;mRun=true;
+let mRun=false;function minis(){if(mRun||!renderer||!book||!beads.length||(LITE&&CHI[mode]!==undefined))return;const c=Math.max(1,Math.round(PG.P||0));if(LITE)for(let i=0;i<7;i++)if(Math.abs(i+1-c)>2)dropMini(i);const L=[0,1,2,3,4,5,6].filter(i=>!PG.pops[i]&&(!LITE||Math.abs(i+1-c)<=2)).sort((a,b)=>Math.abs(a+1-c)-Math.abs(b+1-c)||b-a);if(!L.length)return;mRun=true;
  const go=()=>popFor(L[0]).userData.ready.finally(()=>{mRun=false;setTimeout(minis,40)});busy?setTimeout(()=>{mRun=false;minis()},500):go()}
 function popFor(i){let p=PG.pops[i];if(p)return p;const id=CH[i].id;p=new THREE.Group();p.position.set(-1,POP.y,0);p.visible=false;p.userData={k:0,id};book.add(p);PG.pops[i]=p;
  p.userData.ready=Promise.all([glb('mini_'+id+'.glb'),tex('mini_'+id+'.webp')]).then(([g,t])=>{if(!g)return;t.flipY=false;t.anisotropy=maxAniso;t.needsUpdate=true;try{renderer.initTexture(t)}catch(e){}const m=miniMat(t,id),w=new THREE.Group(),o=new THREE.Group();g.scene.updateMatrixWorld(true);
@@ -1744,8 +1797,7 @@ document.addEventListener('visibilitychange',()=>{if(SND.ctx&&SND.on){if(documen
 /* The visitor's own hour decides the light and the date decides the weather: the same for everyone who opens the book on that day, and clear
    most of the time. ?hour=0-23 and ?wx=clear|storm|snow pick others. The weather button changes both while the page is open (see relook), so
    whatever is worked out from them ahead of time goes through onLook, which runs it again after a change */
-let TOD=(()=>{const q=/[?&]hour=(\d+)/.exec(location.search),h=q?+q[1]%24:new Date().getHours();return h<5||h>=20?'night':h<8?'dawn':h<16?'day':'dusk'})(),
- WX=(()=>{const q=/[?&]wx=(clear|storm|snow)/.exec(location.search);if(q)return q[1];const d=new Date(),h=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(h>>>8)%100;return k<64?'clear':k<82?'storm':'snow'})();
+let [TOD,WX]=NOW;/* the hour and the weather are read at the top of the page */
 const LOOKS=[],onLook=f=>{f();LOOKS.push(f)},LOOKW=['road','candles','banners','wood','raven'],NEED0={};
 
 /* ================= worlds ================= */
@@ -1802,7 +1854,7 @@ BUILD.prologue=async()=>{
  const sparks=snowPoints(500,[-300,300,R*1.02,R*1.5,-250,350],3,.8);sparks.material.color=hdr('#ff9a50',1.6);sparks.material.blending=THREE.AdditiveBlending;s.add(sparks);
  /* little things near the Sun (see EGGS) */
  const sunL=new THREE.PointLight('#ffd8a8',4,0,0);s.add(sunL);s.add(new THREE.HemisphereLight('#a99a96','#ffb27a',1.7));/* the probe's shady side */const eggs=[];
- const probe=new THREE.Group();{const PK=await glb('parker.glb');if(PK){const m=PK.scene,env=CACHE.envRoom??=pmrem.fromScene(new RoomEnvironment(),.04).texture;m.traverse(o=>{if(!o.isMesh)return;const q=o.material=o.material.clone();q.envMap=env;q.envMapIntensity=1.25;if(/foil|base metal/.test(q.name)){q.metalness=.55;q.roughness=.38}if(/black/.test(q.name))q.color.set('#23211f');else q.color.multiply(new THREE.Color(q.name==='PSP'?'#7d6c5c':'#d8bb94'));o.frustumCulled=false});m.scale.setScalar(mob()?4.8:4.6);m.rotation.y=Math.PI;probe.add(m)}
+ const probe=new THREE.Group();{const PK=await glb('parker.glb');if(PK){const m=PK.scene,env=roomEnv();m.traverse(o=>{if(!o.isMesh)return;const q=o.material=o.material.clone();q.envMap=env;q.envMapIntensity=1.25;if(/foil|base metal/.test(q.name)){q.metalness=.55;q.roughness=.38}if(/black/.test(q.name))q.color.set('#23211f');else q.color.multiply(new THREE.Color(q.name==='PSP'?'#7d6c5c':'#d8bb94'));o.frustumCulled=false});m.scale.setScalar(mob()?4.8:4.6);m.rotation.y=Math.PI;probe.add(m)}
   const hit=new THREE.Mesh(new THREE.SphereGeometry(13,8,6),new THREE.MeshBasicMaterial({visible:false}));probe.add(hit);s.add(probe);
   eggs.push({o:probe,id:'sun-probe',t:'A probe, very close to the Sun',m:'Parker Solar Probe is the fastest object people have ever built. It dives through the corona at nearly 700,000 km/h, behind a heat shield like that one.'})}
  /* the black hole hangs where the opening view leaves room for it: beside the Sun on a desktop, above it on a phone */
@@ -2725,7 +2777,7 @@ function woodDome(L){const W={wZ:{value:C(L.z)},wH:{value:C(L.h)},wG:{value:C(L.
      float a=max(dot(d,wS),0.);c=mix(c,mix(uCd,uCc,s)+wG*.35*pow(a,9.),k);}
     float a=dot(d,wS);c+=(wG*.8+vec3(.3,.2,.08))*uD*(smoothstep(.99955,.99985,a)*5.+.5*exp(-(1.-a)*900.));
     c=mix(c,uGb,smoothstep(.0,-.12,d.y));c+=(h(gl_FragCoord.xy)-.5)*.004;gl_FragColor=vec4(max(c,0.),1.);}`}));m.frustumCulled=false;m.renderOrder=3;
- const env=envFromSky(m);D0.value=L.disc??1;return{m,env,W}}
+ preShade(m,composer.renderTarget1);return{m,W,env(){const e=envFromSky(m);D0.value=L.disc??1;return e}}}
 /* every solid thing in the wood fades into that sky instead of one flat fog color */
 function woodGlint(m,k){const ob=m.onBeforeCompile,ck=m.customProgramCacheKey();m.onBeforeCompile=(sh,r)=>{ob.call(m,sh,r);
   /* by day the glitter has to be seen across the whole clearing, so its grains grow with the distance and stay about a pixel wide */
@@ -2762,9 +2814,9 @@ function woodCast(list,sun){const l=Math.hypot(sun.x,sun.z),x=sun.x/l,z=sun.z/l,
 const WOODWX=()=>({GALE:WX==='storm',HEAVY:WX==='snow',FAIR:WX==='clear',HALO:WX==='clear'?14:26});
 
 BUILD.wood=async()=>{
- const rr=mkR(1950),MB=mob(),LK=woodLook(),{GALE,HEAVY,HALO,FAIR}=WOODWX();/* LK: the hour and the weather, null on a clear night */document.documentElement.dataset.wood=LK?TOD:'';
+ const rr=mkR(1950),MB=mob(),LK=woodLook(),{GALE,HEAVY,HALO,FAIR}=WOODWX(),SKY=LK&&woodDome(LK);/* LK: the hour and the weather, null on a clear night */document.documentElement.dataset.wood=LK?TOD:'';
  const [Dt,N0,env,lampG,wardG,G,SC,N,STG,QRG,PV0]=await Promise.all([tex('dirt_color.jpg',{rep:1}),tex('dirt_normal.jpg',{rep:1,lin:1}),LK?null:envHDR(),glb('lamp.glb'),glb('wardrobe.glb'),tex('grass.jpg',{rep:1}),tex('snow_scan.webp',{rep:1}),tex('snow_scan_n.webp',{rep:1,lin:1}),glb('firs.glb'),glb('quarry.glb'),tex('portal_valley.webp')]);
- const s=new THREE.Scene(),SKY=LK&&woodDome(LK);if(LK){s.add(SKY.m);s.environment=SKY.env;s.environmentIntensity=LK.ei;s.fog=new THREE.FogExp2(LK.h,LK.fd)}else{await nightSky(s,{k:.35,rx:.5,ry:1,rz:.2});s.environment=env;s.environmentIntensity=1;s.fog=new THREE.FogExp2('#16213a',.0062)}
+ const s=new THREE.Scene();if(LK){s.add(SKY.m);s.environment=SKY.env();s.environmentIntensity=LK.ei;s.fog=new THREE.FogExp2(LK.h,LK.fd)}else{await nightSky(s,{k:.35,rx:.5,ry:1,rz:.2});s.environment=env;s.environmentIntensity=1;s.fog=new THREE.FogExp2('#16213a',.0062)}
  const md=V3(-.3,.42,-.86).normalize();if(LK)md.set(LK.d[0],0,LK.d[2]).normalize().setY(LK.le).normalize();else s.add(await moon(md,1500,40,.8));
  const dl=new THREE.DirectionalLight(LK?LK.sc:'#aabdff',LK?LK.sk:1.2);dl.position.copy(md).multiplyScalar(LK?200:140);shadowFor(dl,70,V3(0,0,-4));dl.shadow.camera.far=400;dl.shadow.normalBias=.35;dl.shadow.bias=-.0005;if(LK){/* shadowFor() loses the direction when it is given a center, and the night above was lit that way */dl.position.copy(md).multiplyScalar(200).add(dl.target.position);dl.shadow.radius=3}s.add(dl,dl.target);s.add(LK?new THREE.HemisphereLight(LK.hs,LK.hg,LK.hk):new THREE.HemisphereLight('#5a6e98','#141a26',.62));
  const LAMP=V3(-7,0,2),WARD=V3(7,0,-3),U={uT:{value:0},uLamp:{value:LAMP},uWind:{value:0}};
@@ -3131,7 +3183,10 @@ BUILD.raven=async()=>{document.documentElement.dataset.raven=TOD;
    const fl=tl.userData.flare!==undefined?Math.max(0,1-(t-tl.userData.flare)/3):0;tl.intensity=60*(1+fl*2);win.material.color=hdr('#ffffff',1.6*(1+fl));flyFlock(fly?birds.slice(1):birds,dt,t,{x:sx,z:sz});if(WL)weather(t,fly?birds.slice(1):birds);
    if(fly){const e=(performance.now()/1000-fly.t0)/5,b=fly.b;beat(b,dt,t);const to=V3(-600,180,-900);b.m.position.lerpVectors(fly.from,to,ease(clamp(e)));b.m.rotation.y=Math.atan2(to.x-fly.from.x,to.z-fly.from.z);if(e>1)fly=null}}}};
 /* every file a world needs is asked for at once, not one after another as the building reaches it */
-function world(id){return WORLDS[id]??=(NEED[id].forEach(fetchAhead),LOOKW.includes(id)?BUILD[id]().then(lookKey):BUILD[id]())}
+/* the daylight sky of two worlds is a shader of three.js: ordered while their files arrive */
+function world(id){if(GL&&!WORLDS[id]&&(id==='road'||id==='raven')&&WX==='clear'&&TOD!=='night')preShade(world.sky??=new Sky(),composer.renderTarget1);
+ if(GL&&!WORLDS[id]&&id==='candles'&&CDL)for(const e of [1,0])preShade(candlesSky(new THREE.Texture(),{...CDL,U:{}},e),composer.renderTarget1);
+ return WORLDS[id]??=(NEED[id].forEach(fetchAhead),LOOKW.includes(id)?BUILD[id]().then(lookKey):BUILD[id]())}
 /* shaders written for one hour and weather must never be picked up by another: the look becomes part of each one's name */
 function lookKey(w){const l='|'+TOD+WX,S=new Set();w&&w.s.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))if(!S.has(m)&&!m.isShaderMaterial){S.add(m);const k=m.customProgramCacheKey;m.customProgramCacheKey=()=>k.call(m)+l}});return w}
 /* the weather button: another hour and weather for the five worlds that have a sky. The worlds made for the old look are let go, the open one is
@@ -3146,7 +3201,14 @@ async function relook(tod,wx){if(busy||!CHIP_WX())return false;busy=true;const h
  }finally{reLook=false;busy=false;if(queued){const q=queued;queued=null;if(q!==mode)go(q)}}}
 /* the book takes seconds to make on a phone: someone who arrives by a link to a world gets the world first */
 let reLook=false;const CHIP_WX=()=>GL&&LOOKW.includes(mode);
-let bookP=null;const needBook=()=>bookP??=(async()=>{await buildBook();await warm(bookScene)})();
+let bookP=null,beadP=null;const needBook=()=>bookP??=(async()=>{await buildBook();await warm(bookScene)})();
+/* the planets come out of the book when it opens. The closed cover shows without waiting for them (the Sun alone is over a megabyte) and
+   they are made ready behind it, a picture a frame, so the book on the cover keeps moving */
+const needBeads=()=>beadP??=(async()=>{await needBook();const L=await Promise.all(CH.map(async(c,i)=>{const g=await makePlanet(c.id);g.scale.setScalar(.001);g.visible=false;return{g,i,id:c.id,h:0,e:0,pos:V3()}}));
+ if(GL&&(!LITE||CHI[mode]===undefined)){const T=new Set(),o=new THREE.Group(),t=renderer.getRenderTarget();let p=null;L.forEach(b=>{o.add(b.g);b.g.traverse(m=>{for(const q of m.material?[].concat(m.material):[])for(const v of [...Object.values(q),...Object.values(q.uniforms||{}).map(u=>u&&u.value)])if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isCubeTexture)T.add(v)})});
+  try{renderer.setRenderTarget(composer.readBuffer);p=renderer.compileAsync(o,camera,bookScene)}catch(e){}finally{renderer.setRenderTarget(t)}try{await p}catch(e){}
+  for(const v of T){if(mode==='cover'&&!busy&&!qHold)await new Promise(r=>requestAnimationFrame(r));try{renderer.initTexture(v)}catch(e){}}}
+ L.forEach(b=>cg.add(b.g));beads=L;setTimeout(minis,200)})();
 
 /* observatory constellations (3D) */
 let conStars=[];
@@ -3180,6 +3242,7 @@ async function go(h){
  try{
   if(!GL){setHash(h);await render(h);return}
   if(mode==='contents'&&h==='cover'&&PG.P>0){PG.step=0;PG.side=0;PG.to=0;pageUI();while(PG.P>0)await new Promise(r=>setTimeout(r,30))}
+  if((mode==='cover'||mode==='contents')&&!beads.length)await needBeads();
   if(mode==='cover'&&h==='contents'){showView(null);settled=false;await tween(3.4,k=>{openK=k});setHash(h);await render(h)}
   else if(mode==='contents'&&h==='cover'){showView(null);settled=false;hoverIdx=-1;listHover=null;closeTip(false);drawTOC(-1);const k0=Math.min(openK,.87);await tween(2.9,k=>{openK=k0*(1-k)});setHash(h);await render(h)}
   else if(mode==='contents'&&CHI[h]!==undefined&&PG.P>0){showView(null);zooming=true;const wp=world(h),p0=D.pos.clone(),t0=D.tgt.clone(),t1=book.localToWorld(V3(-1,.7,.7)),p1=t1.clone().add(p0.clone().sub(t1).multiplyScalar(.34));await Promise.all([tween(1.15,k=>{const e=ease(k);D.pos.lerpVectors(p0,p1,e);D.tgt.lerpVectors(t0,t1,e)}),new Promise(r=>setTimeout(r,600)).then(()=>veil(1,WC[h],.5))]);setHash(h);await render(h,wp)}
@@ -3212,7 +3275,12 @@ async function dockThumbs(){let tr=null;try{const S=128;tr=new THREE.WebGLRender
    const url=tr.domElement.toDataURL('image/png'),im=$(`#dock [data-go="${c.id}"] img`);if(im){im.onload=()=>im.classList.add('ok');im.src=url}sc.remove(g)}
  }catch(e){console.warn('dock thumbnails',e)}finally{if(tr){tr.dispose();tr.forceContextLoss()}}}
 /* window frost for the Lamplit Wood: ice ferns that grow in from the frame, drawn once */
-function frost(){if(frost.on)return;frost.on=1;const st=document.documentElement.style,r=mkR(1225),put=(n,c)=>c.toBlob(b=>b&&st.setProperty(n,`url(${URL.createObjectURL(b)})`),'image/webp',.8);
+function frost(){if(frost.on)return;frost.on=1;const st=document.documentElement.style,set=(n,b)=>b&&st.setProperty(n,`url(${URL.createObjectURL(b)})`),here=()=>frostArt(mkR(1225),cnv,(n,c)=>c.toBlob(b=>set(n,b),'image/webp',.8));
+ /* thousands of strokes: drawn in a worker, so the page is free to build the wood meanwhile */
+ if(!window.OffscreenCanvas||!OffscreenCanvas.prototype.convertToBlob)return here();
+ try{const u=URL.createObjectURL(new Blob([`const mkR=${mkR};(${frostArt})(mkR(1225),(w,h)=>new OffscreenCanvas(w,h),(n,c)=>c.convertToBlob({type:'image/webp',quality:.8}).then(b=>postMessage([n,b])))`],{type:'text/javascript'})),w=new Worker(u);let k=0;
+  w.onmessage=e=>{set(...e.data);if(++k===3){w.terminate();URL.revokeObjectURL(u)}};w.onerror=()=>{w.terminate();if(k<3)here()}}catch(e){here()}}
+function frostArt(r,cnv,put){
  const fern=(g,x,y,a,l,w,d)=>{const n=Math.max(5,l/5|0);for(let i=0;i<n;i++){const k=i/n,x2=x+Math.cos(a)*l/n,y2=y+Math.sin(a)*l/n;g.globalAlpha=(1-k*.75)*(.34+.2*d);g.lineWidth=Math.max(.5,w*(1-k));g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();x=x2;y=y2;a+=(r()-.5)*.09;if(d>0&&i>0)for(const s of [-1,1])if(r()<.86)fern(g,x,y,a+s*(.95+r()*.2),l*(1-k)*(.3+r()*.14),w*.55,d-1)}};
  const mk=(w,h,f)=>{const c=cnv(w,h),g=c.getContext('2d');g.strokeStyle='#f2f8ff';g.lineCap='round';f(g,w,h);return c};
  const side=mk(300,1800,(g,w,h)=>{const q=g.createLinearGradient(0,0,w*.7,0);q.addColorStop(0,'rgba(226,240,255,.62)');q.addColorStop(.3,'rgba(220,236,255,.24)');q.addColorStop(1,'rgba(220,236,255,0)');g.fillStyle=q;g.fillRect(0,0,w,h);for(let i=0;i<44;i++){const y=(i+r())*h/44,l=70+r()*r()*230,a=(r()-.5)*1.1;for(const o of [-h,0,h])if(Math.abs(y+o-h/2)<h/2+260){const m=r;fern(g,-4,y+o,a,l,2.6,l>130?2:1)}}});
@@ -3223,9 +3291,9 @@ function frost(){if(frost.on)return;frost.on=1;const st=document.documentElement
 async function render(h,wp){
  h=h||'cover';if(mode==='cinema'&&h!=='cinema')cineOff();if(h==='cinema')return cineShow();qHold=true;const c=CH.find(c=>c.id===h);mode=c?h:(h==='contents'?'contents':'cover');
  document.title=c?c.name+' · Azan Babar':'The Atlas of Azan';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet(h);wxUI();$('#cv').classList.remove('on');clearLabels();popped=false;if(c)$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
- if(GL&&!c&&!book){veil(1,WC.book,0);const vb=setTimeout(()=>$('#veil').classList.add('wait'),350);scene=VOID;curW=null;if(LITE)evict(null);await needBook();clearTimeout(vb);$('#veil').classList.remove('wait');if(mode!==(h==='contents'?h:'cover'))return}
+ if(GL&&!c&&!book){veil(1,WC.book,0);const vb=setTimeout(()=>$('#veil').classList.add('wait'),350);scene=VOID;curW=null;if(LITE)evict(null);await(h==='contents'?needBeads():needBook());clearTimeout(vb);$('#veil').classList.remove('wait');if(mode!==(h==='contents'?h:'cover'))return}
  if(GL&&LITE){if(c){veil(1,WC[h],0);scene=VOID;curW=null;freeBook(h)}else{PG.mc=-1}evict(c?h:null)}
- if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;return}
+ if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;setTimeout(needBeads,900);return}
  const i=CHI[h],ch=$('#chapter'),re=reLook;if(!re){ch.classList.remove('pop','live','prime');ch.dataset.ch=h;showView('chapter');ch.scrollTop=0;
  $('#stage').innerHTML=`<div class="head"><div class="num">${c.n} · ${c.sub}</div><h1>${c.name}</h1><p class="epi">${c.epi}</p></div>${CHIP[h]||''}`;
  $('#sheet').innerHTML=P[h]()+nav(i);$('.page').scrollTop=0;bind(h)}grpHover=-1;skHover=-1;
@@ -3238,7 +3306,7 @@ async function render(h,wp){
  if(mode!==h)return;if(LITE)NEED[h].forEach(f=>delete IMGS[f]);
  if(!w){scene=bookScene;qHold=false;veil(0,null,.8);pop();requestAnimationFrame(()=>ch.classList.add('live'));return}
  /* behind the veil: compile the world's shaders in parallel and upload its textures before the first frame draws it */
- {const vt2=setTimeout(()=>$('#veil').classList.add('wait'),350);setQ(h);renderer.shadowMap.enabled=shadowsOn();await warm(w.s);clearTimeout(vt2);$('#veil').classList.remove('wait');if(mode!==h)return}
+ {const vt2=setTimeout(()=>$('#veil').classList.add('wait'),350);setQ(h);renderer.shadowMap.enabled=shadowsOn();LG.pre(w.tm??THREE.ACESFilmicToneMapping);await warm(w.s);clearTimeout(vt2);$('#veil').classList.remove('wait');if(mode!==h)return}
  AD.add(h);ahead(CH[i+1]&&CH[i+1].id);
  scene=w.s;curW=w;w._pl??=[...(w.pick||[]),...(w.eggs||[]).map(e=>e.o)];camera.near=w.near??1;camera.far=w.far??9000;camera.updateProjectionMatrix();bloom.strength=w.bloom;renderer.toneMapping=w.tm??THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=w.exposure;renderer.shadowMap.enabled=shadowsOn();
  /* model credits are on the last pages of the book and in the CV panel, not on the worlds */
@@ -3446,21 +3514,29 @@ $('#cvbtn').onclick=()=>emp(true);$('#cvx').onclick=()=>{emp(false);$('#cvbtn').
 
 /* ================= loop ================= */
 const clock=new THREE.Clock();
+/* the mirrors (lakes, sea, wet floor) used to be drawn in the middle of the main picture. three.js then took the world's lights for changed ones,
+   twice a frame, and looked up every material's shader again each time. Drawn before it, everything stays as it was */
+const mF=new THREE.Frustum(),mP=new THREE.Matrix4();function mirrors(){const w=curW;if(!w||scene!==w.s)return;if(!w._mr||++w._mn>90){w._mn=0;w._mr=[];w.s.traverse(o=>{if(o.isReflector)w._mr.push(o)});if(!w._md){w._md=true;return}}
+ if(!w._mr.length)return;camera.updateMatrixWorld();mF.setFromProjectionMatrix(mP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ for(const o of w._mr){let v=true;for(let p=o;p&&v;p=p.parent)v=p.visible;if(!v)continue;o.updateWorldMatrix(true,false);if(o.frustumCulled&&!mF.intersectsObject(o))continue;
+  if(!o.userData.mir){const f=o.onBeforeRender;o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}o.userData.mir.call(o,renderer,scene,camera);o.userData.did=true}}
 let occN=0;function hidden(hf,a,b){for(let k=1;k<24;k++){const t=k/24,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(y<hf(x,z)-.3)return true}return false}
+/* nothing is drawn while the employers' page lies over everything */
+let cvT=0;const covered=()=>{if(!cvp.classList.contains('on')){cvT=0;return false}cvT||=performance.now();return performance.now()-cvT>1200};
 function loop(){
- const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();
- try{glassFrame(dt)}catch(err){console.error(err)}
- if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}composer.render(dt);
+ const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();if(covered()){requestAnimationFrame(loop);return}
+ try{glassIdle(dt)}catch(err){console.error(err)}
+ if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}mirrors();composer.render(dt);
   if(scene===bookScene)updateLabels();else{eggBtnTick();occN++;wLabels.forEach((l,i)=>{_a.copy(l.pos).project(camera);{let lx=(_a.x+1)/2*W;const lw=l.ax?(l.w??=l.el.offsetWidth||120):0;if(l.lift||l.clamp)lx=Math.max(lx,18);let ax=l.ax||'-50%';if(l.ax){if(ax[0]!=='c'&&lx+lw+22>W)ax='calc(-100% - 14px)';else if(ax[0]==='c'&&lx-lw-22<0)ax='14px'}let ly=(1-_a.y)/2*H+(l.dy||0);if(l.lift){ly-=l.lift;l.el.style.setProperty('--ln',(l.lift-9)+'px')}if(l.ax)l.el.classList.toggle('flip',ax[0]==='c');l.el.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translateX(${ax})`};if(curW&&curW.hf&&(occN+i)%4===0)l.occ=hidden(curW.hf,camera.position,l.pos);l.el.style.opacity=popped&&_a.z<1&&!l.occ?1:0})}}catch(err){console.error(err)}}
  drawTrail(dt);requestAnimationFrame(loop)}
 (async()=>{
  buildDock();
- let h=location.hash.slice(1)||'cover';if(GL){if(CHI[h]===undefined&&h!=='cinema')await needBook()}else{glc.style.display='none'}
+ let h=location.hash.slice(1)||'cover';if(GL&&(CHI[h]===undefined||h==='prologue'))roomScene();if(GL){if(CHI[h]===undefined&&h!=='cinema')await(h==='contents'?needBeads():needBook())}else{glc.style.display='none'}
  const E0=h==='employers';if(E0){h='cover';emp(true)}if(h==='contents')openK=1;await render(h);if(E0)emp(true);
  /* one full frame behind the loading screen compiles the post-processing passes and the backdrop, so the first visible frame does not */
- if(GL)try{rp.scene=scene;composer.render(0)}catch(e){}
+ if(GL)try{/* the glass is part of the picture from the first frame: without it the last step was compiled twice */glassFrame(.016);rp.scene=scene;composer.render(0)}catch(e){}
  $('#loading').classList.add('done');requestAnimationFrame(loop);
- if(GL){setTimeout(minis,200);if(!LITE&&!/[?&]noahead/.test(location.search)){const w=()=>!book||PG.pops.filter(Boolean).length>=7&&!mRun?ahead(CH.map(c=>c.id)):setTimeout(w,300);setTimeout(w,900)}}
+ if(GL){if(!book)setTimeout(minis,200);if(!LITE&&!/[?&]noahead/.test(location.search)){const w=()=>!book||PG.pops.filter(Boolean).length>=7&&!mRun?ahead(CH.map(c=>c.id)):setTimeout(w,300);setTimeout(w,900)}}
 })();
 </script>
 </body>
