@@ -2052,7 +2052,7 @@ BUILD.road=async()=>{
   const hit=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,hgt,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=hgt/2;hit.userData.idx=i;g.add(hit);stones.push(hit);s.add(g);
   /* each name sits right beside its tower's fire; sides alternate so neighbors never overlap (phones use short names) */
   const gp=Math.round(15+(MB?1700:2200)/(300-z)),L=`calc(-100% - ${gp}px)`,Rt=gp+'px',side=(MB?[Rt,L,L,Rt,Rt]:[L,L,Rt,L,Rt])[i],short=['New Jersey','Istanbul','Kuala Lumpur','Beijing','Tokyo · remote'][i];
-  labels.push({html:`<span${RW?' class="rw"':''}>${MB?short:JOURNEY[i].place}</span><small>${JOURNEY[i].when}</small>`,pos:V3(x,y1+1.2,z),id:JOURNEY[i].id,ax:side,dy:MB?[0,4,-3,0,0][i]:0,clamp:1})});
+  labels.push({html:`<span${RW?' class="rw"':''}>${MB?short:JOURNEY[i].place}</span><small>${JOURNEY[i].when}</small>`,pos:V3(x,y1+1.2,z),id:JOURNEY[i].id,ax:side,dy:MB?[0,4,-10,0,0][i]:0,clamp:1})});
  const tg=V3(0,69.4,-150),fin={p:camP,t:tg};
  const motes=RW?null:snowPoints(MB?120:260,[-14,14,camP.y-14,camP.y+2,CZR(150),CZR(60)],.16,.75);if(motes){motes.material.color=RL?hdr(...RL.mote):hdr('#ffe2b0',1.1);motes.material.blending=THREE.AdditiveBlending;s.add(motes)}
  /* live weather between the camera and the picture; the relief writes depth, so towers and trees hide what falls behind them */
