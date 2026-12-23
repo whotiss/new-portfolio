@@ -2521,48 +2521,159 @@ BUILD.observatory=async()=>{const MBO=mob(),BASEK=2;/* how large the Moon base s
   update(t,dt){sat.userData.U.uTime.value=t;if(arm)arm.userData.tick(t,dt);if(station){const sk=t-dock;station.userData.spin.rotation.y+=dt*(.05+(sk<5?1.6*Math.sin(Math.PI*sk/5):0));station.position.y+=Math.sin(t*.4)*.02}const sp=t-spin;sat.userData.body.rotation.y+=dt*(.01+(sp<4?2.4*Math.sin(Math.PI*sp/4):0));sat.userData.moonsTick(t);if(popped&&!this.built){this.built=true;buildCons(this)}updCons(t);
    const sc=t-scope;dish.rotation.x=.85-(sc<6?.5*Math.sin(Math.PI*sc/6):0);blink.forEach((g,i)=>{const q=Math.pow(Math.max(0,Math.sin(t*2.1+i*1.7)),12);g.material.opacity=.12+.88*q});
    const k=(t%17)/1.6;star.visible=k<1;if(star.visible){star.position.lerpVectors(sA,sB,k);star.userData.tr.forEach((q,i)=>q.position.copy(sD).multiplyScalar(-i*7))}else star.position.set(0,-1e5,0)}}};
+/* ================= weather over the Raven Post: storm and snow (see WX) =================
+   Each cloudy sky is one small picture, ray-marched for this scene. It holds no colors but three lights: red = daylight from above,
+   green = a low sun in the west, blue = a low sun in the east. The shader mixes them with the colors of the hour, so one picture serves
+   dawn, day, dusk and night. The picture is stretched to be sharpest in front of the camera and near the horizon. */
+const RAVEN_WX={storm:{file:'raven_storm',m:[1,3.2,3],fog:[150,1500],g:2,
+  night:{cz:'#1d2740',ch:'#26324d',kz:.42,kh:.42,c1:[.012,.018,.032],c2:[0,0,0],fog:'#141c2c',dl:'#8fa6d8',dk:1.1,dir:[-.55,.5,-.5],hs:'#5b72a4',hg:'#2c2429',hk:3.4,env:.9,ex:1.15,sea:'#050b12',foam:[.10,.13,.19],rain:[.26,.32,.44],bloom:.42},
+  dawn:{cz:'#6e7a92',ch:'#a08c90',kz:.8,kh:.78,c1:[.012,.012,.014],c2:[.30,.17,.11],fog:'#6b6068',dl:'#ffcfae',dk:2.2,dir:[.8,.42,.45],hs:'#8b97b4',hg:'#4a3230',hk:2.2,env:.9,ex:.95,sea:'#0d1a20',foam:[.42,.40,.42],rain:[.62,.60,.64],bloom:.3},
+  day:{cz:'#8593a3',ch:'#a5b1ba',kz:.8,kh:.72,c1:[.03,.03,.032],c2:[.05,.05,.048],fog:'#737d86',dl:'#e6edf5',dk:2.4,dir:[.45,.8,.55],hs:'#a9b8c8',hg:'#54403a',hk:2.4,env:.95,ex:.95,sea:'#10212a',foam:[.60,.64,.67],rain:[.74,.79,.84],bloom:.25},
+  dusk:{cz:'#565a72',ch:'#8a7478',kz:.72,kh:.70,c1:[.40,.20,.085],c2:[0,0,0],fog:'#745a52',dl:'#ffab6e',dk:2.6,dir:[-.86,.2,-.2],hs:'#8f8aa6',hg:'#4c302a',hk:2.4,env:.9,ex:.95,sea:'#0b161d',foam:[.36,.31,.31],rain:[.60,.52,.50],bloom:.32}},
+ snow:{file:'raven_snow',m:[.62,2.6,1.9],fog:[110,1150],g:3.4,
+  night:{cz:'#2a3652',ch:'#35425f',kz:1.5,kh:1.35,c1:[.018,.024,.04],c2:[0,0,0],fog:'#1b2436',dl:'#a9bdec',dk:.65,dir:[-.45,.6,-.3],hs:'#6d82ab',hg:'#33303a',hk:2.4,env:.9,ex:1.1,sea:'#0a121b',flake:[.34,.41,.56],bloom:.42},
+  dawn:{cz:'#8f93a8',ch:'#b7a5a8',kz:2.3,kh:2.0,c1:[.01,.01,.01],c2:[.22,.13,.09],fog:'#8b8288',dl:'#ffd9c0',dk:1.,dir:[.8,.42,.45],hs:'#a7aec4',hg:'#4a3f42',hk:1.9,env:.9,ex:.95,sea:'#1a262c',flake:[.80,.77,.80],bloom:.28},
+  day:{cz:'#a2aab4',ch:'#b9c0c6',kz:2.7,kh:2.3,c1:[.03,.03,.03],c2:[.05,.05,.048],fog:'#98a0a6',dl:'#f3f4f4',dk:1.2,dir:[.45,.85,.5],hs:'#c3ccd6',hg:'#57504e',hk:2,env:.95,ex:.92,sea:'#1f2f36',flake:[.90,.93,.96],bloom:.22},
+  dusk:{cz:'#7b7a92',ch:'#a28e97',kz:2.1,kh:1.8,c1:[.20,.115,.075],c2:[0,0,0],fog:'#776a72',dl:'#ffc49c',dk:1.25,dir:[-.86,.3,-.1],hs:'#9290aa',hg:'#443538',hk:1.9,env:.9,ex:.95,sea:'#141f27',flake:[.72,.66,.69],bloom:.32}}};
+/* the file goes on the list of things to load ahead, for that weather only */
+if(WX!=='clear')NEED.raven.push(RAVEN_WX[WX].file+(LITE?'_s':'')+'.webp');
+async function ravenSky(K,L){const t=await tex(K.file+(LITE?'_s':'')+'.webp',{lin:1});t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.needsUpdate=true;
+ const U={tC:{value:t},uM:{value:V3(...K.m)},uG:{value:K.g},cz:{value:hdr(L.cz,L.kz)},ch:{value:hdr(L.ch,L.kh)},c1:{value:V3(...L.c1)},c2:{value:V3(...L.c2)},uFog:{value:C(L.fog)},uT:{value:0},uFD:{value:V3(0,0,-1)},uF:{value:0}};
+ const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
+  vertexShader:'varying vec3 vD;void main(){vec4 w=modelMatrix*vec4(position,1.);vD=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z=gl_Position.w;}',
+  fragmentShader:`uniform sampler2D tC;uniform float uG;uniform vec3 uM,cz,ch,c1,c2,uFog,uFD;uniform float uT,uF;varying vec3 vD;
+vec3 cl(vec2 q){vec3 t=texture2D(tC,q).rgb;return vec3(pow(t.r,uG),t.gb*t.gb)*uM;}
+void main(){vec3 d=normalize(vD);float a=atan(d.x,-d.z)+.349;a-=6.2831853*floor((a+3.14159265)/6.2831853);float e=max(d.y,0.);
+ vec2 q=vec2(.5+(a+.7*sin(a))/6.2831853,pow(asin(min(e,1.))/1.5707963,.4545));
+ /* the clouds creep along: two copies slide and fade into each other, so the picture never has to come round */
+ float p=fract(uT*.0125);vec2 w=vec2(.011,.004*q.y)*smoothstep(0.,.35,q.y);vec3 t=mix(cl(q-w*(p-.5)),cl(q-w*(fract(p+.5)-.5)),abs(p*2.-1.));
+ vec3 c=t.r*mix(ch,cz,smoothstep(0.,.35,e))+t.g*c1+t.b*c2;
+ float g=max(dot(d,uFD),0.);c+=vec3(.62,.66,1.)*uF*(pow(g,90.)*(.12+1.1*t.r)+pow(g,14.)*.16*(.1+t.r));
+ c=mix(uFog,c,smoothstep(-.004,.03,d.y));c*=1.+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;
+ gl_FragColor=vec4(d.y<0.?uFog*mix(1.,.4,smoothstep(0.,-.4,d.y)):c,1.);}`}));
+ m.scale.setScalar(8000);m.frustumCulled=false;m.renderOrder=-10;m.U=U;return m}
+/* rain driven by the wind: n streaks in box=[x0,x1,y0,y1,z0,z1]. With follow the box travels with the camera, and its numbers are measured from it.
+   opts: wind=[x,y,z] speed of the drops, len and w in world units, col=[r,g,b], a=opacity, far=distance where the rain has faded out.
+   A streak never gets thinner than a pixel: it turns fainter instead, so it does not flicker. Call tick(t,flash) once per frame. */
+function ravenRain(n,box,opts={}){const o={wind:[9,-34,3],len:1.5,w:.016,col:[.7,.75,.8],a:.34,far:90,follow:false,seed:5,...opts},rr=mkR(o.seed*7919+1),g=new THREE.InstancedBufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0]),3));g.setIndex([0,1,2,0,2,3]);const a=new Float32Array(n*4);for(let i=0;i<n*4;i++)a[i]=rr();g.setAttribute('aR',new THREE.InstancedBufferAttribute(a,4));g.instanceCount=n;
+ const BS=V3(box[1]-box[0],box[3]-box[2],box[5]-box[4]),v=V3(...o.wind),U={uO:{value:V3()},uB0:{value:V3(box[0],box[2],box[4])},uBS:{value:BS},uV:{value:v.clone().normalize()},uS:{value:V3(o.len,o.w,o.far)},uC:{value:V3(...o.col)},uA:{value:o.a},uPx:{value:.001},uF:{value:0},uFol:{value:o.follow?1:0}};
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  vertexShader:`attribute vec4 aR;uniform vec3 uO,uB0,uBS,uV,uS;uniform float uPx,uFol;varying float vA;varying vec2 vQ;
+void main(){vec3 o=uB0+cameraPosition*uFol,p=o+mod(aR.xyz*uBS+uO-o,uBS);vec3 e=p-cameraPosition;float d=length(e),w=uS.y*(.7+.6*aR.w),k=max(w,d*uPx);vec3 s=normalize(cross(uV,e));
+ vA=min(1.,w/k)*smoothstep(4.,16.,d)*(1.-smoothstep(uS.z*.55,uS.z,d))*(.45+.55*aR.w);vQ=vec2(position.x*2.,position.y);p+=s*position.x*k-uV*position.y*uS.x*(.7+.6*aR.w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  fragmentShader:'uniform vec3 uC;uniform float uA,uF;varying float vA;varying vec2 vQ;void main(){float a=vA*uA*(1.-vQ.x*vQ.x)*smoothstep(0.,.25,vQ.y)*smoothstep(1.,.45,vQ.y);gl_FragColor=vec4(uC*(1.+uF*1.2),a*(1.+uF*.5));}'}));
+ m.frustumCulled=false;m.raycast=()=>{};
+ m.userData.tick=(t,flash=0)=>{const q=U.uO.value;q.set((v.x*t)%BS.x,(v.y*t)%BS.y,(v.z*t)%BS.z);U.uPx.value=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/(H*DPR)*1.15;U.uF.value=flash};return m}
+/* when lightning strikes: rare and soft. Returns {k,n,tick(t)}: k is the light of the flash (0 to 1), n counts the strikes, so a world can move the bolt.
+   One swell of light, now and then a weaker second one more than half a second later, then a long pause. With reduced motion it never comes. */
+function ravenLightning(opts={}){const o={gap:[13,30],first:5,twice:.35,on:!RM,...opts};let at=null,two=0;const pulse=(x,a,d)=>x<0?0:x<a?ss(0,a,x):Math.exp(-(x-a)/d);
+ const L={k:0,n:0,tick(t){if(!o.on)return 0;if(at===null||t>at+6){at=t+(L.n?o.gap[0]+R()*(o.gap[1]-o.gap[0]):o.first);L.n||(L.n=0)}
+   const x=t-at;if(x>=0&&!L.live){L.live=true;L.n++;two=R()<o.twice?.62+R()*.2:0;o.strike&&o.strike(L.n)}
+   L.k=x<0?0:Math.min(1,pulse(x,.09,.2)+(two?.55*pulse(x-two,.12,.3):0));if(x>3){L.k=0;L.live=false;at=t+o.gap[0]+R()*(o.gap[1]-o.gap[0])}return L.k}};return L}
+/* a thin far bolt, drawn anew for every strike */
+function ravenBolt(){const c=cnv(128,256),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),new THREE.MeshBasicMaterial({map:t,color:hdr('#cfd2ff',3.2),transparent:true,opacity:0,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
+ m.raycast=()=>{};m.visible=false;m.userData.draw=()=>{const g=c.getContext('2d');g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,128,256);g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
+  const run=(x,y,y1,w,dx,k)=>{const P=[[x,y]];while(y<y1){y+=5+R()*9;x+=(R()-.5)*11+dx;P.push([x,y]);if(k&&R()<.13)run(x,y,Math.min(250,y+30+R()*70),w*.45,(R()<.5?-1:1)*(1.5+R()*2.5),0)}
+   for(const [lw,a] of [[w*6,.05],[w*2.6,.13],[w,.9]]){g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=lw;g.beginPath();P.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke()}};
+  run(64,-4,256,1.5,0,1);const f=g.createLinearGradient(0,0,0,256);g.globalCompositeOperation='multiply';f.addColorStop(0,'#000');f.addColorStop(.2,'#fff');f.addColorStop(.86,'#fff');f.addColorStop(1,'#333');g.fillStyle=f;g.fillRect(0,0,128,256);t.needsUpdate=true};return m}
+/* rain-dark or snow-dusted: goes over any of the world's rock and stone materials without changing how they are made */
+function ravenCoat(m0,o){const m=m0.clone(),ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey(),w=o.wet||0,s=o.snow||0;
+ m.onBeforeCompile=(sh,r)=>{ob&&ob.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRW;').replace('#include <fog_vertex>','#include <fog_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvRW=(modelMatrix*q).xyz;}');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vRW;float rvH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float rvN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(rvH(i),rvH(i+vec3(1,0,0)),f.x),mix(rvH(i+vec3(0,1,0)),rvH(i+vec3(1,1,0)),f.x),f.y),mix(mix(rvH(i+vec3(0,0,1)),rvH(i+vec3(1,0,1)),f.x),mix(rvH(i+vec3(0,1,1)),rvH(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{vec3 wn=inverseTransformDirection(normal,viewMatrix);float up=wn.y;`+(w?`
+ /* wet: darker and smoother, with water running down the steep faces and lying on the flat ones */
+ float rn=rvN(vec3(vRW.x*.55,vRW.y*.05,vRW.z*.55)),pd=smoothstep(.95,.998,up)*smoothstep(.5,.75,rvN(vRW*.16)),wt=clamp(.62+.5*(rn-.4)+pd,0.,1.)*${w.toFixed(2)};
+ diffuseColor.rgb*=mix(1.,.5,wt);roughnessFactor=mix(roughnessFactor,mix(.46,.30,pd),wt*.9);`:'')+(s?`
+ float sn=.55*rvN(vRW*${(o.f||.35).toFixed(3)})+.3*rvN(vRW*${((o.f||.35)*3.1).toFixed(3)})+.15*rvN(vRW*${((o.f||.35)*9).toFixed(3)}),sk=smoothstep(${(o.a??.28).toFixed(2)},${(o.b??.8).toFixed(2)},up+(sn-.5)*.75)*${s.toFixed(2)};
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.835,.89)*(.94+.12*sn),sk);roughnessFactor=mix(roughnessFactor,.95,sk);normal=normalize(mix(normal,normalize(vNormal)*faceDirection,sk*.6));`:'')+`}`)};
+ m.customProgramCacheKey=()=>ck+'|rv'+w+s+(o.a||'')+(o.b||'')+(o.f||'');return m}
+/* a storm sea on the shared water: real swell (the plane becomes a grid that is fine near the cliffs), whitecaps on the crests and surf along the rock */
+const RAVEN_SW=[[3.55,96,1.5],[3.2,61,1.05],[3.95,43,.62],[2.75,31,.42],[4.4,23,.26]].map(([a,l,h])=>{const k=TAU/l;return[Math.cos(a)*k,Math.sin(a)*k,h,Math.sqrt(9.8*k)]});
+const ravenSwell=(x,z,t)=>RAVEN_SW.reduce((s,[a,b,h,w])=>s+h*Math.sin(a*x+b*z-w*t),0);
+function ravenSea(water,o){const S=LITE?96:190,g=new THREE.PlaneGeometry(2,2,S,S),p=g.attributes.position,f=s=>s*(330+2670*s*s*s*s);for(let i=0;i<p.count;i++){p.setXY(i,o.x+f(p.getX(i)),-o.z+f(p.getY(i)))}
+ /* how far a point is from the cliff: the coast is nearly a line, so one row of numbers holds it */
+ const N=256,z0=-420,z1=330,d=new Float32Array(N);for(let i=0;i<N;i++){const z=lerp(z0,z1,(i+.5)/N);let a=-80,b=120;for(let k=0;k<16;k++){const m=(a+b)/2;if(o.h(m,z)>0)a=m;else b=m}d[i]=a}
+ const t=new THREE.DataTexture(d,N,1,THREE.RedFormat,THREE.FloatType);t.needsUpdate=true;water.geometry.dispose();water.geometry=g;water.frustumCulled=false;
+ const m=water.material,arr=RAVEN_SW.map(q=>new THREE.Vector4(...q)),G=`uniform vec4 uSw[5];uniform float uTs;vec3 swell(vec2 p){vec3 r=vec3(0.);for(int i=0;i<5;i++){float a=dot(uSw[i].xy,p)-uSw[i].w*uTs;r+=vec3(uSw[i].xy*cos(a),sin(a))*uSw[i].z;}return r;}`;
+ Object.assign(m.uniforms,{uSw:{value:arr},uTs:{value:0},tSh:{value:t},uFo:{value:V3(...o.foam)},uSt:{value:V3(o.sx,o.sz,o.sr)},uZ:{value:new THREE.Vector2(z0,z1-z0)}});
+ m.vertexShader=G+m.vertexShader.replace('vec4 w=modelMatrix*vec4(position,1.);','vec4 w=modelMatrix*vec4(position,1.);w.y+=swell(w.xz).z*(1.-smoothstep(500.,1400.,distance(w.xz,cameraPosition.xz)));');
+ m.fragmentShader=(G+'uniform sampler2D tSh;uniform vec3 uFo,uSt;uniform vec2 uZ;\n'+m.fragmentShader).replace('vec4 u=vUv4;','vec3 sw=swell(vW.xz);N=normalize(vec3(N.xz/max(N.y,.2)-sw.xy*(.25+.75*fd),1.).xzy);vec4 u=vUv4;').replace('#include <fog_fragment>\n}',`{
+  vec2 p=vW.xz;float a=texture2D(tNormal,p*.021+vec2(uTs*.011,-uTs*.006)).r,b=texture2D(tNormal,p*.052-vec2(uTs*.013,uTs*.004)).g,e=texture2D(tNormal,p*vec2(.12,.10)+uTs*.01).r;
+  float lace=1.-smoothstep(.02,.17,abs(a+b-1.)),br=(a-.5)+(b-.5)*.8+(e-.5)*.7;
+  float slope=length(sw.xy),cr=sw.z/3.85+br*1.1+slope*.55;
+  float f=smoothstep(.62,.92,cr)*(.35+.65*smoothstep(.36,.62,e+a*.2))+lace*smoothstep(.1,.75,cr)*.22;
+  /* surf: it runs up, falls back and leaves lace behind */
+  float cx=texture2D(tSh,vec2((p.y-uZ.x)/uZ.y,.5)).r,ds=min(max(p.x-cx,0.),max(length(p-uSt.xy)-uSt.z,0.)),su=sin(uTs*.72+p.y*.045)*.5+.5+br;
+  f+=smoothstep(.42,.95,1.12-ds/(2.5+5.*su)+(e-.5)*1.5+(b-.5)*1.1)*(.5+.5*smoothstep(.4,.65,e+(a-.5)*.4))+lace*(1.-smoothstep(4.,30.,ds))*.4;
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,uFo*(.42+.75*e+.25*clamp(-sw.x*3.,-.6,1.)),clamp(f,0.,.94));}
+#include <fog_fragment>
+}`);m.needsUpdate=true;return{shore:z=>{const k=clamp((z-z0)/(z1-z0)*N-.5,0,N-1);return d[Math.round(k)]},U:m.uniforms}}
+/* spray thrown up where the swell breaks: every point flies its own arc in the shader */
+function ravenSpray(at,o){const per=o.per,n=at.length*per,g=new THREE.BufferGeometry(),p=new Float32Array(n*3),v=new Float32Array(n*4),q=new Float32Array(n*2),rr=mkR(4211);
+ at.forEach((a,j)=>{const T=5.5+rr()*4,ph=rr(),big=.6+rr()*.8;for(let i=0;i<per;i++){const k=j*per+i;p.set([a.x+(rr()-.5)*6,a.y??0,a.z+(rr()-.5)*13],k*3);const an=(rr()-.5)*1.9,u=(3+rr()*rr()*12)*big;v.set([a.nx*(1.5+rr()*3)+Math.sin(an)*3,u,a.nz*(1.5+rr()*3)+Math.cos(an)*1.2,5+rr()*8],k*4);q.set([T,ph+rr()*.055],k*2)}});
+ g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aV',new THREE.BufferAttribute(v,4));g.setAttribute('aP',new THREE.BufferAttribute(q,2));
+ const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{uT:{value:0},uC:{value:V3(...o.col)},uH:{value:900},tG:{value:glowTex},tN:{value:o.noise}},transparent:true,depthWrite:false,
+  vertexShader:'attribute vec4 aV;attribute vec2 aP;uniform float uT,uH;varying float vA;varying vec2 vS;void main(){vS=fract(position.xz*7.31+aP.y*3.);float s=fract(uT/aP.x+aP.y)*aP.x;vec3 p=position+aV.xyz*s;p.y-=5.2*s*s;p.x+=s*s*1.2;float l=s/max(aV.y/5.2,.6);vA=smoothstep(0.,.08,l)*(1.-smoothstep(.45,1.05,l));vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=vA<=0.?0.:aV.w*(.6+l*1.3)*projectionMatrix[1][1]*uH*.5/-mv.z;}',
+  fragmentShader:'uniform sampler2D tG,tN;uniform vec3 uC;varying float vA;varying vec2 vS;void main(){float a=texture2D(tG,gl_PointCoord).a,n=texture2D(tN,gl_PointCoord*.16+vS).r*.6+texture2D(tN,gl_PointCoord*.5+vS.yx).g*.4;gl_FragColor=vec4(uC,a*vA*.5*smoothstep(.40,.72,n));}'}));m.frustumCulled=false;m.raycast=()=>{};
+ m.userData.tick=t=>{m.material.uniforms.uT.value=t;m.material.uniforms.uH.value=H*DPR};return m}
 BUILD.raven=async()=>{
  const [stone,QRG,TWR,SG,SGN,SR,SRN,STK]=await Promise.all([tex('castle_wall.jpg',{rep:1}),glb('quarry.glb'),glb('raven_tower.glb'),tex('rr_soil_diff.webp',{rep:1}),tex('rr_soil_nor.webp',{rep:1,lin:1}),tex('rr_cliff_diff.webp',{rep:1}),tex('rr_cliff_nor.webp',{rep:1,lin:1}),glb('rr_stack.glb')]);
  const s=new THREE.Scene();const TD={dusk:{e:1.6,a:236,o:{turb:9,ray:3.2,mie:.006,mieG:.9},fog:'#b98370',dl:'#ffb27a',dk:2.8,hs:'#c4a6c4',hg:'#8a4a34',hk:3.1,sc:'#ffb47a',ex:.42,sp:2.2},dawn:{e:7,a:95,o:{turb:3,ray:2.6,mie:.003,mieG:.8},fog:'#8d7f86',dl:'#ffc79c',dk:3,hs:'#a9b4d6',hg:'#5a382e',hk:1,sc:'#ffd0a6',ex:.25,sp:1.8},day:{e:34,a:70,o:{turb:1.5,ray:1.1,mie:.001,mieG:.7},fog:'#7d9ab4',dl:'#fff1dc',dk:4.6,hs:'#b9d2ee',hg:'#6a4636',hk:1.7,sc:'#fff4dc',ex:.2,sp:1},night:{e:-8,a:236,o:{},fog:'#0c1226',dl:'#a9bdf0',dk:3.4,hs:'#4a5f96',hg:'#2a1c22',hk:2.6,sc:'#a9bde8',ex:1.15,sp:1.1}}[TOD];
- const {sky,sun}=makeSky(TD.e,TD.a,TD.o);if(TOD==='night'){sun.set(-.35,.27,-.9).normalize();await nightSky(s,{k:.8,rx:.3,ry:1.6,rz:.4});s.add(await moon(sun,1500,52,1));s.environment=await envHDR();s.environmentIntensity=.35}else{s.add(sky);s.environment=envFromSky(sky);s.environmentIntensity=.6}s.fog=new THREE.Fog(TD.fog,240,1600);
- const dl=new THREE.DirectionalLight(TD.dl,TD.dk);dl.position.copy(sun).multiplyScalar(600);s.add(dl);s.add(new THREE.HemisphereLight(TD.hs,TD.hg,TD.hk));
+ const WK=RAVEN_WX[WX],WL=WK&&WK[TOD],storm=WX==='storm',snow=WX==='snow',coat=o=>ravenCoat(o,storm?{wet:1}:{snow:.92,...o.userData.sn});let dome=null,sea=null,rain=[],flakes=null,spray=null,zap=null,bolt=null,zl=null;
+ const {sky,sun}=makeSky(TD.e,TD.a,TD.o);if(WL){sun.set(...WL.dir).normalize();dome=await ravenSky(WK,WL);s.environment=envFromSky(dome);s.environmentIntensity=WL.env;s.add(dome)}else if(TOD==='night'){sun.set(-.35,.27,-.9).normalize();await nightSky(s,{k:.8,rx:.3,ry:1.6,rz:.4});s.add(await moon(sun,1500,52,1));s.environment=await envHDR();s.environmentIntensity=.35}else{s.add(sky);s.environment=envFromSky(sky);s.environmentIntensity=.6}s.fog=WL?new THREE.Fog(WL.fog,...WK.fog):new THREE.Fog(TD.fog,240,1600);
+ const LT=WL||TD,dl=new THREE.DirectionalLight(LT.dl,LT.dk);dl.position.copy(sun).multiplyScalar(600);s.add(dl);s.add(new THREE.HemisphereLight(LT.hs,LT.hg,LT.hk));
  const sx=45,sz=-10,h=(x,z)=>{const cx=-10+34*fbm(z*.005,1.3,3),land=34+9*fbm(x*.01,z*.01);let y=lerp(-26,land,ss(cx+16,cx-6,x))+2.5*fbm(x*.05,z*.05,3);return y};
- const landM=lit('raven','land',buildTerrain(1600,280,h,(y,sl)=>{const r=clamp(ss(.16,.36,sl)+(y<4?1:0));return[1-r,0,r,0]},redRockMat({g:SG,gn:SGN,r:SR,rn:SRN},{sG:.07,sR:.035,cG:'#e6c2a8',cR:'#f0c4a4'})));s.add(landM);
+ const landM=lit('raven','land',buildTerrain(1600,280,h,(y,sl)=>{const r=clamp(ss(.16,.36,sl)+(y<4?1:0));return[1-r,0,r,0]},redRockMat({g:SG,gn:SGN,r:SR,rn:SRN},{sG:.07,sR:.035,cG:'#e6c2a8',cR:'#f0c4a4'})));s.add(landM);if(WL){if(snow)landM.material.userData.sn={a:.55,b:1.12,f:.06};landM.material=coat(landM.material)}
  /* the sea stack: a scanned red-rock cliff wrapped around the pillar in four tiers, each turned and a little narrower, like a weathered butte */
- if(STK){let src=null;STK.scene.traverse(o=>{if(o.isMesh&&!src)src=o});if(src){const mat=src.material;if(mat.map)mat.map.anisotropy=maxAniso;mat.color&&mat.color.set('#e8b89a');mat.envMapIntensity=.5;mat.side=THREE.DoubleSide;
-  STK.scene.updateMatrixWorld(true);const sm4=src.matrixWorld,m4=new THREE.Matrix4(),T=5,P=6,im=new THREE.InstancedMesh(src.geometry,mat,T*P),ob=new THREE.Object3D(),y0=-5,th=(64.6-y0)/T,rr=mkR(31);
+ if(STK){let src=null;STK.scene.traverse(o=>{if(o.isMesh&&!src)src=o});if(src){const mat=src.material;if(mat.map)mat.map.anisotropy=maxAniso;mat.color&&mat.color.set('#e8b89a');mat.envMapIntensity=.5;mat.side=THREE.DoubleSide;if(snow)mat.userData.sn={a:.2,b:.7,f:.5};
+  STK.scene.updateMatrixWorld(true);const sm4=src.matrixWorld,m4=new THREE.Matrix4(),T=5,P=6,im=new THREE.InstancedMesh(src.geometry,WL?coat(mat):mat,T*P),ob=new THREE.Object3D(),y0=-5,th=(64.6-y0)/T,rr=mkR(31);
   for(let t=0;t<T;t++)for(let k=0;k<P;k++){const a=k/P*TAU+t*1.37+(rr()-.5)*.3,R=lerp(8.4,5.6,(t+.5)/T)+3.9+(rr()-.5)*.8,top=t===T-1;ob.position.set(sx+Math.sin(a)*R,y0+t*th-(top?0:th*.22),sz+Math.cos(a)*R);ob.rotation.set((rr()-.5)*.06,a,(rr()-.5)*.06);ob.scale.set((1.05-t*.05)*(.92+rr()*.16),th*(top?1.05:1.5)/7.1,1.2+rr()*.15);ob.updateMatrix();im.setMatrixAt(t*P+k,m4.multiplyMatrices(ob.matrix,sm4))}
   im.computeBoundingSphere();s.add(lit('raven','stack',im))}}
  {const cg=new THREE.CylinderGeometry(5.8,8.6,74,32,14);cg.translate(0,64-37,0);const P2=cg.attributes.position,v=V3();
   for(let i=0;i<P2.count;i++){v.fromBufferAttribute(P2,i);const r=Math.hypot(v.x,v.z);if(r>.01&&v.y<63.9){const a=Math.atan2(v.z,v.x),k=1+.09*fbm(Math.cos(a)*2.3+v.y*.06,Math.sin(a)*2.3,3);P2.setX(i,v.x*k);P2.setZ(i,v.z*k)}}
-  cg.computeVertexNormals();const core=new THREE.Mesh(cg,triMat(SR,{scale:.035,color:'#5a3426',rough:1}));core.position.set(sx,0,sz);s.add(lit('raven','core',core))}
- const water=await makeWater(6000,0,{sun,sunC:TD.sc,col:TOD==='night'?'#0a1626':'#1a3442',dist:2.6,size:1,rf0:.05,spec:TD.sp,shin:140,fade:.002});s.add(water);
+  cg.computeVertexNormals();const core=new THREE.Mesh(cg,triMat(SR,{scale:.035,color:'#5a3426',rough:1}));core.position.set(sx,0,sz);if(WL)core.material=coat(core.material);s.add(lit('raven','core',core))}
+ const water=await makeWater(6000,0,WL?{sun,sunC:WL.dl,col:WL.sea,dist:storm?3.4:1.7,size:1,rf0:.04,spec:storm?.12:.05,shin:60,fade:.002,nk:storm?1.25:.6}:{sun,sunC:TD.sc,col:TOD==='night'?'#0a1626':'#1a3442',dist:2.6,size:1,rf0:.05,spec:TD.sp,shin:140,fade:.002});s.add(water);
+ if(storm){sea=ravenSea(water,{h,x:60,z:10,foam:WL.foam,sx,sz,sr:9.5});const at=[],rq=mkR(913),N=mob()?14:26;for(let i=0;i<N;i++){const z=lerp(-190,120,(i+rq())/N);at.push({x:sea.shore(z)+2+rq()*3,z,nx:.8,nz:0})}for(let i=0;i<(mob()?4:7);i++){const a=lerp(-.5,2.4,rq());at.push({x:sx+Math.cos(a)*11,z:sz+Math.sin(a)*11,nx:Math.cos(a)*.6,nz:Math.sin(a)*.6})}s.add(spray=ravenSpray(at,{per:mob()?14:26,col:WL.foam,noise:water.material.uniforms.tNormal.value}))}
  {const rq=mkR(77),pts=[];for(let i=0;i<9000&&pts.length<(mob()?70:120);i++){const x=-140+rq()*330,z=-160+rq()*330,y=h(x,z);
    if(y>-5&&y<1.6&&Math.hypot(x-sx,z-sz)>8)pts.push({x,z,r:1.2+rq()*rq()*5,sink:y<-1?.05:.3});}
-  s.add(quarryRocks(QRG,pts,(x,z)=>Math.max(h(x,z),-4.5),{seed:12,tint:'#c89878'}))}
+  s.add(quarryRocks(QRG,pts,(x,z)=>Math.max(h(x,z),-4.5),{seed:12,tint:'#c89878'}));if(WL)s.children[s.children.length-1].traverse(o=>{if(o.isMesh)o.material=coat(o.material)})}
  const ty=64,tw=new THREE.Group(),win=new THREE.Mesh(new THREE.PlaneGeometry(1.1,2.2),new THREE.MeshBasicMaterial({map:windowTex(),color:hdr('#ffffff',1.6),alphaTest:.5}));let wy=12,wz=4.62;
  /* the tower on top of the sea stack: "Medieval Fantasy Tower" by Joan LP (see credit); the plain stone one stays as a fallback */
  if(TWR){const m=TWR.scene,bb=new THREE.Box3().setFromObject(m),bs=bb.getSize(V3()),k=36/bs.y;m.scale.setScalar(k);m.position.set(-(bb.min.x+bb.max.x)/2*k,-bb.min.y*k,-(bb.min.z+bb.max.z)/2*k);
-  m.traverse(o=>{if(!o.isMesh)return;const mm=o.material;if(mm.map)mm.map.anisotropy=maxAniso;mm.envMapIntensity=.45;mm.color&&mm.color.multiplyScalar(.92)});tw.add(m);
+  m.traverse(o=>{if(!o.isMesh)return;const mm=o.material;if(mm.map)mm.map.anisotropy=maxAniso;mm.envMapIntensity=.45;mm.color&&mm.color.multiplyScalar(.92);if(snow)mm.userData.sn={a:.12,b:.62,f:1.1};if(WL)o.material=coat(mm)});tw.add(m);
   /* its lit window sits on the wall that faces the camera, found by casting a ray at the tower */
   tw.updateMatrixWorld(true);wy=36*.5;const hit=new THREE.Raycaster(V3(0,wy,40),V3(0,0,-1)).intersectObject(m,true)[0];wz=hit?hit.point.z+.06:bs.z*k*.5}
  else{const sm=triMat(stone,{scale:.22,color:'#8c8178'});const body=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.8,18,24),sm);body.position.y=9;tw.add(body);{const cap=new THREE.Mesh(new THREE.CylinderGeometry(4.9,4.3,1.3,24),sm);cap.position.y=18.6;tw.add(cap)}
   for(let i=0;i<10;i++){const a=i/10*TAU,b=new THREE.Mesh(new THREE.BoxGeometry(1.6,2,1.3),sm);b.position.set(Math.cos(a)*4.4,20,Math.sin(a)*4.4);b.rotation.y=-a;tw.add(b)}}
  win.position.set(0,wy,wz);tw.add(win);
- const tl=new THREE.PointLight('#ffb060',60,30,2);tl.position.set(0,wy,wz+2.4);tw.add(tl);tw.position.set(sx,TWR?ty-1.2:ty-3,sz);tw.rotation.y=.75;s.add(lit('raven','tower',tw,o=>o!==win&&o.material.isMeshStandardMaterial));await blendLight('raven',.62,{c:'#8d4a30',y:()=>ty-.6,h:3.2});
- const birds=await flockS('crow.glb',mob()?7:10,{size:4.6,r:[17,44],y:[ty+16,ty+40],sp:.2,calm:.5,rate:.8,tint:TOD==='night'?'#6a7086':'#8a8690',env:.5,rough:.7,turn:-Math.PI/2});birds.forEach(b=>s.add(b.m));
+ const tl=new THREE.PointLight('#ffb060',60,30,2);tl.position.set(0,wy,wz+2.4);tw.add(tl);tw.position.set(sx,TWR?ty-1.2:ty-3,sz);tw.rotation.y=.75;s.add(lit('raven','tower',tw,o=>o!==win&&o.material.isMeshStandardMaterial));await blendLight('raven',.62,{c:storm?'#43261b':snow?'#b9bec8':'#8d4a30',y:()=>ty-.6,h:3.2});
+ const birds=await flockS('crow.glb',mob()?7:10,{size:4.6,r:[17,44],y:storm?[ty+4,ty+27]:[ty+16,ty+40],sp:storm?.27:.2,calm:storm?.8:.5,rate:storm?1.15:.8,tint:TOD==='night'?'#6a7086':'#8a8690',env:.5,rough:.7,turn:-Math.PI/2});birds.forEach(b=>s.add(b.m));
  let fly=null;
+ if(WL){if(storm){const MB=mob(),wind=[15,-36,5];rain=[ravenRain(MB?420:1100,[-34,34,-26,30,-66,6],{wind,len:1.7,w:.018,col:WL.rain,a:.34,far:66,follow:true}),ravenRain(MB?700:2200,[-170,150,0,150,-190,130],{wind,len:5.5,w:.05,col:WL.rain,a:.20,far:330,seed:9})];s.add(...rain);
+   /* lightning far out over the sea: a glow inside the cloud, a thin bolt under it, and a cold light on the edge of the cliff */
+   zl=new THREE.DirectionalLight('#c4ccff',0);s.add(zl);s.add(bolt=ravenBolt());const T0=mob()?V3(28,82,-10):V3(28,66,-10);
+   zap=ravenLightning({strike(){const f=camera.fov,az=-.5+(R()<.5?-.13-R()*.12:.10+R()*.16),D=V3(Math.sin(az),0,-Math.cos(az));dome.U.uFD.value.copy(D).setY(.13+R()*.09).normalize();zl.position.copy(D).multiplyScalar(500).setY(190);bolt.position.copy(D).multiplyScalar(2300).add(V3(150,-10,175));bolt.scale.set(130+R()*50,225+R()*45,1);bolt.lookAt(150,bolt.position.y,175);bolt.userData.draw()}})}
+  else{const u={uT:{value:0},uLamp:{value:V3(0,-1e4,0)},uWind:{value:.4}};flakes=snowfall(mob()?1100:3200,[40,200,-6,118,40,206],.42,u,mkR(606));flakes.material.fragmentShader=flakes.material.fragmentShader.replace('vec3(.78,.85,1.)',`vec3(${WL.flake.map(v=>(v/.75).toFixed(3))})`);flakes.raycast=()=>{};flakes.userData.u=u;s.add(flakes)}}
  /* little things by the tower (see EGGS) */
  const eggs=[];const bottle=new THREE.Group();{const prof=[[0,0],[.34,0],[.38,.06],[.38,.7],[.3,.86],[.13,.96],[.12,1.18],[.15,1.22],[0,1.22]].map(([x,y])=>new THREE.Vector2(x,y));
   const gl=new THREE.Mesh(new THREE.LatheGeometry(prof,24),new THREE.MeshStandardMaterial({color:'#6fae86',transparent:true,opacity:.55,roughness:.08,metalness:.1,envMapIntensity:1.5}));const cork=new THREE.Mesh(new THREE.CylinderGeometry(.12,.11,.16,12),new THREE.MeshStandardMaterial({color:'#9a7350',roughness:.9}));cork.position.y=1.26;
   const note=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.6,12),new THREE.MeshStandardMaterial({color:'#efe3c4',roughness:.9}));note.position.y=.42;bottle.add(gl,cork,note);bottle.scale.setScalar(2.6);bottle.rotation.z=1.25;
   const gs=glowSprite('#fff0d0',1.3,2.2,0);bottle.add(gs);bottle.userData.gs=gs;const hit=new THREE.Mesh(new THREE.SphereGeometry(3.2,8,6),new THREE.MeshBasicMaterial({visible:false}));bottle.add(hit);bottle.position.set(40,.1,-80);s.add(bottle);
   eggs.push({o:bottle,id:'raven-bottle',t:'A message in a bottle',m:'Bobbing in the water below the tower. The note inside only says: write back.'})}
- const reel=await filmProjector(landM,...(mob()?[-13,-27,7.6]:[-24,-13,8]),1.05,{beam:TOD==='night'?8.5:0,tilt:-.34,yaw:.5,env:TOD==='night'?3:1,hit:1.2});if(reel){s.add(reel.g);eggs.push({o:reel.hb,id:'raven-cinema',t:'An old film projector',m:'Someone left it running on the edge of the cliff. The show is about to start.',act(){reel.open('raven')}})}
+ const reel=await filmProjector(landM,...(mob()?[-13,-27,7.6]:[-24,-13,8]),1.05,{beam:WL||TOD==='night'?8.5:0,tilt:-.34,yaw:.5,env:TOD==='night'?3:1,hit:1.2});if(reel){s.add(reel.g);eggs.push({o:reel.hb,id:'raven-cinema',t:'An old film projector',m:'Someone left it running on the edge of the cliff. The show is about to start.',act(){reel.open('raven')}})}
  eggs.push({o:win,id:'raven-window',t:'A candle in the window',m:'The tower keeps one burning for any raven that comes home late.',act(){tl.userData.flare=clock.elapsedTime;const b=birds[0];if(b&&!fly)fly={b,t0:performance.now()/1000,from:b.m.position.clone()}}});
- return{s,exposure:TD.ex,bloom:TOD==='night'?.42:.3,eggs,credit:'Ravens: '+SKF('Crow Ascend','crow-ascend-e2e6d407b18547d2a9ed37a1707042e1','Lahcen.el')+' · '+(TWR?'Tower: “Medieval Fantasy Tower” by <a class="lnk" href="https://sketchfab.com/3d-models/medieval-fantasy-tower-cafa015b34a84c5a8594d4db8996a257" target="_blank" rel="noopener">Joan LP</a>, CC BY 4.0 · Rock: <a class="lnk" href="https://polyhaven.com/a/namaqualand_cliff_02" target="_blank" rel="noopener">Poly Haven</a>, CC0':'Rock: <a class="lnk" href="https://polyhaven.com/a/namaqualand_cliff_02" target="_blank" rel="noopener">Poly Haven</a>, CC0'),final:{p:V3(150,52,175),t:V3(28,mob()?82:66,-10)},send(){const b=birds[0];if(b)fly={b,t0:performance.now()/1000,from:b.m.position.clone()}},
-  update(t,dt){reel&&reel.tick(t);water.material.uniforms.time.value+=dt*.5;bottle.position.y=.1+Math.sin(t*1.1)*.18;bottle.rotation.x=Math.sin(t*.8)*.12;{const k=Math.pow(Math.max(0,Math.sin(t*.7)),30);bottle.userData.gs.material.opacity=k*.9}
-   const fl=tl.userData.flare!==undefined?Math.max(0,1-(t-tl.userData.flare)/3):0;tl.intensity=60*(1+fl*2);win.material.color=hdr('#ffffff',1.6*(1+fl));flyFlock(fly?birds.slice(1):birds,dt,t,{x:sx,z:sz});
+ const weather=(t,bs)=>{dome.U.uT.value=RM?0:t;if(flakes)flakes.userData.u.uT.value=t;if(!storm)return;
+   const k=zap.tick(t);dome.U.uF.value=k;zl.intensity=k*WL.ex*2.6;bolt.visible=k>.02;bolt.material.opacity=k*k;rain.forEach(r=>r.userData.tick(t,k));sea.U.uTs.value=t;spray.userData.tick(t);
+   /* gusts throw the ravens about: they drop, tip over and are pushed sideways */
+   bs.forEach(b=>{const q=t*(1.1+.25*Math.sin(b.p))+b.p*7,g=Math.sin(q)*.6+Math.sin(q*2.3+1.7)*.4,m=b.m;m.position.y+=g*2.6;m.position.x+=Math.sin(q*.7+2.)*3.2;m.position.z+=Math.cos(q*.6)*2.2;m.rotation.z+=g*.55;m.rotation.x=-Math.cos(q)*.22})};
+ return{s,exposure:LT.ex,bloom:WL?WL.bloom:TOD==='night'?.42:.3,eggs,credit:'Ravens: '+SKF('Crow Ascend','crow-ascend-e2e6d407b18547d2a9ed37a1707042e1','Lahcen.el')+' · '+(TWR?'Tower: “Medieval Fantasy Tower” by <a class="lnk" href="https://sketchfab.com/3d-models/medieval-fantasy-tower-cafa015b34a84c5a8594d4db8996a257" target="_blank" rel="noopener">Joan LP</a>, CC BY 4.0 · Rock: <a class="lnk" href="https://polyhaven.com/a/namaqualand_cliff_02" target="_blank" rel="noopener">Poly Haven</a>, CC0':'Rock: <a class="lnk" href="https://polyhaven.com/a/namaqualand_cliff_02" target="_blank" rel="noopener">Poly Haven</a>, CC0'),final:{p:V3(150,52,175),t:V3(28,mob()?82:66,-10)},send(){const b=birds[0];if(b)fly={b,t0:performance.now()/1000,from:b.m.position.clone()}},
+  update(t,dt){reel&&reel.tick(t);water.material.uniforms.time.value+=dt*.5;bottle.position.y=.1+Math.sin(t*1.1)*.18;if(sea)bottle.position.y+=ravenSwell(bottle.position.x,bottle.position.z,t);bottle.rotation.x=Math.sin(t*.8)*.12;{const k=Math.pow(Math.max(0,Math.sin(t*.7)),30);bottle.userData.gs.material.opacity=k*.9}
+   const fl=tl.userData.flare!==undefined?Math.max(0,1-(t-tl.userData.flare)/3):0;tl.intensity=60*(1+fl*2);win.material.color=hdr('#ffffff',1.6*(1+fl));flyFlock(fly?birds.slice(1):birds,dt,t,{x:sx,z:sz});if(WL)weather(t,fly?birds.slice(1):birds);
    if(fly){const e=(performance.now()/1000-fly.t0)/5,b=fly.b;beat(b,dt,t);const to=V3(-600,180,-900);b.m.position.lerpVectors(fly.from,to,ease(clamp(e)));b.m.rotation.y=Math.atan2(to.x-fly.from.x,to.z-fly.from.z);if(e>1)fly=null}}}};
 /* every file a world needs is asked for at once, not one after another as the building reaches it */
 function world(id){return WORLDS[id]??=(NEED[id].forEach(fetchAhead),BUILD[id]())}
