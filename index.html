@@ -440,7 +440,9 @@ html.ib :is(.hint,.byline,#turn,#cbar){margin-bottom:var(--xb)}html.ib #cv{paddi
 html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] .sheet{background:linear-gradient(rgba(22,38,72,.56),rgba(16,29,58,.66))}
 html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] #stage::before{content:"";position:absolute;z-index:0;inset:0 6% 64% 0;pointer-events:none;background:radial-gradient(88% 78% at 8% 38%,rgba(16,28,58,.56),rgba(16,28,58,.3) 48%,transparent 82%)}
 @media(max-width:820px){html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] #stage::before{inset:0 0 56% 0;background:linear-gradient(rgba(16,28,58,.72),rgba(16,28,58,.5) 55%,transparent)}
- html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] #wbtn{background:rgba(20,33,64,.62)!important}}
+ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] #wbtn{background:rgba(20,33,64,.62)!important}
+ /* the small line over the title sits right on a pale sky here */
+ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] .head .num,html:is([data-raven=dawn],[data-raven=day],[data-raven=dusk]) #chapter[data-ch=raven] .head .num{color:#ffe6cc;text-shadow:0 0 12px rgba(22,14,20,.9),0 0 5px rgba(22,14,20,.7),0 1px 2px rgba(22,14,20,.9)}}
 /* Observatory: a sheet of projected light, turned toward the visitor */
 #chapter[data-ch=observatory] .page{perspective:1500px;perspective-origin:0 40vh}
 #chapter[data-ch=observatory] .sheet{border-radius:3px;transform-origin:100% 40vh;border:1px solid rgba(126,226,255,.6);background:repeating-linear-gradient(0deg,rgba(130,225,255,.06) 0 1px,transparent 1px 4px),linear-gradient(100deg,rgba(18,86,126,.6),rgba(7,30,54,.62));backdrop-filter:blur(6px);box-shadow:0 0 60px rgba(80,200,255,.3),inset 0 0 90px rgba(80,205,255,.2)}
