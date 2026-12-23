@@ -2184,9 +2184,123 @@ const FT={value:0};let fireG=null;
 function fire(w,h,o={}){fireG??=new THREE.PlaneGeometry(1,1).translate(0,.5,0);const m=new THREE.Mesh(fireG,new THREE.ShaderMaterial({uniforms:{uT:FT,uSeed:{value:o.seed??R()},uK:{value:o.k??1.7},uOff:{value:o.off||0}},vertexShader:FIREV,fragmentShader:FIREF,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.scale.set(w,h,1);m.renderOrder=3;return m}
 /* firelight: slow swell and quick dips from smooth noise, not a sine that repeats */
 const flick=(t,p)=>.86+.2*SN(t*1.9+p*13,p*7)+.13*SN(t*6.3+p*5,p*3)+.06*SN(t*15+p,p*11);
-BUILD.banners=async()=>{
+/* The Four Banners by the visitor's own clock and weather. The night hall is the original: firelight baked into the stone and nothing else.
+   Every other look adds daylight through the hall's tall arched openings, in three parts:
+   1. hall_<look>.webp: the light that has already bounced around the stone, baked in Blender with the same openings and the same Sun;
+   2. the Sun itself, worked out per pixel: follow the ray back to the wall, see whether it came through an arch, then look in a small
+      depth picture (drawn once, when the hall opens) for a column in the way. No shadow map is redrawn while the hall is open;
+   3. the shafts: a few see-through sheets per arch that ask the same two questions, so they always meet the pools on the floor.
+   d = the way the light travels, so = how soft its edge is (at the arch, and more per meter), sk/dk = Sun and bounced light, f = the fires */
+const bannersLook=(()=>{const T={
+  dawn:{d:[1,-.2,-.27],so:[.03,.006],sc:'#ffd9a0',sk:6,sh:.26,dc:'#ffffff',dk:1,f:.9,ex:1.05,sky:['#5b7398','#ffc98a','#f6b878'],fog:'#1a1712',sp:'#ffdcb0',spk:.7,bl:.4},
+  day:{d:[1,-.48,-.27],so:[.03,.005],sc:'#fff0d6',sk:11,sh:.4,dc:'#ffffff',dk:1,f:.38,ex:1,sky:['#3f7fc8','#a9cbe8','#dfeaf0'],fog:'#1c2126',sp:'#dfe9f5',spk:.8,bl:.34},
+  dusk:{d:[-1,-.17,-.3],so:[.03,.006],sc:'#ff8a3c',sk:9,sh:.34,dc:'#ffffff',dk:1,f:1,ex:1.08,sky:['#3a3f6e','#ff9a55','#ff7a35'],fog:'#1d120c',sp:'#ffb27a',spk:.8,bl:.42}}[TOD],
+ k={night:.16,dawn:.5,day:1,dusk:.5}[TOD];
+ if(WX==='clear')return T&&{...T,id:TOD,lm:TOD};
+ /* clouds hide the Sun: the arches themselves become the lamps, wide and soft */
+ const W=WX==='storm'?{sc:'#8fa6c8',sh:.3,dc:'#8ea4c6',sky:['#222b38','#56657a','#6b7889'],fog:'#0d1118',sp:'#a9bcd6',spk:.35,f:1,ex:1.05,bl:.4,rain:1}:{sc:'#dbe6f6',sh:.42,dc:'#d3e0f4',sky:['#8c9bb0','#c3cfde','#dfe6ee'],fog:'#12161d',sp:'#dbe6f6',spk:.5,f:.85,ex:1.05,bl:.38,snow:1};
+ return{...W,d:[1,-.75,-.2],so:[.9,.05],sk:2.6*(.25+.75*k),sh:W.sh*(.3+.7*k),dk:.15+.85*k,sky:W.sky.map(c=>'#'+new THREE.Color(c).multiplyScalar(k*k).getHexString()),id:WX,lm:'sky'}})();
+if(bannersLook)NEED.banners.push(`hall_${bannersLook.lm}${LITE?'_s':''}.webp`);
+/* the question both the stone and the shafts ask. The arches: center z, 1.5 m half width, sill at 2.95, round top from y 20 */
+const bannersSunGL=`uniform vec3 uSd;uniform vec2 uSo;uniform vec4 uSr;uniform float uWx;uniform float uWz[4];uniform mat4 uSm;uniform sampler2D tSd;
+float bArch(vec2 q,float w){float m=0.;for(int i=0;i<4;i++){float z=abs(q.x-uWz[i]),s=q.y<20.?max(z-1.5,2.95-q.y):length(vec2(z,q.y-20.))-1.5;m=max(m,1.-smoothstep(-w,w,s));}return m;}
+float bWin(vec3 p){float k=(p.x-uWx)/uSd.x;if(k<=0.)return 0.;vec3 q=p-uSd*k,r=p-uSd*(k+1.9/abs(uSd.x));float w=uSo.x+uSo.y*k;return bArch(q.zy,w)*bArch(r.zy,w);}
+float bTap(vec2 u,float z){vec4 d=texture2D(tSd,u);return step(z,dot(d.xyz,vec3(1.,1./255.,1./65025.)));}
+float bShade(vec3 p,float a){vec3 u=(uSm*vec4(p,1.)).xyz;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 1.;vec2 r=vec2(cos(a),sin(a))*uSr.x,t=r.yx*vec2(-1.,1.);float z=u.z-uSr.y;
+ return(bTap(u.xy+r,z)+bTap(u.xy-r*.6,z)+bTap(u.xy+t*.9,z)+bTap(u.xy-t*.45,z)+bTap(u.xy+(r+t)*.3,z)+bTap(u.xy-(r-t)*.65,z))/6.;}
+float bHash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
+const BANNERS_R=4;/* the brightest value in hall_<look>.webp */
+function bannersDay(s,hall,LK){
+ const side=LK.d[0]>0?-1:1,X=side<0?-32.1:27.64,Z=[35.25,17.2,-.83,-18.86],d=V3(...LK.d).normalize(),sunC=hdr(LK.sc,LK.sk);
+ if(side>0)Z[2]=99;/* the golden door stands where the right wall's third arch would be */
+ /* a fourth pair of arches opens in the last bay, beside the steps: the stone of the third arch, moved one bay on */
+ const H0=[];hall.scene.updateMatrixWorld(true);hall.scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.uv1)H0.push(o)});const v=V3();
+ for(const o of H0){const g=o.geometry,p=g.attributes.position,ix=g.index,w=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);w.set([v.x,v.y,v.z],i*3)}
+  for(const [x0,x1,zc] of [[-40,-30,-.83],[25.5,40,17.2]]){const out=[];for(let i=0;i<ix.count;i+=3){let ok=true,flat=0;for(let k=0;k<3;k++){const a=ix.getX(i+k)*3,x=w[a],y=w[a+1],z=w[a+2]-zc;if(x<x0||x>x1||Math.abs(z)>3.2||y>23.05)ok=false;if(Math.abs(x-(x0<0?-32.09:27.64))<.03)flat++}
+    if(ok&&flat<3)out.push(ix.getX(i),ix.getX(i+1),ix.getX(i+2))}
+   if(out.length<9)continue;const c=new THREE.Mesh(g.clone(),o.material);c.geometry.setIndex(out);c.applyMatrix4(o.matrixWorld);c.position.z+=-18.86-zc;c.userData.bay=1;s.add(c)}}
+ /* the depth picture: everything that stands inside the walls, seen from the Sun */
+ const N=LITE?1024:2048,cam=new THREE.OrthographicCamera(-46,46,24,-24,0,130),mid=V3(-2.3,11,-1);cam.position.copy(mid).addScaledVector(d,-65);cam.lookAt(mid);cam.updateMatrixWorld(true);cam.updateProjectionMatrix();
+ const rt=new THREE.WebGLRenderTarget(N,N/2,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});rt.texture.userData.rt=rt;
+ const dm=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying vec3 vW;varying float vZ;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;vZ=gl_Position.z*.5+.5;}',
+  fragmentShader:'varying vec3 vW;varying float vZ;void main(){if(vW.x<-30.4||vW.x>26.||vW.y>23.2||vW.y<-.6)discard;vec3 e=fract(vZ*vec3(1.,255.,65025.));e.xy-=e.yz/255.;gl_FragColor=vec4(e,1.);}'});
+ {const hid=[],bg=s.background,fg=s.fog;s.traverse(o=>{if((o.isMesh&&!(o.material&&o.material.isMeshStandardMaterial))||o.isSprite||o.isPoints){if(o.visible){o.visible=false;hid.push(o)}}});
+  const r0=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),sm=renderer.shadowMap.enabled,ac=renderer.autoClear;s.background=null;s.fog=null;s.overrideMaterial=dm;renderer.shadowMap.enabled=false;renderer.autoClear=true;renderer.setClearColor('#ffffff',1);renderer.setRenderTarget(rt);renderer.clear();renderer.render(s,cam);
+  renderer.setRenderTarget(r0);renderer.setClearColor(cc,ca);renderer.shadowMap.enabled=sm;renderer.autoClear=ac;s.overrideMaterial=null;s.background=bg;s.fog=fg;hid.forEach(o=>o.visible=true);dm.dispose()}
+ const M4=new THREE.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+ const U={uSd:{value:d},uSo:{value:new THREE.Vector2(...LK.so)},uSr:{value:new THREE.Vector4(LK.so[0]>.5?.012:LITE?.0016:.0011,.0035,0,0)},uWx:{value:X},uWz:{value:Z},uSm:{value:M4},tSd:{value:rt.texture},uSc:{value:sunC},uSh:{value:LK.sh},tDay:{value:LK.day},uDc:{value:hdr(LK.dc,LK.dk*LK.range*Math.PI)},uFl:{value:0},uT:{value:0}};
+ const H1=new Set(H0.map(o=>o.material));
+ /* the light that has bounced: hall_<look>.webp shares the firelight's layout on the stone */
+ const patch=(m,stone)=>{const ob=m.onBeforeCompile,ck=m.customProgramCacheKey();m.onBeforeCompile=(sh,r)=>{ob.call(m,sh,r);Object.assign(sh.uniforms,U);
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBW;').replace('#include <fog_vertex>','#include <fog_vertex>\nvBW=(modelMatrix*vec4(transformed,1.)).xyz;');
+   let f=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBW;uniform vec3 uSc,uDc;uniform float uFl;uniform sampler2D tDay;\n'+bannersSunGL).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    {vec3 sl=-(viewMatrix*vec4(uSd,0.)).xyz;float nl=dot(normal,sl);if(nl>0.){float w=bWin(vBW);if(w>.002){w*=bShade(vBW,bHash(gl_FragCoord.xy)*6.283);vec3 ir=uSc*(1.+uFl*4.)*w*nl;reflectedLight.directDiffuse+=ir*BRDF_Lambert(material.diffuseColor);reflectedLight.directSpecular+=ir*BRDF_GGX(sl,normalize(vViewPosition),normal,material)*.6;}}}`);
+   if(stone)f=f.replace('}irradiance += lightMapIrradiance;','}irradiance += lightMapIrradiance;irradiance += texture2D(tDay,vLightMapUv).rgb*uDc*(1.+uFl*5.);').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif((vBW.x<-31.25||vBW.x>26.85)&&vBW.y>2.95){float bz=abs(vBW.z+18.86);if(vBW.y<20.?bz<1.46:length(vec2(bz,vBW.y-20.))<1.46)discard;}');
+   sh.fragmentShader=f};m.customProgramCacheKey=()=>ck+(stone?'|bnS':'|bnP');m.needsUpdate=true};
+ /* what the iron, the cloth and the bone reflect: a dim stone room with its bright arches */
+ const es=new THREE.Scene(),bx=(c,w,h,dp,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,dp),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));o.position.set(x,y,z);es.add(o)},amb=C(LK.sky[1]).lerp(C('#8a7a66'),.55);
+ bx(amb.clone().multiplyScalar(.16),60,27,74,0,5,0);for(const z of Z)if(z<90)for(const q of [-1,1])bx(C(LK.sky[1]).multiplyScalar(q===side?5:3),.2,17,3,q*29,4,z);bx(amb.clone().lerp(C(LK.sc),.5).multiplyScalar(.5),22,.2,30,side*9,-8,0);
+ const er=pmrem.fromScene(es,.03);er.texture.userData.rt=er;es.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});s.environment=er.texture;s.environmentIntensity=LK.ei??.9;
+ const seen=new Set();s.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))if(m.isMeshStandardMaterial&&!seen.has(m)){seen.add(m);const st=H1.has(m);if(st){m.envMap=er.texture;m.envMapIntensity=.12}patch(m,st)}
+  else if(m.uniforms&&m.uniforms.uK&&m.uniforms.uOff)m.uniforms.uK.value*=.35+.65*LK.f});
+ /* the night's own lamps step back */
+ const gone=[];s.traverse(o=>{if(o.isDirectionalLight)gone.push(o,o.target);if(o.isPointLight)o.intensity*=LK.f;if(o.isSpotLight){o.color.set(LK.sp);o.intensity*=LK.spk}if(o.isHemisphereLight){o.color.set(LK.sky[1]);o.groundColor.set(LK.fog)}});gone.forEach(o=>{s.remove(o);o.dispose&&o.dispose()});
+ s.fog.color.set(LK.fog);s.fog.density=.0075;s.background=null;
+ /* the sky outside, for anyone who looks through an arch */
+ const wx=LK.rain?1:LK.snow?2:0,sky=new THREE.Mesh(new THREE.SphereGeometry(500,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{uA:{value:C(LK.sky[0])},uB:{value:C(LK.sky[1])},uC:{value:C(LK.sky[2])},uSd:U.uSd,uSc:{value:C(LK.sc)},uFl:U.uFl,uT:U.uT},
+  vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec3 vD;uniform vec3 uA,uB,uC,uSd,uSc;uniform float uFl,uT;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 c=mix(mix(uC,uB,smoothstep(0.,.14,y)),uA,smoothstep(.1,.75,y));vec2 q=d.xz/(d.y*1.5+.35);float k=n(q*2.+uT*.01)*.55+n(q*4.3+3.)*.3+n(q*9.)*.15;
+ #if WXK==0
+ c=mix(c,mix(c,uSc,.5)*1.25,smoothstep(.5,.8,k)*.6);c+=uSc*pow(max(dot(d,-uSd),0.),24.)*1.6;
+ #else
+ c*=.6+.8*k;vec2 a=vec2(atan(d.z,d.x),d.y);
+ #if WXK==1
+ float r=0.;for(int i=0;i<2;i++){float g=float(i)+1.;vec2 u=vec2(a.x*(90.*g)+a.y*6.,a.y*5.*g+uT*(3.1+g));float id=h(floor(u*vec2(1.,.6)));r+=step(.72,id)*smoothstep(.5,.1,abs(fract(u.x)-.5))*fract(u.y*.6);}c+=uB*r*.22;
+ #else
+ float r=0.;for(int i=0;i<3;i++){float g=float(i)+1.;vec2 u=vec2(a.x*30.*g+sin(uT*.5+g)*.4,a.y*30.*g+uT*(1.7+.5*g));vec2 id=floor(u),o=vec2(h(id),h(id+7.))*.5+.25;r+=step(.55,h(id+3.))*smoothstep(.2,.05,length(fract(u)-o));}c+=uB*r*.5;
+ #endif
+ c*=1.+uFl*5.;
+ #endif
+ /* the land below stays dark, so the model's own cracks do not shine */
+ c*=mix(.03,1.,smoothstep(-.05,.02,d.y));
+ gl_FragColor=vec4(c*1.35,1.);}`,defines:{WXK:wx}}));sky.renderOrder=-5;sky.frustumCulled=false;s.add(sky);
+ /* the shafts: upright sheets across each arch, swept along the light */
+ const K=LITE?4:7,L=57/Math.abs(d.x),P=[],I=[],zs=Z.filter(z=>z<90);zs.forEach(z=>{for(let k=0;k<K;k++){const w=((k+.5)/K*2-1)*1.5,b=P.length/3;for(const [u,y] of [[0,2.6],[1,2.6],[1,21.8],[0,21.8]])P.push(X+d.x*u*L,y+d.y*u*L,z+w+d.z*u*L);I.push(b,b+1,b+2,b,b+2,b+3)}});
+ const bg2=new THREE.BufferGeometry();bg2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));bg2.setIndex(I);const nS=V3().crossVectors(d,V3(0,1,0)).normalize();
+ const beams=new THREE.Mesh(bg2,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{...U,uN:{value:nS},uCl:{value:C(LK.sc)}},
+  vertexShader:'varying vec3 vBW;void main(){vBW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vBW,1.);}',
+  fragmentShader:`varying vec3 vBW;uniform vec3 uN,uCl;uniform float uSh,uFl,uT;${bannersSunGL}
+float n3(vec3 p){vec2 i=floor(p.xy),f=fract(p.xy);f=f*f*(3.-2.*f);i+=floor(p.z)*17.;float a=mix(mix(bHash(i),bHash(i+vec2(1.,0.)),f.x),mix(bHash(i+vec2(0.,1.)),bHash(i+1.),f.x),f.y);return a;}
+void main(){vec3 v=cameraPosition-vBW;float D=length(v),c=abs(dot(v/D,uN)),m=bWin(vBW);if(m<.004||vBW.y<-1.)discard;float a=bHash(gl_FragCoord.xy)*6.283;vec2 r=vec2(cos(a),sin(a))*uSr.x*2.2;vec3 u=(uSm*vec4(vBW,1.)).xyz;m*=.5*(bTap(u.xy+r,u.z-uSr.y)+bTap(u.xy-r*.5,u.z-uSr.y));
+ float k=(vBW.x-uWx)/uSd.x;m*=exp(-k*.022)*smoothstep(-1.,1.4,vBW.y)*smoothstep(2.,11.,D)*smoothstep(0.,.2,c)/max(c,.3);
+ /* leaves, ivy and thin cloud outside break the light into rays */
+ {float qy=vBW.y-uSd.y*k,qz=vBW.z-uSd.z*k,s=n3(vec3(qy*.85+uT*.05,qz*1.2-uT*.03,1.))*.6+n3(vec3(qy*2.3-uT*.07,qz*2.6,2.))*.4;m*=mix(1.,.25+1.5*smoothstep(.22,.8,s),RAY);}
+ m*=.72+.35*sin(vBW.x*.31+vBW.y*.5+uT*.21)*sin(vBW.y*.43-uT*.17+vBW.z*.6)+.2*sin(vBW.x*1.1+uT*.3)*sin(vBW.y*1.3+vBW.z);
+ gl_FragColor=vec4(uCl*uSh*(1.+uFl*3.)*m*KI,1.);}`,defines:{KI:(1/K*.62).toFixed(4),RAY:LK.so[0]>.5?'.45':'1.'}}));beams.renderOrder=2;beams.frustumCulled=false;s.add(beams);
+ /* dust that only shows where the Sun reaches it; in snow, flakes that blow in through the arches and melt */
+ const sn=wx===2,nM=(sn?420:3000)*(LITE?.45:1)|0,mp=new Float32Array(nM*3),mr=new Float32Array(nM*4);for(let i=0;i<nM;i++){mp.set(sn?[0,5+R()*16,zs[i%zs.length]+(R()-.5)*3]:[X-side*R()*52,-1+R()*23,-27+R()*56],i*3);mr.set([R(),R(),R(),R()],i*4)}
+ const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(mp,3));mg.setAttribute('aR',new THREE.BufferAttribute(mr,4));
+ const motes=wx===1?null:new THREE.Points(mg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:sn?THREE.NormalBlending:THREE.AdditiveBlending,uniforms:{...U,uCl:{value:sn?C(LK.sky[1]).lerp(C('#ffffff'),.4):C(LK.sc)},uPx:{value:H*DPR/900}},
+  vertexShader:`attribute vec4 aR;varying float vA;uniform float uT,uPx;${bannersSunGL}
+void main(){vec3 p=position;float A=1.;
+ #ifdef FLAKE
+ float l=14.+aR.x*8.,t=mod(uT+aR.y*l,l),k=t/l;p.x=uWx+sign(uSd.x)*(1.-exp(-t*.13))*(7.+34.*aR.z*aR.z);p.y+=-t*(.75+aR.w*.45);p.z+=-t*.32+sin(t*.9+aR.w*30.)*.5;p.x+=cos(t*.7+aR.x*30.)*.4;A=smoothstep(0.,.04,k)*(1.-smoothstep(.6,1.,k))*step(-.95,p.y);
+ #else
+ p+=vec3(sin(uT*.13+aR.x*40.)+uT*.0,sin(uT*.09+aR.y*40.)*1.3,cos(uT*.11+aR.z*40.))*1.1;A=bWin(p);if(A>.01)A*=bShade(p,aR.w*6.);A*=.35+.65*pow(.5+.5*sin(uT*(.5+aR.x)+aR.w*40.),3.);
+ #endif
+ vec4 mv=viewMatrix*vec4(p,1.);float D=-mv.z;gl_Position=projectionMatrix*mv;gl_PointSize=uPx*(FL)*(.6+aR.w*.8)/max(D,1.);vA=A*smoothstep(1.5,5.,D);if(vA<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
+  fragmentShader:'varying float vA;uniform vec3 uCl;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(uCl*AM,1.)*vec4(1.,1.,1.,vA*(1.-smoothstep(.1,.5,r)));}',defines:sn?{FLAKE:1,FL:'150.',AM:'.9'}:{FL:'70.',AM:'1.5'}}));
+ if(motes){motes.frustumCulled=false;motes.renderOrder=3;s.add(motes)}
+ let t1=null,t0=-99,two=false;const pulse=x=>x<0?0:Math.min(1,x/.08)*Math.exp(-x*3.4),ei=s.environmentIntensity;
+ return{day(t){U.tDay.value=t},tick(t){U.uT.value=t;if(!LK.rain||RM)return;
+  /* lightning: one soft swell, sometimes a second, then a long quiet */
+  if(t1===null)t1=t+5+R()*5;if(t>t1||s.userData.flash){s.userData.flash=0;t0=t;t1=t+13+R()*17;two=R()<.45}const e=U.uFl.value=pulse(t-t0)*.8+(two?pulse(t-t0-.8)*.5:0);s.environmentIntensity=ei*(1+e*3)}}}
+BUILD.banners=async()=>{const LK=bannersLook,FK=LK?LK.f:1;
  /* the hall comes with lighting baked in Blender: torch and brazier light, bounced around the stone, stored in a lightmap */
- const [hall,banG,env,LM,EGG,BAL]=await Promise.all([glb('hall_baked.glb'),glb('banners.glb'),envHDR(),new THREE.TextureLoader().loadAsync('assets/'+(LITE?'hall_lightmap_s.webp':'hall_lightmap.webp')).catch(()=>null),glb('dragon_eggs.glb'),glb('balerion.glb')]);
+ const [hall,banG,env,LM,EGG,BAL,DAY]=await Promise.all([glb('hall_baked.glb'),glb('banners.glb'),envHDR(),new THREE.TextureLoader().loadAsync('assets/'+(LITE?'hall_lightmap_s.webp':'hall_lightmap.webp')).catch(()=>null),glb('dragon_eggs.glb'),glb('balerion.glb'),LK&&new THREE.TextureLoader().loadAsync(`assets/hall_${LK.lm}${LITE?'_s':''}.webp`).catch(()=>null)]);
+ if(DAY){DAY.flipY=false;DAY.colorSpace=THREE.SRGBColorSpace;DAY.channel=1;DAY.anisotropy=Math.min(8,maxAniso);DAY.needsUpdate=true}
  if(LM){LM.flipY=false;LM.colorSpace=THREE.SRGBColorSpace;LM.channel=1;LM.anisotropy=Math.min(8,maxAniso);LM.needsUpdate=true}const LMI=5.75*Math.PI*.9,lmMats=[];
  const s=new THREE.Scene();s.background=new THREE.Color('#040509');s.fog=new THREE.FogExp2('#07090f',.0105);if(env){s.environment=env;s.environmentIntensity=.22}
  const AX=-2.3,TZ=-33;
@@ -2268,12 +2382,13 @@ BUILD.banners=async()=>{
    g.scale.setScalar(2.6);g.rotation.y=-.62;g.position.set(x,y-.1,z);s.add(g);const sk=new THREE.PointLight('#ffb27a',40,16,2);sk.position.set(x+5,y+5,z+5);s.add(sk);
    const hit=new THREE.Mesh(new THREE.SphereGeometry(6.5,8,6),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(x+1.5,y+3,z+1);s.add(hit);
    eggs.push({o:hit,id:'got-balerion',t:'Balerion the Black Dread',m:'His skull alone is bigger than a carriage. The dragon who took Westeros for Aegon now guards the corner of a draughty hall.'})}}
+ const sunlit=LK&&hall&&LM?bannersDay(s,hall,{...LK,day:DAY||WHITE,range:DAY?BANNERS_R:.02}):null;
  const eggTick=[...eggs.map(e=>e.o.userData.tick),s.userData.dag&&s.userData.dag.userData.tick].filter(Boolean);
- return{s,exposure:1.1,bloom:.38,near:.5,eggs,intro:{p:V3(AX,10.6,41),t:V3(AX,8.6,TZ)},fov0:45,final:{p:V3(AX,9.5,30),t:V3(AX,8,TZ)},labels,pick:bans,
+ return{s,exposure:LK?LK.ex:1.1,bloom:LK?LK.bl:.38,near:.5,eggs,intro:{p:V3(AX,10.6,41),t:V3(AX,8.6,TZ)},fov0:45,final:{p:V3(AX,9.5,30),t:V3(AX,8,TZ)},labels,pick:bans,
   credit:'Hall: “Iron throne” by <a class="lnk" href="https://sketchfab.com/3d-models/iron-throne-63b13d8713ea4a71913982766388398b" target="_blank" rel="noopener">tyfhmyd2</a> · Banners by <a class="lnk" href="https://sketchfab.com/3d-models/banners-623f8ff6a77a4c81aab168fbdea1be6e" target="_blank" rel="noopener">MrPhyshy</a>, CC BY 4.0 · Eggs: “Multi-colored Dragon Eggs ZBrush Sculpt” by <a class="lnk" href="https://sketchfab.com/3d-models/multi-colored-dragon-eggs-zbrush-sculpt-309cbb6670fc40968203aea8030d8ff1" target="_blank" rel="noopener">johnlabrada3D</a>, CC BY 4.0 · “Balerion the Black Dread” by <a class="lnk" href="https://sketchfab.com/3d-models/balerion-the-black-dread-ebef63bf7d314d2aba4d31836a5830d7" target="_blank" rel="noopener">lmjcarlos31</a>, CC BY 4.0',
   hover(o){bans.forEach(b=>b.material.emissiveIntensity=b===o?.32:.1);return o?'b'+o.userData.idx:null},
   click(o){const i=String(o.userData.idx);$$('[data-b]').forEach(x=>x.classList.toggle('hl',x.dataset.b===i));const el=$(`[data-b="${i}"]`);el&&el.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'})},
-  update(t,dt){eggTick.forEach(f=>f(t));fall(dust,dt,t,-.25,.15,.6);fall(emb,dt,t,1.2,0,.8);FT.value=t;fires.forEach((l,i)=>{const f=flick(t,i+1);l.intensity=70*f;l.userData.spr.material.opacity=.5*f});{const fk=.93+.08*flick(t,9);lmMats.forEach(m=>m.lightMapIntensity=LMI*fk);braz.forEach((b,i)=>{b.f2.material.opacity=.5*flick(t,i+20);fall(b.sp,dt,t,1.7,.1,.5)})}
+  update(t,dt){eggTick.forEach(f=>f(t));fall(dust,dt,t,-.25,.15,.6);fall(emb,dt,t,1.2,0,.8);FT.value=t;sunlit&&sunlit.tick(t);const fl=sunlit&&LK.rain?(t,p)=>1+(flick(t*1.35,p)-1)*1.5:flick;fires.forEach((l,i)=>{const f=fl(t,i+1)*FK;l.intensity=70*f;l.userData.spr.material.opacity=.5*f});{const fk=(.93+(LK&&LK.rain?.14:.08)*fl(t,9))*FK;lmMats.forEach(m=>m.lightMapIntensity=LMI*fk);braz.forEach((b,i)=>{b.f2.material.opacity=.5*fl(t,i+20)*FK;fall(b.sp,dt,t,1.7,.1,.5)})}
    s.children.forEach(g=>{if(g.userData.sw){g.userData.sw.rotation.x=Math.sin(t*.7+g.userData.ph)*.025;g.userData.sw.rotation.z=Math.sin(t*.45+g.userData.ph*1.3)*.012;g.updateMatrixWorld(true)}});
    chains.forEach(c=>{c.sw.localToWorld(_cp.copy(c.loc));_cd.subVectors(c.top,_cp);const L=_cd.length();c.ch.position.copy(_cp);c.ch.quaternion.setFromUnitVectors(_up,_cd.normalize());c.ch.scale.set(1,L,1);c.ring.position.copy(_cp);c.ring.quaternion.copy(c.ch.quaternion)})}}};
 let FLAMET=null;function flameTex(){if(FLAMET)return FLAMET;const c=cnv(64,128),g=c.getContext('2d');
