@@ -2192,14 +2192,14 @@ const flick=(t,p)=>.86+.2*SN(t*1.9+p*13,p*7)+.13*SN(t*6.3+p*5,p*3)+.06*SN(t*15+p
    3. the shafts: a few see-through sheets per arch that ask the same two questions, so they always meet the pools on the floor.
    d = the way the light travels, so = how soft its edge is (at the arch, and more per meter), sk/dk = Sun and bounced light, f = the fires */
 const bannersLook=(()=>{const T={
-  dawn:{d:[1,-.2,-.27],so:[.03,.006],sc:'#ffd9a0',sk:6,sh:.26,dc:'#ffffff',dk:1,f:.9,ex:1.05,sky:['#5b7398','#ffc98a','#f6b878'],fog:'#1a1712',sp:'#ffdcb0',spk:.7,bl:.4},
-  day:{d:[1,-.48,-.27],so:[.03,.005],sc:'#fff0d6',sk:11,sh:.4,dc:'#ffffff',dk:1,f:.38,ex:1,sky:['#3f7fc8','#a9cbe8','#dfeaf0'],fog:'#1c2126',sp:'#dfe9f5',spk:.8,bl:.34},
-  dusk:{d:[-1,-.17,-.3],so:[.03,.006],sc:'#ff8a3c',sk:9,sh:.34,dc:'#ffffff',dk:1,f:1,ex:1.08,sky:['#3a3f6e','#ff9a55','#ff7a35'],fog:'#1d120c',sp:'#ffb27a',spk:.8,bl:.42}}[TOD],
+  dawn:{d:[1,-.2,-.27],so:[.03,.006],sc:'#ffd3a0',sk:6.5,sh:.19,dc:'#ffffff',dk:3,f:.9,ex:1.05,sky:['#5b7398','#ffc98a','#f6b878'],fog:'#1a1712',sp:'#ffdcb0',spk:.7,bl:.4},
+  day:{d:[1,-.48,-.27],so:[.03,.005],sc:'#fff0d6',sk:11,sh:.36,dc:'#ffffff',dk:3,f:.36,ex:1.15,sky:['#3f7fc8','#a9cbe8','#dfeaf0'],fog:'#1c2126',sp:'#dfe9f5',spk:.8,bl:.34},
+  dusk:{d:[-1,-.17,-.3],so:[.03,.006],sc:'#ff8a3c',sk:9,sh:.3,dc:'#ffffff',dk:2.6,f:1,ex:1.08,sky:['#3a3f6e','#ff9a55','#ff7a35'],fog:'#1d120c',sp:'#ffb27a',spk:.8,bl:.42}}[TOD],
  k={night:.16,dawn:.5,day:1,dusk:.5}[TOD];
  if(WX==='clear')return T&&{...T,id:TOD,lm:TOD};
  /* clouds hide the Sun: the arches themselves become the lamps, wide and soft */
- const W=WX==='storm'?{sc:'#8fa6c8',sh:.3,dc:'#8ea4c6',sky:['#222b38','#56657a','#6b7889'],fog:'#0d1118',sp:'#a9bcd6',spk:.35,f:1,ex:1.05,bl:.4,rain:1}:{sc:'#dbe6f6',sh:.42,dc:'#d3e0f4',sky:['#8c9bb0','#c3cfde','#dfe6ee'],fog:'#12161d',sp:'#dbe6f6',spk:.5,f:.85,ex:1.05,bl:.38,snow:1};
- return{...W,d:[1,-.75,-.2],so:[.9,.05],sk:2.6*(.25+.75*k),sh:W.sh*(.3+.7*k),dk:.15+.85*k,sky:W.sky.map(c=>'#'+new THREE.Color(c).multiplyScalar(k*k).getHexString()),id:WX,lm:'sky'}})();
+ const W=WX==='storm'?{sc:'#8fa6c8',sh:.55,dg:2.3,dc:'#86a0cc',sky:['#222b38','#56657a','#6b7889'],fog:'#0d1118',sp:'#a9bcd6',spk:.3,f:.7,ex:1.05,bl:.4,rain:1}:{sc:'#dbe6f6',sh:.85,dg:6,dc:'#c4d6f4',sky:['#8c9bb0','#c3cfde','#dfe6ee'],fog:'#12161d',sp:'#dbe6f6',spk:.45,f:.55,ex:1.1,bl:.38,snow:1};
+ return{...W,d:[1,-.75,-.2],so:[.9,.05],sk:2.6*(.25+.75*k),sh:W.sh*(.3+.7*k),dk:W.dg*(.15+.85*k),sky:W.sky.map(c=>'#'+new THREE.Color(c).multiplyScalar(k*k).getHexString()),id:WX,lm:'sky'}})();
 if(bannersLook)NEED.banners.push(`hall_${bannersLook.lm}${LITE?'_s':''}.webp`);
 /* the question both the stone and the shafts ask. The arches: center z, 1.5 m half width, sill at 2.95, round top from y 20 */
 const bannersSunGL=`uniform vec3 uSd;uniform vec2 uSo;uniform vec4 uSr;uniform float uWx;uniform float uWz[4];uniform mat4 uSm;uniform sampler2D tSd;
@@ -2209,7 +2209,7 @@ float bTap(vec2 u,float z){vec4 d=texture2D(tSd,u);return step(z,dot(d.xyz,vec3(
 float bShade(vec3 p,float a){vec3 u=(uSm*vec4(p,1.)).xyz;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 1.;vec2 r=vec2(cos(a),sin(a))*uSr.x,t=r.yx*vec2(-1.,1.);float z=u.z-uSr.y;
  return(bTap(u.xy+r,z)+bTap(u.xy-r*.6,z)+bTap(u.xy+t*.9,z)+bTap(u.xy-t*.45,z)+bTap(u.xy+(r+t)*.3,z)+bTap(u.xy-(r-t)*.65,z))/6.;}
 float bHash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
-const BANNERS_R=4;/* the brightest value in hall_<look>.webp */
+const BANNERS_R=.8;/* the brightest value in hall_<look>.webp */
 function bannersDay(s,hall,LK){
  const side=LK.d[0]>0?-1:1,X=side<0?-32.1:27.64,Z=[35.25,17.2,-.83,-18.86],d=V3(...LK.d).normalize(),sunC=hdr(LK.sc,LK.sk);
  if(side>0)Z[2]=99;/* the golden door stands where the right wall's third arch would be */
@@ -2242,7 +2242,7 @@ function bannersDay(s,hall,LK){
  bx(amb.clone().multiplyScalar(.16),60,27,74,0,5,0);for(const z of Z)if(z<90)for(const q of [-1,1])bx(C(LK.sky[1]).multiplyScalar(q===side?5:3),.2,17,3,q*29,4,z);bx(amb.clone().lerp(C(LK.sc),.5).multiplyScalar(.5),22,.2,30,side*9,-8,0);
  const er=pmrem.fromScene(es,.03);er.texture.userData.rt=er;es.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});s.environment=er.texture;s.environmentIntensity=LK.ei??.9;
  const seen=new Set();s.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))if(m.isMeshStandardMaterial&&!seen.has(m)){seen.add(m);const st=H1.has(m);if(st){m.envMap=er.texture;m.envMapIntensity=.12}patch(m,st)}
-  else if(m.uniforms&&m.uniforms.uK&&m.uniforms.uOff)m.uniforms.uK.value*=.35+.65*LK.f});
+  else if(m.uniforms&&m.uniforms.uK&&m.uniforms.uOff)m.uniforms.uK.value*=.35+.65*LK.f;else if(m.uniforms&&m.uniforms.uC&&m.type==='ShaderMaterial')m.uniforms.uC.value.copy(hdr(LK.sp,.8))});
  /* the night's own lamps step back */
  const gone=[];s.traverse(o=>{if(o.isDirectionalLight)gone.push(o,o.target);if(o.isPointLight)o.intensity*=LK.f;if(o.isSpotLight){o.color.set(LK.sp);o.intensity*=LK.spk}if(o.isHemisphereLight){o.color.set(LK.sky[1]);o.groundColor.set(LK.fog)}});gone.forEach(o=>{s.remove(o);o.dispose&&o.dispose()});
  s.fog.color.set(LK.fog);s.fog.density=.0075;s.background=null;
@@ -2342,7 +2342,8 @@ BUILD.banners=async()=>{const LK=bannersLook,FK=LK?LK.f:1;
    [rb.min.x+rw*.1,rb.max.x-rw*.1].forEach(x=>{const top=V3(x,28,BZ),loc=sw.worldToLocal(V3(x,ry,BZ));
     const ch=new THREE.Mesh(chainGeo,chainMat);ch.castShadow=true;s.add(ch);const ring=new THREE.Mesh(new THREE.TorusGeometry(.09,.025,8,16),chainMat);s.add(ring);const plate=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.05,12),chainMat);plate.position.copy(top);s.add(plate);
     chains.push({ch,ring,top,loc,sw})})})}
- const labels=JOBS.map((j,i)=>({html:`<span>${(j.short||j.org).split(' ')[0]}</span><small>${j.w}</small>`,pos:V3(BX[i],BT-2.42*BS-1.1,BZ),id:'b'+i}));
+ const lbS=LK?' style="color:#fff8e8;opacity:1;background:radial-gradient(closest-side,rgba(8,7,6,.62),rgba(8,7,6,.38) 60%,transparent);text-shadow:0 0 3px #000,0 0 6px #000,0 1px 12px #000"':'';/* sunlit steps are bright: the names keep a shadow behind them */
+ const labels=JOBS.map((j,i)=>({html:`<span${lbS}>${(j.short||j.org).split(' ')[0]}</span><small${lbS}>${j.w}</small>`,pos:V3(BX[i],BT-2.42*BS-1.1,BZ),id:'b'+i}));
  /* little things in the hall (see EGGS) */
  const eggs=[],hallM=[];if(hall)hall.scene.traverse(o=>{if(o.isMesh)hallM.push(o)});const rc=new THREE.Raycaster();
  const floorY=(x,z)=>{rc.set(V3(x,40,z),V3(0,-1,0));const hit=rc.intersectObjects(hallM,false).find(h=>h.face&&h.face.normal.y>-.2);return hit?hit.point.y:0};
