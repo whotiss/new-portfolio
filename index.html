@@ -995,7 +995,9 @@ function tex(f,o={}){const key=f+(o.lin?'#l':'')+(o.mirror?'#m':'');return CACHE
 /* a weak signal drops requests now and then: ask again (after .4, 1.6 and 3.6 s) before going without */
 const RAW={};const getTxt=(u,n=1)=>{const p=window.PRE&&PRE[u];/* already on its way: see the head of the page */if(p){delete PRE[u];return p.catch(()=>getTxt(u,n))}return fetch(u).catch(e=>{if(n>3)throw e;return new Promise(r=>setTimeout(r,400*n*n)).then(()=>getTxt(u,n+1))})};const rawTxt=f=>RAW[f]??=getTxt(BASE+small(f)+'.txt').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).catch(e=>{delete RAW[f];throw e});
 const b64=b=>{b=b.trim();if(Uint8Array.fromBase64)try{return Uint8Array.fromBase64(b)}catch(e){}const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-function glb(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return gltfL.parseAsync(b64(b).buffer,'')}).catch(e=>{console.warn('model failed',f,e);delete CACHE[f];return null}))}
+function glb(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return gltfL.parseAsync(b64(b).buffer,'')}).then(g=>f==='tree_pine_b.glb'?pineB(g):g).catch(e=>{console.warn('model failed',f,e);delete CACHE[f];return null}))}
+/* the second pine wears the bark and the needles of the first, so its file holds only its shape */
+async function pineB(g){const a=await glb('tree_pine_a.glb'),M=[];if(a)a.scene.traverse(o=>o.isMesh&&M.push(o.material));g.scene.traverse(o=>{if(o.isMesh)o.material=M.find(m=>m.alphaTest>0===o.material.alphaTest>0)||o.material});return g}
 function binI16(f){return CACHE[f]??=track(rawTxt(f).then(b=>{delete RAW[f];return new Int16Array(b64(b).buffer)}).catch(e=>{console.warn('data failed',f,e);return null}))}
 /* large pictures, decoded away from the main thread so the page does not freeze while they unpack. They come unflipped (flipY=false): shaders read v downward */
 const BMP=/^(moon_lit|moon_dust|sky_mw)/;const rawBlob=f=>RAW[f]??=getTxt(BASE+small(f)).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).catch(e=>{delete RAW[f];throw e});
