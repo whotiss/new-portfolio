@@ -1952,7 +1952,7 @@ const REELAT=[[9.5,128,4.6],[9,104,4.6]];/* x, z and size: desktop, phone */
    fires and the city's windows lit, and a cool pink dawn with mist in the low ground. Only the picture for this hour is loaded.
    az and alt are the moon or the sun in the render; the live things are lit from there too */
 const ROADL={night:{f:'night_',az:-105,alt:38,dl:'#b4c6f2',dk:1.9,hs:'#5f76b4',hg:'#1c2333',hk:1.5,env:1.9,fire:1.55,pool:.16,mote:['#d8e27a',1.5],bird:'#0c101c',stag:['#4e566a','#080b14'],wc:'#0c1530'},
- dawn:{f:'dawn_',az:-95,alt:9,dl:'#ffb3a0',dk:1.5,hs:'#b7bfe0',hg:'#5a4a4c',hk:.8,env:.75,fire:1.2,pool:.05,mote:['#ffd3c4',.9],bird:'#2c2430',stag:['#665a58','#0c0a0b'],wc:'#c9a3a6'}}[TOD];
+ dawn:{f:'dawn_',az:-95,alt:9,dl:'#ffb9a6',dk:2.8,hs:'#c3c8e4',hg:'#8a7678',hk:2,env:1.6,fire:1.2,pool:.05,mote:['#ffd3c4',.9],bird:'#2c2430',stag:['#6a605e','#120f10'],wc:'#c9a3a6'}}[TOD];
 function roadPics(){const k=ROADL?ROADL.f:'';return[`road_${k}pano${LITE?'_s':''}.webp`,`road_${k||'r_'}a${mob()?'_m':LITE?'_s':''}.webp`]}
 if(ROADL)WC.road=ROADL.wc;
 BUILD.road=async()=>{
