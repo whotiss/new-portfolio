@@ -436,6 +436,9 @@ html.ib :is(.hint,.byline,#turn,#cbar){margin-bottom:var(--xb)}html.ib #cv{paddi
 #chapter[data-ch=wood] .sheet::before{background:var(--frostT) top/100% 240px no-repeat,var(--frostL) left top/150px 900px repeat-y,var(--frostR) right top/150px 900px repeat-y;opacity:.92}
 #chapter[data-ch=wood] .sheet::after{background:linear-gradient(118deg,transparent 30%,rgba(255,255,255,.08) 38%,transparent 47%,transparent 60%,rgba(255,255,255,.05) 66%,transparent 72%)}
 #chapter[data-ch=wood] .sheet h2{text-shadow:0 1px 2px rgba(8,18,40,.95),0 0 22px rgba(8,18,40,.9)}#chapter[data-ch=wood] .sheet p{color:#f3f7ff}#chapter[data-ch=wood] .sheet :is(h3,p,.meta){text-shadow:0 1px 3px rgba(8,18,40,.95),0 0 14px rgba(8,18,40,.8)}
+/* the same window when the wood outside is bright: darker glass, and a soft shade behind the title */
+html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] .sheet{background:linear-gradient(rgba(22,38,72,.56),rgba(16,29,58,.66))}
+html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood] #stage::before{content:"";position:absolute;z-index:0;inset:0 6% 64% 0;pointer-events:none;background:radial-gradient(88% 78% at 8% 38%,rgba(16,28,58,.56),rgba(16,28,58,.3) 48%,transparent 82%)}
 /* Observatory: a sheet of projected light, turned toward the visitor */
 #chapter[data-ch=observatory] .page{perspective:1500px;perspective-origin:0 40vh}
 #chapter[data-ch=observatory] .sheet{border-radius:3px;transform-origin:100% 40vh;border:1px solid rgba(126,226,255,.6);background:repeating-linear-gradient(0deg,rgba(130,225,255,.06) 0 1px,transparent 1px 4px),linear-gradient(100deg,rgba(18,86,126,.6),rgba(7,30,54,.62));backdrop-filter:blur(6px);box-shadow:0 0 60px rgba(80,200,255,.3),inset 0 0 90px rgba(80,205,255,.2)}
@@ -2320,12 +2323,81 @@ void main(){vec3 p=position;float sp=.55+aR.x*.7;p.y=uB0.y+mod(p.y-uB0.y-uT*sp*1
   fragmentShader:`varying float vA,vW;void main(){vec2 c=gl_PointCoord-.5;float r=length(c);float a=1.-smoothstep(.12,.5,r);vec3 col=mix(vec3(.78,.85,1.),vec3(1.5,1.12,.72)*1.5,vW);gl_FragColor=vec4(col*(.75+vW*.8),a*vA*.9);}`});
  const pts=new THREE.Points(g,m);pts.frustumCulled=false;return pts}
 
+/* ---- the Lamplit Wood by the visitor's hour and weather ----
+   null means a clear night, the light this world was made for: nothing below runs then. Colors are what the eye sees at exposure 1.
+   d: toward the sun · le: how high the light itself comes from (higher than the sun you see, or the trees would shade everything)
+   z/h/g: sky overhead, at the horizon, around the sun · cl/cc/cd: clouds, their light and dark side · am: light inside the trees
+   fd: fog · mi: mist on the ground · lk/lm/lg: the lamp's light, its glass, its glow · xp: exposure */
+function woodLook(){
+ if(TOD==='night'&&WX==='clear')return null;
+ const L={
+  night:{d:[-.33,.42,-.86],le:.42,sc:'#aabdff',sk:.5,z:'#0c1426',h:'#26344f',g:'#000000',e:3,cl:0,cc:'#26344f',cd:'#101a2e',gb:'#1a2438',ei:1,hs:'#5a6e98',hg:'#1a2234',hk:.75,fc:'#9fb3e6',fk:.35,am:[.3,.39,.66],fd:.0062,mi:0,lk:560,lm:.8,lg:.75,lh:.2,xp:1.05,bl:.5,ao:'vec3(.16,.2,.32)',sn:'#a9b8d8'},
+  dawn:{d:[.12,.12,-1],le:.24,sc:'#ffb6a4',sk:7.5,z:'#5a7fc0',h:'#d0b2c4',g:'#ffa596',e:4.2,cl:.75,cc:'#ffb7ae',cd:'#8d8fb6',gb:'#8f95b4',ei:.45,hs:'#8fb0ee',hg:'#75708c',hk:.6,fc:'#a9c0f4',fk:.28,am:[.23,.31,.52],fd:.0075,mi:.009,lk:380,lm:1.5,lg:.8,lh:.3,xp:.9,bl:.3,ao:'vec3(.6,.68,.86)',sn:'#f3e6ee'},
+  day:{d:[-.8,.5,.42],le:.4,sc:'#fff0d8',sk:4.7,z:'#245db6',h:'#b4d0ee',g:'#fff2dc',e:4.6,cl:.6,cc:'#ffffff',cd:'#a9bbd2',gb:'#b9c8dc',ei:.45,hs:'#8fbcfa',hg:'#8fa0ba',hk:.55,fc:'#c6dcff',fk:.22,am:[.27,.36,.5],fd:.0062,mi:0,lk:50,lm:.42,lg:.16,lh:0,xp:.86,bl:.2,ao:'vec3(.7,.78,.92)',sn:'#ffffff'},
+  dusk:{d:[-.42,.075,-.9],le:.2,sc:'#ff9a4a',sk:5.4,z:'#34397a',h:'#c98a86',g:'#ff8a35',e:4.4,cl:.8,cc:'#ff9a68',cd:'#5d5080',gb:'#5b557c',ei:.38,hs:'#6f72cc',hg:'#57486c',hk:.5,fc:'#7f86dc',fk:.22,am:[.18,.19,.38],fd:.0072,mi:.003,lk:560,lm:3,lg:1,lh:.6,xp:.88,bl:.42,ao:'vec3(.5,.52,.76)',sn:'#f0d8d2'}}[TOD];
+ if(WX!=='clear'){const st=WX==='storm',O={night:['#141d30','#2b3850'],dawn:['#8790aa','#b9aeba'],day:st?['#8693a4','#a3afbd']:['#98a7ba','#bdc8d5'],dusk:['#5c5a7a','#96809a']}[TOD],G={day:.92,dawn:.95,dusk:1,night:1.05};
+  /* the sun is only a brighter place in the cloud; the light comes from everywhere, and the lamp has to work for it */
+  Object.assign(L,{z:O[0],h:O[1],e:2.2,cl:0,sk:L.sk*(st?.08:.2),gk:st?.03:.1,disc:0,hk:L.hk*1.5,fk:L.fk*.7,mi:0,fd:st?(TOD==='night'?.0165:.0195):.0125,am:L.am.map((v,i)=>v*[1.12,1.02,.84][i]),lk:{night:620,dawn:380,day:st?560:260,dusk:560}[TOD],lm:{night:1.3,dawn:1.8,day:st?2.6:1.3,dusk:2}[TOD],lg:{night:.8,dawn:.75,day:st?1:.6,dusk:.9}[TOD],lh:TOD==='night'?.5:st?.9:.45,xp:G[TOD],bl:TOD==='night'?.5:.26});
+  L.vc={night:'#3d4c6e',dawn:'#d9ced8',day:'#dfe6ee',dusk:'#b29cb4'}[TOD];if(TOD==='day'){L.sn='#ffffff';L.hs='#a9b8cc';L.hk*=.8}if(TOD!=='night')L.ao='vec3(.6,.66,.78)'}
+ return L}
+/* one sky for everything: the dome paints it, and the fog fades into the same color in the same direction, so the last trees melt into the sky behind them */
+const WOODSKY=`uniform vec3 wZ,wH,wG,wS,wF;uniform float wE;
+vec3 woodSky(vec3 d){float y=max(d.y,0.),a=max(dot(d,wS),0.);return mix(wH,wZ,1.-exp(-y*wE))+wG*(.42*pow(a,5.)*exp(-y*3.2)+.6*pow(a,40.));}
+/* wF: thickness of the fog, of the mist on the ground, and how high that mist reaches */
+float woodFogK(float d,float y0,float y1){float k=clamp((y1-y0)/wF.z,-20.,20.),m=abs(k)<.01?1.:(1.-exp(-k))/k;return 1.-exp(-wF.x*wF.x*d*d-wF.y*d*exp(-max(y0,0.)/wF.z)*m);}`;
+function woodDome(L){const W={wZ:{value:C(L.z)},wH:{value:C(L.h)},wG:{value:C(L.g).multiplyScalar(L.gk??1)},wS:{value:V3(...L.d).normalize()},wE:{value:L.e},wF:{value:V3(L.fd,L.mi,2.6)}},D0={value:0};
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),new THREE.ShaderMaterial({uniforms:{...W,uCl:{value:L.cl},uCc:{value:C(L.cc)},uCd:{value:C(L.cd)},uGb:{value:C(L.gb)},uD:D0},side:THREE.BackSide,depthWrite:false,
+  vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
+  fragmentShader:`${WOODSKY}uniform float uCl,uD;uniform vec3 uCc,uCd,uGb;varying vec3 vD;float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.);}
+   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+   float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return s;}
+   void main(){vec3 d=normalize(vD),c=woodSky(d);
+    if(uCl>0.&&d.y>.01){vec2 p=d.xz/(d.y+.13);p=vec2(p.x*.9+p.y*.35,p.y*2.1-p.x*.5)*.62;float w=fb(p*.7+9.),q=fb(p+w*1.6),q2=fb(p+w*1.6+wS.xz*.22);float k=smoothstep(.42,.78,q)*uCl*smoothstep(.015,.2,d.y),s=clamp(.55+(q-q2)*3.4,0.,1.);
+     float a=max(dot(d,wS),0.);c=mix(c,mix(uCd,uCc,s)+wG*.35*pow(a,9.),k);}
+    float a=dot(d,wS);c+=(wG*.8+vec3(.3,.2,.08))*uD*(smoothstep(.99955,.99985,a)*5.+.5*exp(-(1.-a)*900.));
+    c=mix(c,uGb,smoothstep(.0,-.12,d.y));c+=(h(gl_FragCoord.xy)-.5)*.004;gl_FragColor=vec4(max(c,0.),1.);}`}));m.frustumCulled=false;m.renderOrder=3;
+ const env=envFromSky(m);D0.value=L.disc??1;return{m,env,W}}
+/* every solid thing in the wood fades into that sky instead of one flat fog color */
+function woodGlint(m,k){const ob=m.onBeforeCompile,ck=m.customProgramCacheKey();m.onBeforeCompile=(sh,r)=>{ob.call(m,sh,r);
+  /* by day the glitter has to be seen across the whole clearing, so its grains grow with the distance and stay about a pixel wide */
+  sh.fragmentShader=sh.fragmentShader.replace('vSW*42.','vSW*exp2(floor(log2(560./max(length(cameraPosition-vSW),5.))))').replace('smoothstep(7.,46.,dist)','smoothstep(26.,90.,dist)').replace('min(lum*18.+.04,1.2)',`min(lum*4.,1.)*${k.toFixed(2)}`)};m.customProgramCacheKey=()=>ck+'|glint'+k}
+function woodFog(s,W){const N=new Map();s.traverse(o=>{const m0=o.material;if(!m0||!m0.isMeshStandardMaterial||m0.visible===false)return;let m=N.get(m0);if(!m){m=m0.clone();const ob=m0.onBeforeCompile,ck=m0.customProgramCacheKey();
+  m.onBeforeCompile=(sh,r)=>{ob&&ob.call(m,sh,r);Object.assign(sh.uniforms,W);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+WOODSKY).replace('#include <fog_fragment>',`{float wd=length(vViewPosition);vec3 wv=(vec4(-vViewPosition/wd,0.)*viewMatrix).xyz;gl_FragColor.rgb=mix(gl_FragColor.rgb,woodSky(normalize(vec3(wv.x,max(wv.y,0.),wv.z))),woodFogK(wd,cameraPosition.y,cameraPosition.y+wv.y*wd));}`)};
+  m.customProgramCacheKey=()=>ck+'|wood';N.set(m0,m)}o.material=m})}
+/* falling snow that can also be blown: v = how fast it falls, w = the wind, st = how far a flake is drawn out along its way */
+function woodFlakes(n,box,size,U,rr,o){const g=new THREE.BufferGeometry(),p=new Float32Array(n*3),a=new Float32Array(n*4);for(let i=0;i<n;i++){p.set([rr(),rr(),rr()],i*3);a.set([rr(),rr(),rr(),rr()],i*4)}g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aR',new THREE.BufferAttribute(a,4));
+ const m=new THREE.ShaderMaterial({uniforms:{uT:U.uT,uLamp:U.uLamp,uB0:{value:V3(box[0],box[2],box[4])},uBS:{value:V3(box[1]-box[0],box[3]-box[2],box[5]-box[4])},uSize:{value:size*DPR},uWind:U.uWind,uV:{value:V3(o.w[0],-o.v,o.w[1])},uC:{value:C(o.c)},uSt:{value:o.st||1},uAs:{value:1},uL:{value:o.l??1},uF:{value:o.f||95}},transparent:true,depthWrite:false,
+  vertexShader:`attribute vec4 aR;uniform float uT,uSize,uWind,uSt,uAs,uF;uniform vec3 uB0,uBS,uLamp,uV;varying float vA,vW;varying vec2 vR;
+void main(){vec3 v=uV*(.7+aR.x*.6);v.x*=1.+uWind*.25;float g=uT+aR.w*9.;vec3 p=uB0+mod(position*uBS+v*uT,uBS);float sw=uSt>1.?.35:.6;p.x+=sin(g*(.6+aR.z))*sw;p.z+=cos(g*(.5+aR.y))*sw*.8;p.y+=uSt>1.?sin(g*2.1+p.x*.4)*.35:0.;
+ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vec2 e=(mat3(modelViewMatrix)*v).xy;vR=normalize(e+1e-4);float d=-mv.z;gl_PointSize=min(uSize*(.45+aR.y*.9)*260./max(d,.5)*(1.+(uSt-1.)*.55),64.*uSize/.1);vA=smoothstep(1.,4.,d)*(1.-smoothstep(uF*.55,uF,d));float ld=length(p-uLamp);vW=exp(-ld*ld/70.);}`,
+  fragmentShader:`uniform vec3 uC;uniform float uSt,uL;varying float vA,vW;varying vec2 vR;void main(){vec2 c=gl_PointCoord-.5;c.y=-c.y;vec2 q=vec2(dot(c,vR),dot(c,vec2(-vR.y,vR.x))*uSt);float a=1.-smoothstep(.1,.5,length(q));gl_FragColor=vec4(mix(uC,vec3(1.5,1.08,.62)*1.5,vW*uL),a*vA*.9);}`});
+ const q=new THREE.Points(g,m);q.frustumCulled=false;q.renderOrder=6;return q}
+/* mist or blown snow: a few soft cards with one drifting cloud picture. list = [x,y,z,width,height,strength,speed,turn] */
+function woodVeils(T,U,col,list,k=[.9,.5]){const g=new THREE.Group();list.forEach(([x,y,z,w,h,op,sp,ry],i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.ShaderMaterial({uniforms:{tM:{value:T},uT:U.uT,uC:{value:C(col)},uP:{value:new THREE.Vector4(w/60*k[0],h/60*k[1]*2,sp,i*.37)},uO:{value:op}},transparent:true,depthWrite:false,
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D tM;uniform float uT,uO;uniform vec3 uC;uniform vec4 uP;varying vec2 vU;void main(){vec2 p=vU*uP.xy+uP.w;float a=texture2D(tM,p-vec2(uT*uP.z,0.)).a,b=texture2D(tM,p*1.7+vec2(.3-uT*uP.z*1.6,uT*.004)).a;
+   float e=smoothstep(0.,.22,vU.x)*smoothstep(1.,.78,vU.x)*smoothstep(0.,.3,vU.y)*smoothstep(1.,.4,vU.y);gl_FragColor=vec4(uC,smoothstep(.35,1.35,a+b*.7)*e*uO);}`}));m.position.set(x,y,z);m.rotation.y=ry||0;m.renderOrder=4;m.frustumCulled=false;g.add(m)});return g}
+/* low sun through the trunks: one card behind the clearing on which the rays fan out from where the sun stands */
+function woodRays(L,U,W){const m=new THREE.Mesh(new THREE.PlaneGeometry(110,46),new THREE.ShaderMaterial({uniforms:{wS:W.wS,uT:U.uT,uC:{value:C(L.g)},uK:{value:L.ry||.5}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:'varying vec3 vP;varying vec2 vU;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`uniform vec3 wS,uC;uniform float uT,uK;varying vec3 vP;varying vec2 vU;float h(float x){return fract(sin(x*127.1)*43758.5453);}float n(float x){float i=floor(x),f=fract(x);return mix(h(i),h(i+1.),f*f*(3.-2.*f));}
+   void main(){vec3 d=normalize(vP-cameraPosition),x=normalize(cross(wS,vec3(0.,1.,0.))),y=cross(x,wS);vec2 q=vec2(dot(d,x),dot(d,y));float r=length(q),a=atan(q.x,-q.y);
+    float s=n(a*9.+4.+uT*.03)*.6+n(a*23.-uT*.05)*.4;s=smoothstep(.42,.85,s);float e=smoothstep(0.,.2,vU.x)*smoothstep(1.,.8,vU.x)*smoothstep(0.,.3,vU.y)*smoothstep(1.,.6,vU.y);
+    gl_FragColor=vec4(uC*uK*e*(s*exp(-r*4.2)*smoothstep(.02,.16,r)+.22*exp(-r*7.)),1.);}`}));m.position.set(-8,9,-17);m.rotation.y=.33;m.renderOrder=4;m.frustumCulled=false;return m}
+/* the shadows of all the trees, thrown by flat pictures of them turned to the sun: far cheaper than the real ones, and it reaches the trees that are only pictures */
+function woodShade(list,vt,sun,H){const g=new THREE.Group(),yaw=Math.atan2(sun.x,sun.z),ob=new THREE.Object3D();[0,1].forEach(b=>{const l=list.filter(p=>p.b===b);if(!l.length)return;const q=new THREE.PlaneGeometry(1,1);q.translate(0,.5,0);const uv=q.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(2+uv.getX(i))/8,(1-b+uv.getY(i))*.5);
+  const im=new THREE.InstancedMesh(q,new THREE.MeshBasicMaterial({map:vt,alphaTest:.45,side:THREE.DoubleSide,colorWrite:false,depthWrite:false}),l.length),z=b?[5.484,11.05]:[3.692,6.017];l.forEach((p,i)=>{ob.position.set(p.x,H(p.x,p.z)-.4,p.z);ob.rotation.set(0,yaw,0);ob.scale.set(z[0]*p.s*.7,z[1]*p.s,1);ob.updateMatrix();im.setMatrixAt(i,ob.matrix)});im.castShadow=true;im.frustumCulled=false;g.add(im)});return g}
+/* which of them stand between the sun and the clearing; not all, or no light would reach the snow */
+function woodCast(list,sun){const l=Math.hypot(sun.x,sun.z),x=sun.x/l,z=sun.z/l,low=sun.y<.35;return list.filter((p,i)=>{const a=p.x*x+p.z*z,b=Math.abs(p.x*z-p.z*x);return Math.hypot(p.x,p.z)<(low?95:80)&&a>-60&&b<70&&i%(TOD==='dawn'?4:TOD==='day'?1:3)===0})}
+/* the weather for BUILD.wood, where WX already means the wind */
+const WOODWX=()=>({GALE:WX==='storm',HEAVY:WX==='snow',FAIR:WX==='clear',HALO:WX==='clear'?14:26});
+
 BUILD.wood=async()=>{
- const rr=mkR(1950),MB=mob();
- const [Dt,N0,env,lampG,wardG,G,SC,N,STG,QRG,PV0]=await Promise.all([tex('dirt_color.jpg',{rep:1}),tex('dirt_normal.jpg',{rep:1,lin:1}),envHDR(),glb('lamp.glb'),glb('wardrobe.glb'),tex('grass.jpg',{rep:1}),tex('snow_scan.webp',{rep:1}),tex('snow_scan_n.webp',{rep:1,lin:1}),glb('firs.glb'),glb('quarry.glb'),tex('portal_valley.webp')]);
- const s=new THREE.Scene();await nightSky(s,{k:.35,rx:.5,ry:1,rz:.2});s.environment=env;s.environmentIntensity=1;s.fog=new THREE.FogExp2('#16213a',.0062);
- const md=V3(-.3,.42,-.86).normalize();s.add(await moon(md,1500,40,.8));
- const dl=new THREE.DirectionalLight('#aabdff',1.2);dl.position.copy(md).multiplyScalar(140);shadowFor(dl,70,V3(0,0,-4));dl.shadow.camera.far=400;dl.shadow.normalBias=.35;dl.shadow.bias=-.0005;s.add(dl,dl.target);s.add(new THREE.HemisphereLight('#5a6e98','#141a26',.62));
+ const rr=mkR(1950),MB=mob(),LK=woodLook(),{GALE,HEAVY,HALO,FAIR}=WOODWX();/* LK: the hour and the weather, null on a clear night */document.documentElement.dataset.wood=LK?TOD:'';
+ const [Dt,N0,env,lampG,wardG,G,SC,N,STG,QRG,PV0]=await Promise.all([tex('dirt_color.jpg',{rep:1}),tex('dirt_normal.jpg',{rep:1,lin:1}),LK?null:envHDR(),glb('lamp.glb'),glb('wardrobe.glb'),tex('grass.jpg',{rep:1}),tex('snow_scan.webp',{rep:1}),tex('snow_scan_n.webp',{rep:1,lin:1}),glb('firs.glb'),glb('quarry.glb'),tex('portal_valley.webp')]);
+ const s=new THREE.Scene(),SKY=LK&&woodDome(LK);if(LK){s.add(SKY.m);s.environment=SKY.env;s.environmentIntensity=LK.ei;s.fog=new THREE.FogExp2(LK.h,LK.fd)}else{await nightSky(s,{k:.35,rx:.5,ry:1,rz:.2});s.environment=env;s.environmentIntensity=1;s.fog=new THREE.FogExp2('#16213a',.0062)}
+ const md=V3(-.3,.42,-.86).normalize();if(LK)md.set(LK.d[0],0,LK.d[2]).normalize().setY(LK.le).normalize();else s.add(await moon(md,1500,40,.8));
+ const dl=new THREE.DirectionalLight(LK?LK.sc:'#aabdff',LK?LK.sk:1.2);dl.position.copy(md).multiplyScalar(LK?200:140);shadowFor(dl,70,V3(0,0,-4));dl.shadow.camera.far=400;dl.shadow.normalBias=.35;dl.shadow.bias=-.0005;if(LK){/* shadowFor() loses the direction when it is given a center, and the night above was lit that way */dl.position.copy(md).multiplyScalar(200).add(dl.target.position);dl.shadow.radius=3}s.add(dl,dl.target);s.add(LK?new THREE.HemisphereLight(LK.hs,LK.hg,LK.hk):new THREE.HemisphereLight('#5a6e98','#141a26',.62));
  const LAMP=V3(-7,0,2),WARD=V3(7,0,-3),U={uT:{value:0},uLamp:{value:LAMP},uWind:{value:0}};
  const base=(x,z)=>2.5*fbm(x*.012,z*.012)+ss(200,460,Math.hypot(x,z))*90*ridge(x*.004,z*.004,5);
  const cam=V3(14,0,32),seg=(x,z)=>{const t=clamp((x*cam.x+z*cam.z)/(cam.x*cam.x+cam.z*cam.z),0,4);return Math.hypot(x-cam.x*t,z-cam.z*t)};
@@ -2346,8 +2418,8 @@ BUILD.wood=async()=>{
   const tramp=Math.min(ss(2.2,4.2,Math.hypot(x-LAMP.x,z-LAMP.z)),ss(2.8,5.5,Math.hypot(x-WARD.x,z-WARD.z)));return y*(.35+.65*tramp)};
  const H=(x,z)=>base(x,z)+drift(x,z);
  /* fine snow terrain around the clearing, coarse beyond, tucked underneath */
- const sm=snowMat(N,U,SC);sm.customProgramCacheKey=()=>'snowscan';{const NW=170,cx=0,cz=-14,g=new THREE.PlaneGeometry(NW,NW,MB?190:300,MB?190:300);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i)));g.computeVertexNormals();
-  const gt=await tex('blend_wood.webp',{lin:1}),sg=gt?snowMat(N,U,SC):sm;if(gt){sg.customProgramCacheKey=()=>'snowscan';groundLight(sg,gt,[1,-2,44],{lamp:true})}const mesh=new THREE.Mesh(g,sg);mesh.receiveShadow=true;mesh.userData.ground=1;s.add(mesh);
+ const sm=snowMat(N,U,SC);sm.customProgramCacheKey=()=>'snowscan';if(LK)woodGlint(sm,GALE||HEAVY?.25:2.2);{const NW=170,cx=0,cz=-14,g=new THREE.PlaneGeometry(NW,NW,MB?190:300,MB?190:300);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i)));g.computeVertexNormals();
+  const gt=await tex('blend_wood.webp',{lin:1}),sg=gt?snowMat(N,U,SC):sm;if(gt){sg.customProgramCacheKey=()=>'snowscan';if(LK)woodGlint(sg,GALE||HEAVY?.25:2.2);groundLight(sg,gt,[1,-2,44],{lamp:true,tint:LK?LK.ao:undefined})}const mesh=new THREE.Mesh(g,sg);mesh.receiveShadow=true;mesh.userData.ground=1;s.add(mesh);
   const inN=(x,z)=>ss(cx-NW/2,cx-NW/2+10,x)*ss(cx+NW/2,cx+NW/2-10,x)*ss(cz-NW/2,cz-NW/2+10,z)*ss(cz+NW/2,cz+NW/2-10,z);
   const far=new THREE.PlaneGeometry(1200,1200,200,200);far.rotateX(-Math.PI/2);const fp=far.attributes.position;for(let i=0;i<fp.count;i++){const x=fp.getX(i),z=fp.getZ(i);fp.setY(i,base(x,z)+drift(x,z)*(1-inN(x,z))-1.2*inN(x,z))}far.computeVertexNormals();
   const fm=new THREE.Mesh(far,sm);fm.receiveShadow=true;s.add(fm)}
@@ -2359,32 +2431,38 @@ BUILD.wood=async()=>{
   scatter(MB?330:560,9000,0,-60,420,(x,z)=>{const d=Math.hypot(x,z);if(d<140||seg(x,z)<26)return null;return{x,z,y:base(x,z)-.3,s:4+R()*3,b:R()<.24?1:0,ry:R()*TAU}}).forEach(p=>far.push(p));
   const [nt,bt,vt]=await Promise.all([tex('fir_needles.webp'),tex('fir_bark.webp',{rep:1}),tex('fir_views.webp')]);
   if(STG&&nt){[nt,bt].forEach(t=>{t.flipY=false;t.needsUpdate=true});const fm=(map,leaf)=>{const m=new THREE.MeshStandardMaterial({map,roughness:.9,side:leaf?THREE.DoubleSide:THREE.FrontSide,alphaTest:leaf?.42:0,envMapIntensity:.5,vertexColors:true});
-    m.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 o=instanceMatrix[3].xyz;float k=.012*position.y*(.4+length(position.xz)*.35);transformed.x+=sin(uT*.8+o.x*.3+position.y*.7)*k;transformed.z+=cos(uT*.63+o.z*.3+position.x)*k;}');
+    m.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>',`#include <begin_vertex>\n{vec3 o=instanceMatrix[3].xyz;float k=${GALE?'.034':'.012'}*position.y*(.4+length(position.xz)*.35);transformed.x+=sin(uT*${GALE?'2.6':'.8'}+o.x*.3+position.y*.7)*k;transformed.z+=cos(uT*.63+o.z*.3+position.x)*k;}`);
      /* red holds the shade inside the crown, green how much snow lies there */
-     sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.8,.95,.95),vec3(.8,.86,.96)*(.75+.5*dot(diffuseColor.rgb,vec3(1.))),min(1.,vColor.g*.92+'+(leaf?'.22*vColor.r':'0.')+'))*mix(vColor.r,1.,.18);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.36,.46,.78)*.3;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.8,.95,.95),vec3(.8,.86,.96)*(.75+.5*dot(diffuseColor.rgb,vec3(1.))),min(1.,vColor.g*.92+'+(leaf?'.22*vColor.r':'0.')+'))*mix(vColor.r,1.,.18);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3('+(LK?LK.am.map(v=>(v*.55).toFixed(3)).join():'.36,.46,.78')+')*'+(LK?'1.':'.3')+';');
      if(leaf)sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>','{vec2 q=vMapUv*vec2(512.,1024.);float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+l*.1;}\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
-    m.customProgramCacheKey=()=>'fir'+leaf;return m},ml=fm(nt,1),mw=fm(bt,0);
+    m.customProgramCacheKey=()=>'fir'+leaf+(LK?TOD+GALE+HEAVY:'');return m},ml=fm(nt,1),mw=fm(bt,0);
    STG.scene.updateMatrixWorld(true);[0,1].forEach(b=>{const l=near.filter(p=>p.b===b);if(!l.length)return;STG.scene.traverse(o=>{if(!o.isMesh||!(o.name+(o.parent?.name||'')).includes('ab'[b]+'_'))return;const g=o.geometry.clone(),q=g.attributes.position,F=new Float32Array(q.count*3);/* the packed positions are 16-bit fractions: scaled in place they clip to a two-meter box */for(let i=0;i<q.count;i++){F[i*3]=q.getX(i);F[i*3+1]=q.getY(i);F[i*3+2]=q.getZ(i)}g.setAttribute('position',new THREE.BufferAttribute(F,3));g.applyMatrix4(o.matrixWorld);const leaf=/needles/.test(o.name+(o.parent?.name||''));
-     const im=new THREE.InstancedMesh(g,leaf?ml:mw,l.length);l.forEach((p,i)=>{_po.position.set(p.x,p.y,p.z);_po.rotation.set(0,p.ry,0);_po.scale.setScalar(p.s);_po.updateMatrix();im.setMatrixAt(i,_po.matrix)});im.castShadow=!MB;im.receiveShadow=true;im.computeBoundingSphere();
+     const im=new THREE.InstancedMesh(g,leaf?ml:mw,l.length);l.forEach((p,i)=>{_po.position.set(p.x,p.y,p.z);_po.rotation.set(0,p.ry,0);_po.scale.setScalar(p.s);_po.updateMatrix();im.setMatrixAt(i,_po.matrix)});im.castShadow=!MB&&!LK;im.receiveShadow=true;im.computeBoundingSphere();
      if(leaf)im.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:nt,alphaTest:.35,side:THREE.DoubleSide});s.add(im)})})}
   if(vt){vt.wrapS=vt.wrapT=THREE.ClampToEdgeWrapping;const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0]),3));g.setIndex([0,1,2,0,2,3]);far.sort((a,b)=>Math.hypot(a.x-VC.x,a.z-VC.z)-Math.hypot(b.x-VC.x,b.z-VC.z));
    const P=new Float32Array(far.length*4),Q=new Float32Array(far.length*3);far.forEach((p,i)=>{P.set([p.x,p.y,p.z,p.s],i*4);Q.set([p.ry,p.b,.86+R()*.28],i*3)});g.setAttribute('iP',new THREE.InstancedBufferAttribute(P,4));g.setAttribute('iQ',new THREE.InstancedBufferAttribute(Q,3));g.instanceCount=far.length;
-   const m=new THREE.ShaderMaterial({uniforms:{map:{value:vt},uL:{value:V3(LAMP.x,13,LAMP.z)},fogC:{value:s.fog.color},fogD:{value:s.fog.density}},vertexShader:`attribute vec4 iP;attribute vec3 iQ;varying vec2 vU;varying vec4 vC;varying vec3 vW;varying float vZ,vK;
+   const m=new THREE.ShaderMaterial({uniforms:{map:{value:vt},uL:{value:V3(LAMP.x,13,LAMP.z)},fogC:{value:s.fog.color},fogD:{value:s.fog.density},...(LK?{...SKY.W,uA:{value:V3(...LK.am)},uSc:{value:C(LK.sc).multiplyScalar(LK.sk)},uLk:{value:LK.lk/520},uLd:{value:md}}:{})},vertexShader:`attribute vec4 iP;attribute vec3 iQ;varying vec2 vU;varying vec4 vC;varying vec3 vW;varying float vZ,vK;
      void main(){vec2 d=normalize(cameraPosition.xz-iP.xz);vec2 sz=iQ.y>.5?vec2(5.484,11.05):vec2(3.692,6.017);vec3 w=iP.xyz+(vec3(d.y,0.,-d.x)*position.x*sz.x+vec3(0.,position.y*sz.y-.02*sz.y,0.))*iP.w;
       float a=(atan(d.x,d.y)-iQ.x)/6.2831853*8.;float f=floor(a);vC=vec4(mod(f,8.),mod(f+1.,8.),smoothstep(.38,.62,a-f),1.-iQ.y);vU=vec2(position.x+.5,position.y);vK=iQ.z;vW=w;vec4 mv=viewMatrix*vec4(w,1.);vZ=-mv.z;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`uniform sampler2D map;uniform vec3 uL,fogC;uniform float fogD;varying vec2 vU;varying vec4 vC;varying vec3 vW;varying float vZ,vK;
+    fragmentShader:`${LK?WOODSKY+'uniform vec3 uA,uSc,uLd;uniform float uLk;':''}uniform sampler2D map;uniform vec3 uL,fogC;uniform float fogD;varying vec2 vU;varying vec4 vC;varying vec3 vW;varying float vZ,vK;
      vec4 v(float i,vec2 gx,vec2 gy){return textureGrad(map,vec2((i+clamp(vU.x,.01,.99))/8.,(vC.w+clamp(vU.y,.004,.996))*.5),gx,gy);}
      void main(){vec2 u=vec2(vU.x/8.,vU.y*.5),gx=dFdx(u)*.8,gy=dFdy(u)*.8;vec4 c=mix(v(vC.x,gx,gy),v(vC.y,gx,gy),vC.z);vec2 q=u*vec2(2048.,1024.);float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));if(c.a*(1.+l*.25)<.42)discard;
-      vec3 e=uL-vW;float d2=dot(e,e);vec3 lit=vec3(.36,.46,.78)*(.5+.5*vU.y)*vK+vec3(1.,.55,.22)*520./(d2+40.)*.16;
+      vec3 e=uL-vW;float d2=dot(e,e);${LK?`
+      /* the picture of a tree is lit like a cone: its sunny side, its shaded side, and a bright edge when the sun stands behind it */
+      vec3 q3=vW-cameraPosition;float dd=length(q3);vec3 V=q3/dd,F=normalize(vec3(-V.x,0.,-V.z));float nx=vU.x*2.-1.;vec3 n=normalize(vec3(F.z,0.,-F.x)*nx+F*sqrt(max(1.-nx*nx,.04))+vec3(0.,.4,0.));
+      float sd=smoothstep(-.15,.95,dot(n,uLd)),hi=smoothstep(.0,.75,vU.y+(.5-uLd.y)*-.25),bk=pow(max(dot(V,uLd),0.),3.)*(.2+.8*smoothstep(.25,.95,abs(nx)))*smoothstep(.1,.9,vU.y);
+      vec3 li=uA*(.55+.6*vU.y)*vK+uSc*(sd*hi*.4+bk*.13)+vec3(1.,.55,.22)*520./(d2+40.)*.16*uLk;
+      gl_FragColor=vec4(mix(c.rgb*li,woodSky(normalize(vec3(V.x,max(V.y,0.),V.z))),woodFogK(dd,cameraPosition.y,vW.y)),1.);return;`:''}
+      vec3 lit=vec3(.36,.46,.78)*(.5+.5*vU.y)*vK+vec3(1.,.55,.22)*520./(d2+40.)*.16;
       gl_FragColor=vec4(mix(c.rgb*lit,fogC*mix(1.,.5,vU.y),(1.-exp(-fogD*fogD*vZ*vZ))*mix(1.,.86,vU.y)),1.);}`});
-   const im=new THREE.Mesh(g,m);im.frustumCulled=false;s.add(im)}}
+   const im=new THREE.Mesh(g,m);im.frustumCulled=false;s.add(im);if(LK&&LK.sk>.6)s.add(woodShade(woodCast(firsL,md),vt,md,H))}}
  const bare={update(){}};
  {const spots=[{x:-13,z:9,r:1.3},{x:-10.5,z:-6,r:.9},{x:13.5,z:-9,r:1.6},{x:22,z:-2,r:1.1},{x:-4,z:-12,r:1.05},{x:2.5,z:12.5,r:.5},{x:-18,z:20,r:1.4},{x:9.5,z:15,r:.55},{x:-24,z:-4,r:2.2},{x:28,z:-16,r:2}].filter(p=>seg(p.x,p.z)>(p.x*cam.x+p.z*cam.z>200?9:3));
   scatter(MB?10:18,3000,0,-20,70,(x,z)=>{const d=Math.hypot(x,z);if(d<16||seg(x,z)<(x*cam.x+z*cam.z>0?14:6))return null;return{x,z,r:.7+R()*R()*1.8}}).forEach(p=>spots.push(p));
   s.add(quarryRocks(QRG,spots,H,{snow:1,shadow:!MB,seed:31}))}
  /* the lamp-post and the wardrobe */
  const lamp=new THREE.Group();let lampLight=null;
- if(lampG){const sl=streetLamp(lampG,13);lamp.add(sl.obj);lampLight=new THREE.PointLight('#ffb566',520,90,1.95);lampLight.position.set(0,sl.head,0);lamp.add(lampLight);const gl=glowSprite('#ffc78a',.45,4.2,.75);gl.position.copy(lampLight.position);lamp.add(gl);U.uLamp.value=V3(LAMP.x,sl.head,LAMP.z)}
+ if(lampG){const sl=streetLamp(lampG,13);lamp.add(sl.obj);lampLight=new THREE.PointLight('#ffb566',520,90,1.95);lampLight.position.set(0,sl.head,0);lamp.add(lampLight);const gl=glowSprite('#ffc78a',.45,4.2,LK?LK.lg:.75);gl.position.copy(lampLight.position);lamp.add(gl);if(LK){sl.obj.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.emissive.set('#ffa75c');o.material.emissiveIntensity=LK.lm}});/* the air around it glows when there is snow or mist to light up */if(LK.lh){const hl=glowSprite('#ff9d48',.9,HALO,LK.lh);hl.position.copy(lampLight.position);hl.material.fog=gl.material.fog=false;lamp.add(hl)}}U.uLamp.value=V3(LAMP.x,sl.head,LAMP.z)}
  lamp.position.set(LAMP.x,H(LAMP.x,LAMP.z)-.25,LAMP.z);lamp.rotation.y=-.5;s.add(lit('wood','lamp',lamp,o=>o.isMesh&&o.castShadow));
  const wr=new THREE.Group(),PU={map:{value:PV0},uO:{value:0},uV:{value:new THREE.Vector2()},uT:U.uT},inner=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({uniforms:PU,transparent:true,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   /* the other side: a green valley at sundown. Far things follow the visitor's eye more than the near grass does, so it has depth */
@@ -2397,7 +2475,7 @@ BUILD.wood=async()=>{
   /* a soft cushion of snow on the top, sitting a few centimetres clear of the wood so the two never flicker */
   {const bb=new THREE.Box3().setFromObject(W0),wx=bb.max.x-bb.min.x,wz=bb.max.z-bb.min.z,cg2=new THREE.SphereGeometry(1,40,12,0,TAU,0,Math.PI/2),cp=cg2.attributes.position;for(let i=0;i<cp.count;i++){const x=cp.getX(i),z=cp.getZ(i),y=cp.getY(i);cp.setY(i,y*(.75+.25*SN(x*3.1,z*3.1))+.04*SN(x*9,z*9)*y)}cg2.computeVertexNormals();
    const cap=new THREE.Mesh(cg2,new THREE.MeshStandardMaterial({color:'#d6dfec',roughness:.95,envMapIntensity:.3}));cap.scale.set(wx*.5*.97,.2,wz*.5*.94);cap.position.set((bb.min.x+bb.max.x)/2,bb.max.y+.035,(bb.min.z+bb.max.z)/2);cap.receiveShadow=true;wr.add(cap)}}
- wr.position.set(WARD.x,H(WARD.x,WARD.z)-.12,WARD.z);wr.rotation.y=-.35;s.add(lit('wood','ward',wr,o=>o.castShadow));const fill=new THREE.DirectionalLight('#9fb3e6',.7);fill.position.set(30,18,50);s.add(fill);
+ wr.position.set(WARD.x,H(WARD.x,WARD.z)-.12,WARD.z);wr.rotation.y=-.35;s.add(lit('wood','ward',wr,o=>o.castShadow));const fill=new THREE.DirectionalLight(LK?LK.fc:'#9fb3e6',LK?LK.fk:.7);fill.position.set(30,18,50);s.add(fill);
  /* a little snow on top of the wardrobe */
  /* the far side stays on the far side: only its light and a few drifting seeds come through the doorway */
  const spill=new THREE.Group(),motes=snowPoints(MB?26:44,[-2.4,2.4,.3,6.5,-1.2,5],.13,.0);motes.material.color=hdr('#ffd98a',1.7);motes.material.blending=THREE.AdditiveBlending;
@@ -2427,7 +2505,14 @@ BUILD.wood=async()=>{
  s.add(melt);
  /* soft ground mist and the snowfall itself */
  const mists=[].map((y,i)=>{const mt2=mistTex();mt2.wrapS=mt2.wrapT=THREE.MirroredRepeatWrapping;const m=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshBasicMaterial({map:mt2,color:'#9fb3d9',transparent:true,opacity:.32-i*.1,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(0,base(0,-10)+y,-14);mt2.repeat.set(3,3);s.add(m);return m});
- const snowNear=snowfall(MB?900:1700,[-30,40,-1,22,-30,36],.09,U,rr),snowFar=snowfall(MB?900:1800,[-110,110,0,60,-130,40],.11,U,rr);s.add(snowNear,snowFar);
+ if(LK){/* a clear hour keeps a few glittering flakes; snow falls thick and slow; a blizzard streams sideways */
+  const q=GALE?{v:4.2,w:RM?[5,1.4]:[17,4.5],st:5,c:LK.sn}:HEAVY?{v:1.7,w:[.55,.2],c:LK.sn}:{v:.8,w:[.35,.1],c:LK.sn,l:.6},n=GALE||HEAVY?(MB?1300:4600):(MB?350:800),z=GALE?.17:HEAVY?.17:.07;
+  s.add(woodFlakes(n,[-20,36,-1,17,-2,48],z,U,rr,{...q,f:50}),woodFlakes(n,[-50,40,-1,30,-36,14],z*1.5,U,rr,{...q,f:100}));
+  const mt=mistTex();mt.wrapS=mt.wrapT=THREE.MirroredRepeatWrapping;
+  if(GALE)s.add(woodVeils(mt,U,LK.vc,[[0,6,-13,120,30,.55,.07],[4,5,9,90,22,.34,.11],...(MB?[]:[[-6,9,-32,150,40,.6,.05],[8,3,17,70,9,.4,.16]])]));
+  else if(LK.mi>.006)s.add(woodVeils(mt,U,LK.h,[[-6,2.6,-19,90,8,.5,.006,.3],[0,2.2,-9.5,70,5,.3,-.008,.2],...(MB?[]:[[-10,4,-34,120,12,.6,.005,.3]])]));
+  if(FAIR&&(TOD==='dawn'||TOD==='dusk'))s.add(woodRays(LK,U,SKY.W))}
+ else{const snowNear=snowfall(MB?900:1700,[-30,40,-1,22,-30,36],.09,U,rr),snowFar=snowfall(MB?900:1800,[-110,110,0,60,-130,40],.11,U,rr);s.add(snowNear,snowFar)}
  /* little things in the snow (see EGGS) */
  const eggs=[];
  {const g=new THREE.Group(),box=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.11,6),new THREE.MeshStandardMaterial({color:'#7a1f2b',roughness:.5,metalness:.2})),lid=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.04,6),new THREE.MeshStandardMaterial({color:'#c9a24a',roughness:.35,metalness:.7}));
@@ -2447,10 +2532,11 @@ BUILD.wood=async()=>{
  let elk=null;{const EG=await glb('elk.glb');if(EG){elk=stand(EG,7.8);elk.traverse(o=>{if(o.isMesh){o.material.color.set('#a39a90');o.frustumCulled=false;o.castShadow=!MB;o.receiveShadow=true;o.material.envMapIntensity=.5}});const x=-3.6,z=-11.5;elk.position.set(x,H(x,z)-.25,z);elk.rotation.y=-1.0;const hb=hitBall(3.6);hb.position.y=4.5;elk.add(hb);s.add(elk);
    await blendLight('wood',.7,{c:'#c3d0e6',y:H,h:.75});const mix=new THREE.AnimationMixer(EG.scene),A={};EG.animations.forEach(a=>A[a.name]=mix.clipAction(a));const idle=A.Stand_Breathing_01,eat=A.Stand_Eating_01;idle&&idle.play();elk.userData={mix,next:7,eating:false,flip(t){const [a,b]=this.eating?[eat,idle]:[idle,eat];if(!a||!b)return;b.reset().play();a.crossFadeTo(b,1.4);this.eating=!this.eating;this.next=t+(this.eating?10.6:6+R()*8)}};
    eggs.push({o:elk,id:'wood-elk',t:'An elk',m:'It looked up, decided you were harmless, and went back to digging for grass under the snow.',act(){const u=elk.userData;if(u.eating)u.flip(clock.elapsedTime)}})}}
+ if(LK)woodFog(s,SKY.W);
  const picks=[];wr.traverse(o=>{if(o.isMesh)picks.push(o)});
- return me={s,exposure:1.05,bloom:.5,near:.4,intro:{p:V3(24,10,50),t:V3(1.5,5.2,-2)},fov0:46,final:{p:V3(16,6.5,34),t:V3(1.5,5.6,-2)},pick:picks,eggs,open,move:tread,hf:H,credit:'Elk: '+SKF('Realistic Animated Elk 3D Model','realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7','WildMesh 3D')+' · Lamp: “Street Lamp Winter” by <a class="lnk" href="https://sketchfab.com/3d-models/street-lamp-winter-0436d29dd2c44b74a27d4aee5f031796" target="_blank" rel="noopener">Adam.White</a> · Wardrobe: “Antique Wooden Wardrobe” by <a class="lnk" href="https://sketchfab.com/3d-models/antique-wooden-wardrobe-a3c221e5504d40a8ba019f8f1bf5ab0e" target="_blank" rel="noopener">Kuutti Siitonen</a>, CC BY 4.0 · Trees: “Snow Trees Pack LOWPOLY” by <a class="lnk" href="https://sketchfab.com/3d-models/snow-trees-pack-lowpoly-8927ca8abbfc4871a029323480d1ad05" target="_blank" rel="noopener">EFX</a>, CC BY 4.0 · Snow: “Ground Snow 1” by <a class="lnk" href="https://sketchfab.com/3d-models/ground-snow-1-e340cd824bf04ab98dc51d7acdb45b55" target="_blank" rel="noopener">Alex Fedorov</a>, CC BY 4.0',hover(o){return null},click(){open()},
+ return me={s,exposure:LK?LK.xp:1.05,bloom:LK?LK.bl:.5,near:.4,intro:{p:V3(24,10,50),t:V3(1.5,5.2,-2)},fov0:46,final:{p:V3(16,6.5,34),t:V3(1.5,5.6,-2)},pick:picks,eggs,open,move:tread,hf:H,credit:'Elk: '+SKF('Realistic Animated Elk 3D Model','realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7','WildMesh 3D')+' · Lamp: “Street Lamp Winter” by <a class="lnk" href="https://sketchfab.com/3d-models/street-lamp-winter-0436d29dd2c44b74a27d4aee5f031796" target="_blank" rel="noopener">Adam.White</a> · Wardrobe: “Antique Wooden Wardrobe” by <a class="lnk" href="https://sketchfab.com/3d-models/antique-wooden-wardrobe-a3c221e5504d40a8ba019f8f1bf5ab0e" target="_blank" rel="noopener">Kuutti Siitonen</a>, CC BY 4.0 · Trees: “Snow Trees Pack LOWPOLY” by <a class="lnk" href="https://sketchfab.com/3d-models/snow-trees-pack-lowpoly-8927ca8abbfc4871a029323480d1ad05" target="_blank" rel="noopener">EFX</a>, CC BY 4.0 · Snow: “Ground Snow 1” by <a class="lnk" href="https://sketchfab.com/3d-models/ground-snow-1-e340cd824bf04ab98dc51d7acdb45b55" target="_blank" rel="noopener">Alex Fedorov</a>, CC BY 4.0',hover(o){return null},click(){open()},
   update(t,dt){U.uT.value=t;U.uWind.value=M.sx*1.5;bare.update(t);if(elk){const u=elk.userData;u.mix.update(dt);if(t>u.next)u.next===7&&t>20?u.next=t+5:u.flip(t)}swing(dt);if(opened){fall(motes,dt,t,.28,.1,.5);_lc.copy(camera.position);wr.worldToLocal(_lc);PU.uV.value.set(clamp(_lc.x/Math.max(_lc.z,4),-.3,.3),clamp((_lc.y-4.6)/Math.max(_lc.z,4),-.16,.16))}mists.forEach((m,i)=>{m.material.map.offset.set(t*.004*(i?1:-1),t*.0025)});
-   const fl=lamp.userData.flare!==undefined?Math.max(0,1-(t-lamp.userData.flare)/2.5):0;if(lampLight)lampLight.intensity=(520+Math.sin(t*7)*12)*(1+fl*1.4);
+   const fl=lamp.userData.flare!==undefined?Math.max(0,1-(t-lamp.userData.flare)/2.5):0;if(lampLight)lampLight.intensity=((LK?LK.lk:520)+Math.sin(t*7)*(LK?LK.lk*.023:12))*(1+fl*1.4);
    meltT.forEach(m=>{const b=m.burst!==undefined?Math.max(0,1-(t-m.burst)/3):0;m.g.material.opacity=.18+.14*Math.sin(t*1.6+m.ph)+b*.8})}}};
 /* how the Milky Way hangs over the Moon: its bright heart stands behind the constellations and the band leans to the right */
 const SKYQ=()=>{const z=(mob()?V3(.3,.62,-1):V3(.2,.5,-1)).normalize(),x=new THREE.Vector3().crossVectors(UP,z).normalize(),y=new THREE.Vector3().crossVectors(z,x);return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0,0,1),mob()?-1.02:-.62))};
