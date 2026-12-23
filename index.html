@@ -513,7 +513,7 @@ B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_contin
 B.cinema='cinema.glb';
 B.prologue='sun.glb parker.glb bh_disk.webp '+G;
 B.road=`road_${k||'r_'}a${innerWidth<820?'_m':s}.webp road_${k}pano${s}.webp road_r_da.bin${cl?'':` road_${k}f${innerWidth<820?'_m':s}.webp`} projector.glb anduril.glb elk.glb crate.glb Stork.glb road_fire${s}.webp`;
-B.candles=`castle${s}.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg blend_candles.bin ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_near.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
+B.candles=`castle${s}.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_near.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
 B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion.glb hall_lightmap${s}.webp ${G}${night?'':` hall_${cl?t:'sky'}${s}.webp`}`;
 B.wood='wardrobe.glb elk.glb firs.glb quarry.glb lamp.glb fir_views.webp fir_needles.webp fir_bark.webp snow_scan.webp snow_scan_n.webp dirt_color.jpg dirt_normal.jpg grass.jpg portal_valley.webp moon_near.webp blend_wood.webp blend_wood.bin'+(night?' '+G:'');
 B.observatory=`moon_lit${s}.webp moon_lit2${s}.webp moon_dust${s}.webp sky_mw${s}.webp moon_h${s}.bin moon_h2${s}.bin station${s}.glb armillary${s}.glb lander${s}.glb habitat.glb saturn_body${s}.webp saturn_clouds${s}.webp saturn_ring.webp blend_observatory.webp blend_observatory.bin moon_1024.jpg`;
@@ -1024,7 +1024,7 @@ function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await
    Desktop fetches every world in chapter order; phones (LITE) only the world they point at and the next chapter, to spare mobile data. */
 const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way.jpg'],
  get road(){return['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb',fireFile(),...roadPics()]},
- candles:[LITE?'castle_s.glb':'castle.glb','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_near.webp','blend_candles.bin'],
+ candles:[LITE?'castle_s.glb':'castle.glb','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_near.webp'],
  banners:['hall_baked.glb','banners.glb','dragon_eggs.glb','balerion.glb',LITE?'hall_lightmap_s.webp':'hall_lightmap.webp'],
  wood:['wardrobe.glb','elk.glb','firs.glb','fir_needles.webp','fir_bark.webp','fir_views.webp','quarry.glb','lamp.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','snow_scan.webp','snow_scan_n.webp','moon_near.webp','portal_valley.webp','blend_wood.webp','blend_wood.bin'],
  observatory:LITE?['sky_mw_s.webp','moon_lit_s.webp','moon_lit2_s.webp','moon_h_s.bin','moon_h2_s.bin','moon_dust_s.webp','station_s.glb','armillary_s.glb','habitat.glb','lander_s.glb','saturn_body_s.webp','saturn_clouds_s.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin','moon_1024.jpg']
