@@ -1713,6 +1713,8 @@ document.addEventListener('visibilitychange',()=>{if(SND.ctx&&SND.on){if(documen
 
 /* the visitor's own hour decides the light over the Raven Post (?hour=0–23 to look at another one) */
 const HOUR=(()=>{const q=/[?&]hour=(\d+)/.exec(location.search);return q?+q[1]%24:new Date().getHours()})(),TOD=HOUR<5||HOUR>=20?'night':HOUR<8?'dawn':HOUR<16?'day':'dusk';
+/* the weather of the day: the same for everyone who opens the book on that date, and clear most of the time. ?wx=storm|snow|clear picks one, ?hour=0-23 picks the time */
+const WX=(()=>{const q=/[?&]wx=(clear|storm|snow)/.exec(location.search);if(q)return q[1];const d=new Date(),h=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(h>>>8)%100;return k<64?'clear':k<82?'storm':'snow'})();
 
 /* ================= worlds ================= */
 const WORLDS={},BUILD={};
