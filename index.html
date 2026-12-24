@@ -2958,9 +2958,17 @@ function wardrobe(G,wood,carve,glow){const g=new THREE.Group(),doors=[],coats=[]
    through the open back of the wardrobe: every point is dropped unless the line of sight passes through that opening, and it is stored as if it
    stood just behind it, so the trees of the wood never cut into it. The land is a photograph (Hilly Terrain 01) laid over the shape of the hill */
 const FARZ=-.336,FARV=`uniform vec3 uE;varying vec3 vL,vZ,vC;void far(vec3 l){vL=l;vC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;vec4 v=modelViewMatrix*vec4(l,1.);vZ=vec3(v.z,projectionMatrix[2][2],projectionMatrix[3][2]);gl_Position=projectionMatrix*v;}`,
+/* grass: its depth is worked out at the corners (on the plane of the opening it runs straight, so nothing is lost) and a tuft that cannot be seen
+   through the opening is dropped whole. The graphics chip then skips the grass hidden behind nearer grass: a third off the whole frame */
+FARG=`void farG(vec3 l,vec3 o,float r){far(l);vec3 d=o-vC;float t=(${FARZ}-vC.z)/min(d.z,-.001);vec2 q=vC.xy+d.xy*t;r*=t;
+  if(vC.z<${FARZ}||abs(q.x)>.4655+r||q.y<.236-r||q.y>1.7255+r){gl_Position=vec4(2.,2.,2.,1.);return;}
+  d=l-vC;t=clamp((${FARZ}-vC.z)/min(d.z,-.001),0.,1.);float z=vZ.x*t-1.2*(1.-1./(1.+length(d)*.05));gl_Position.z=(vZ.y*z+vZ.z)/(-z)*gl_Position.w;}`,
 FARF=`uniform float uO,uX,uT;varying vec3 vL,vZ,vC;
  void gate(){vec3 d=vL-vC;float t=(${FARZ}-vC.z)/d.z;if(vL.z>${FARZ}||vC.z<${FARZ}||t>1.)discard;vec2 q=vC.xy+d.xy*t;if(abs(q.x)>.4655||q.y<.236||q.y>1.7255)discard;
-  float z=vZ.x*t-1.2*(1.-1./(1.+length(d)*.05));gl_FragDepth=.5+.5*(vZ.y*z+vZ.z)/(-z);}
+  #ifndef CORNERZ
+  float z=vZ.x*t-1.2*(1.-1./(1.+length(d)*.05));gl_FragDepth=.5+.5*(vZ.y*z+vZ.z)/(-z);
+  #endif
+ }
  vec3 dayl(vec3 c){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.22)*vec3(1.05,1.,.93);return c*(uO*uX)+vec3(1.,.78,.46)*uX*.9*sin(uO*3.14159)*uO;}`;
 function farSide(map,plants,E,U,MB){const rr=mkR(77),D2=Math.PI/180,HF=120,T0=46.8,VF=91.8,g=new THREE.Group(),U2={uE:{value:E},uO:{value:0},uX:{value:1},uT:U.uT,map:{value:map}};
  /* where the near hill ends, across the picture; beyond that edge the valley falls away */
@@ -2977,8 +2985,8 @@ function farSide(map,plants,E,U,MB){const rr=mkR(77),D2=Math.PI/180,HF=120,T0=46
  const N=MB?620:1700,cg=new THREE.BufferGeometry(),cp=[],cu=[],ci=[];[0,1.1].forEach((r,q)=>{for(let j=0;j<=2;j++)for(const x of[-.5,.5]){cp.push(Math.cos(r)*x,j/2,Math.sin(r)*x);cu.push(x+.5,j/2)}for(let j=0;j<2;j++){const o=q*6+j*2;ci.push(o,o+1,o+3,o,o+3,o+2)}});cg.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));cg.setAttribute('uv',new THREE.Float32BufferAttribute(cu,2));cg.setIndex(ci);
  const L=[];for(let n=0;L.length<N&&n<N*4;n++){const u=.5+(rr()-.5)*(.96),ee=edge(u),el=-61+(ee+60.6)*Math.pow(rr(),.62),p=at(u,el),d=Math.hypot(p.x-E.x,p.z-E.z);if(p.z>FARZ-.16||d>16)continue;const f=rr();L.push({p,uv:uv(u,Math.max(el,-44.5)),s:(.36+.22*rr())*(1+d*.045),c:f<.80?Math.floor(rr()*4):4+Math.floor(rr()*4),y:(rr()-.5)*1.1,ph:rr()*6.28})}
  L.sort((a,b)=>b.p.z-a.p.z);const ig=new THREE.InstancedBufferGeometry().copy(cg);ig.instanceCount=L.length;const ia=(n,k,f)=>ig.setAttribute(n,new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap(f)),k));ia('iP',4,l=>[l.p.x,l.p.y-.012,l.p.z,l.s]);ia('iQ',4,l=>[...l.uv,l.c,l.ph]);ia('iY',1,l=>[l.y]);
- const grass=new THREE.Mesh(ig,new THREE.ShaderMaterial({uniforms:{...U2,tP:{value:plants}},side:THREE.DoubleSide,vertexShader:FARV+`uniform float uT;attribute vec4 iP,iQ;attribute float iY;varying vec2 vUv,vG;varying float vH;void main(){float c=cos(iY),s=sin(iY);vec3 q=position;q.xz=mat2(c,-s,s,c)*q.xz;vH=position.y;
-   float w=sin(uT*1.5+iP.x*1.9+iP.z*1.3)+.5*sin(uT*3.3+iQ.w);q.x+=w*.07*vH*vH;q.z+=w*.03*vH*vH;vUv=vec2((mod(iQ.z,4.)+uv.x*.98+.01)/4.,(1.-floor(iQ.z/4.)+uv.y*.985+.003)/2.);vG=iQ.xy;far(iP.xyz+q*iP.w);}`,
+ const grass=new THREE.Mesh(ig,new THREE.ShaderMaterial({uniforms:{...U2,tP:{value:plants}},defines:{CORNERZ:1},side:THREE.DoubleSide,vertexShader:FARV+FARG+`uniform float uT;attribute vec4 iP,iQ;attribute float iY;varying vec2 vUv,vG;varying float vH;void main(){float c=cos(iY),s=sin(iY);vec3 q=position;q.xz=mat2(c,-s,s,c)*q.xz;vH=position.y;
+   float w=sin(uT*1.5+iP.x*1.9+iP.z*1.3)+.5*sin(uT*3.3+iQ.w);q.x+=w*.07*vH*vH;q.z+=w*.03*vH*vH;vUv=vec2((mod(iQ.z,4.)+uv.x*.98+.01)/4.,(1.-floor(iQ.z/4.)+uv.y*.985+.003)/2.);vG=iQ.xy;farG(iP.xyz+q*iP.w,iP.xyz+vec3(0.,.5*iP.w,0.),iP.w*.85);}`,
   fragmentShader:`uniform sampler2D map,tP;varying vec2 vUv,vG;varying float vH;${FARF}void main(){vec4 t=texture2D(tP,vUv);if(t.a<.42)discard;gate();float l=dot(t.rgb,vec3(.3,.59,.11));vec3 b=texture2D(map,vG).rgb;
    vec3 c=mix(b,b*vec3(1.25,1.12,.7),vH)*(.30+l*4.6)*(.62+.6*vH);float fl=smoothstep(.10,.26,t.r-t.b*1.6-.10)*smoothstep(1.02,1.35,t.r/max(t.g,.01));c=mix(c,t.rgb*2.1,fl);gl_FragColor=vec4(dayl(c),1.);}`}));
  /* butterflies over the grass, and seeds that catch the light */
@@ -3138,7 +3146,7 @@ BUILD.wood=async()=>{
    /* no snow falls inside the wardrobe */
    {const out=!(opened&&Math.abs(_lc.x)<.7&&_lc.z<.62&&_lc.z>-.4&&_lc.y<2);air.forEach(o=>o.visible=out);
     /* between the coats nothing of the wood is in sight, so it rests */
-    const deep=!out&&_lc.z<.36&&doorTo===1&&door===1;if(deep!==(me.deep||false)){me.deep=deep;if(deep)me.rest=s.children.filter(o=>o!==wr&&!o.isLight&&o.visible&&!o.isCamera);me.rest.forEach(o=>o.visible=!deep)}}mists.forEach((m,i)=>{m.material.map.offset.set(t*.004*(i?1:-1),t*.0025)});
+    const deep=!out&&_lc.z<.36&&doorTo===1&&door===1;if(deep!==(me.deep||false)){me.deep=deep;/* the lamp's light stays on even unseen: with one light less, every material here would have to be built again */if(deep){me.rest=[];const lay=o=>{if(o===wr||o.isLight||o.isCamera||!o.visible)return;let L=false;o.traverse(c=>{L=L||c.isLight});L?o.children.forEach(lay):me.rest.push(o)};s.children.forEach(lay)}me.rest.forEach(o=>o.visible=!deep)}}mists.forEach((m,i)=>{m.material.map.offset.set(t*.004*(i?1:-1),t*.0025)});
    const fl=lamp.userData.flare!==undefined?Math.max(0,1-(t-lamp.userData.flare)/2.5):0;if(lampLight)lampLight.intensity=((LK?LK.lk:520)+Math.sin(t*7)*(LK?LK.lk*.023:12))*(1+fl*1.4);
    meltT.forEach(m=>{const b=m.burst!==undefined?Math.max(0,1-(t-m.burst)/3):0;m.g.material.opacity=.18+.14*Math.sin(t*1.6+m.ph)+b*.8})}}};
 /* how the Milky Way hangs over the Moon: its bright heart stands behind the constellations and the band leans to the right */
