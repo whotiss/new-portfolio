@@ -1076,6 +1076,14 @@ let aWait=0,movedAt=0,poppedAt=0;function aNext(){if(busy||(CHI[mode]!==undefine
 /* Shaders: compileAsync prepares programs for the render target that is bound when it runs. The composer draws every scene into a
    render target (linear output, tone mapping in the output pass), so compile with that target bound, or each program compiles a
    second time, blocking, on the first frame. Then upload the scene's textures, so the reveal does not stall on them. */
+/* the library works out a surface's lighting directions one number at a time through three layers of calls; the same sums straight on the arrays take a fraction of the time */
+{const slow=THREE.BufferGeometry.prototype.computeVertexNormals;THREE.BufferGeometry.prototype.computeVertexNormals=function(){const pa=this.attributes.position,ix=this.index,old=this.attributes.normal;
+ if(!ix||!pa||pa.isInterleavedBufferAttribute||pa.normalized||pa.itemSize!==3||!(pa.array instanceof Float32Array)||old&&(old.isInterleavedBufferAttribute||old.normalized||!(old.array instanceof Float32Array)||old.count!==pa.count))return slow.call(this);
+ const P=pa.array,I=ix.array,n=ix.count,N=old?old.array:new Float32Array(P.length);N.fill(0);
+ for(let i=0;i+2<n;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,bx=P[b],by=P[b+1],bz=P[b+2],ux=P[c]-bx,uy=P[c+1]-by,uz=P[c+2]-bz,vx=P[a]-bx,vy=P[a+1]-by,vz=P[a+2]-bz,x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+  N[a]+=x;N[a+1]+=y;N[a+2]+=z;N[b]+=x;N[b+1]+=y;N[b+2]+=z;N[c]+=x;N[c+1]+=y;N[c+2]+=z}
+ for(let i=0;i<N.length;i+=3){const l=1/(Math.sqrt(N[i]*N[i]+N[i+1]*N[i+1]+N[i+2]*N[i+2])||1);N[i]*=l;N[i+1]*=l;N[i+2]*=l}
+ if(old)old.needsUpdate=true;else this.setAttribute('normal',new THREE.BufferAttribute(N,3))};THREE.BufferGeometry.prototype.computeVertexNormals.slow=slow}
 /* long work is done in slices of a few milliseconds, so whatever is moving on the screen keeps moving */
 let brT=0;const breathe=()=>performance.now()-brT<(shut&&making?60:14)?null:new Promise(q=>setTimeout(()=>{brT=performance.now();q()}));
 /* A picture is unpacked by the page's own thread at the moment it goes to the graphics chip: a tenth of a second and more for each big one, and everything
