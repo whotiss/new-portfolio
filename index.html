@@ -696,7 +696,7 @@ const WC={prologue:'#ffb877',road:'#d9b98f',candles:'#0a0e1f',banners:'#c9d3de',
 /* ================= renderer ================= */
 const glc=$('#gl');let renderer=null,composer,rp,bloom,fxaa,maxAniso=1;
 const TOUCH=matchMedia('(pointer:coarse)').matches,LITE=(TOUCH||innerWidth<820)&&!/[?&]hq/.test(location.search);
-try{renderer=new THREE.WebGLRenderer({canvas:glc,antialias:!LITE,powerPreference:'high-performance'})}catch(e){console.warn('WebGL unavailable',e)}
+try{renderer=new THREE.WebGLRenderer({canvas:glc,antialias:false/* only the finished, flat picture is drawn on the canvas; the worlds get their smooth edges in the composer */,powerPreference:'high-performance'})}catch(e){console.warn('WebGL unavailable',e)}
 const GL=!!renderer;
 const camera=new THREE.PerspectiveCamera(40,W/H,.1,9000);camera.layers.enable(1);
 let DPR=Math.min(devicePixelRatio||1,LITE?1.3:1.5);const DPR0=DPR;
@@ -704,9 +704,23 @@ if(GL){
  renderer.setPixelRatio(DPR);renderer.setSize(W,H);
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
  /* asking the driver for each shader's log makes it wait for the compile: only while debugging */renderer.debug.checkShaderErrors=/[?&]debug/.test(location.search);renderer.shadowMap.enabled=true;renderer.shadowMap.type=LITE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
- composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:LITE?0:4}));composer.setPixelRatio(DPR);composer.setSize(W,H);rp=new RenderPass(new THREE.Scene(),camera);composer.addPass(rp);
- composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',/* reads the bits: Direct3D compiles isnan() away, and one broken pixel is enough for the bloom to print a square */fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);uvec4 b=floatBitsToUint(c)&uvec4(0x7f800000u);if(b.r==0x7f800000u||b.g==0x7f800000u||b.b==0x7f800000u||b.a==0x7f800000u)c=vec4(0.,0.,0.,1.);gl_FragColor=clamp(c,vec4(0.),vec4(12.));}'}));
- bloom=new UnrealBloomPass(new THREE.Vector2(W,H),.4,.55,.9);composer.addPass(bloom);composer.addPass(new OutputPass());
+ composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType}));composer.setPixelRatio(DPR);composer.setSize(W,H);rp=new RenderPass(new THREE.Scene(),camera);composer.addPass(rp);
+ /* a world may add soft things at half the size (s.userData.half): the depth of the picture tells them what stands in front */
+ if(!LITE)composer.renderTarget2.depthTexture=new THREE.DepthTexture(1,1);
+ {const f=rp.render;rp.render=function(r,wb,rb,...a){f.call(this,r,wb,rb,...a);const h=this.scene.userData.half;if(h&&!LITE&&qLevel>=2&&rb===composer.renderTarget2)h(r,rb)}}
+ /* One step does what took four: it cleans the picture of broken pixels, adds the glow, maps the tones. (It reads the bits: Direct3D compiles isnan()
+    away, and one broken pixel is enough for the bloom to print a square.) The glow itself is made at half size, so only this step runs over every pixel */
+ const CLEAN='vec4 clean(vec4 c){uvec4 b=floatBitsToUint(c)&uvec4(0x7f800000u);if(b.r==0x7f800000u||b.g==0x7f800000u||b.b==0x7f800000u||b.a==0x7f800000u)c=vec4(0.,0.,0.,1.);return clamp(c,vec4(0.),vec4(12.));}';
+ bloom=new UnrealBloomPass(new THREE.Vector2(W,H),.4,.55,.9);bloom.materialHighPassFilter.fragmentShader=CLEAN+bloom.materialHighPassFilter.fragmentShader.replace('texture2D( tDiffuse, vUv )','clean(texture2D( tDiffuse, vUv ))');
+ bloom.render=function(r,wb,rb){r.getClearColor(this._oldClearColor);this.oldClearAlpha=r.getClearAlpha();const ac=r.autoClear,Q=this.fsQuad,draw=(m,t)=>{Q.material=m;r.setRenderTarget(t);Q.render(r)};r.autoClear=false;
+  this.highPassUniforms.tDiffuse.value=rb.texture;this.highPassUniforms.luminosityThreshold.value=this.threshold;draw(this.materialHighPassFilter,this.renderTargetBright);let I=this.renderTargetBright;
+  for(let i=0;i<this.nMips;i++){const m=this.separableBlurMaterials[i],u=m.uniforms;u.colorTexture.value=I.texture;u.direction.value=UnrealBloomPass.BlurDirectionX;draw(m,this.renderTargetsHorizontal[i]);u.colorTexture.value=this.renderTargetsHorizontal[i].texture;u.direction.value=UnrealBloomPass.BlurDirectionY;draw(m,I=this.renderTargetsVertical[i])}
+  const u=this.compositeMaterial.uniforms;u.bloomStrength.value=this.strength;u.bloomRadius.value=this.radius;u.bloomTintColors.value=this.bloomTintColors;draw(this.compositeMaterial,this.renderTargetsHorizontal[0]);r.autoClear=ac};
+ composer.addPass(bloom);
+ const outP=new OutputPass(),oM=outP.material,es3=(t,v)=>t.replace(/\battribute\b/g,'in').replace(/\bvarying\b/g,v).replace(/\btexture2D\b/g,'texture').replace(/\bgl_FragColor\b/g,'oCol');
+ oM.glslVersion=THREE.GLSL3;oM.uniforms.tBloom={value:bloom.renderTargetsHorizontal[0].texture};oM.uniforms.uGlow={value:1};oM.vertexShader=es3(oM.vertexShader,'out');
+ oM.fragmentShader=es3(oM.fragmentShader,'in').replace('uniform sampler2D tDiffuse;','uniform sampler2D tDiffuse,tBloom;uniform float uGlow;out vec4 oCol;'+CLEAN).replace('oCol = texture( tDiffuse, vUv );','oCol=clean(texture(tDiffuse,vUv));vec4 gl=texture(tBloom,vUv);oCol.rgb+=gl.rgb*gl.a*uGlow;');
+ {const f=outP.render;outP.render=function(...a){oM.uniforms.uGlow.value=bloom.enabled?1:0;f.apply(this,a)}}composer.addPass(outP);
  /* FXAA stands in for MSAA once adaptive quality drops it (see applyQ) */
  fxaa=new ShaderPass(FXAAShader);fxaa.enabled=false;composer.addPass(fxaa);
  maxAniso=renderer.capabilities.getMaxAnisotropy();
@@ -744,13 +758,13 @@ float dropD(vec2 p){return rr(p-gD.xy,gD.zw,min(gD.z,gD.w));}
 float shape(vec2 p){float s=rr(p,gH,gR);if(gK>0.)s=melt(dropD(p),s,gK);return s;}
 float dim(float k){return pow(clamp(k,0.,1.),1./2.2);}
 vec3 dim(vec3 k){return pow(clamp(k,0.,1.),vec3(1./2.2));}
-vec3 back(vec2 l,float lod){vec2 s=(gC+l*gU)/uRes;return textureLod(tBack,clamp(vec2(s.x,1.-s.y),vec2(.0005),vec2(.9995)),lod).rgb;}
+/* tBack is the picture at half size, which is its own first blur step */vec3 back(vec2 l,float lod){vec2 s=(gC+l*gU)/uRes;return textureLod(tBack,clamp(vec2(s.x,1.-s.y),vec2(.0005),vec2(.9995)),max(lod-1.,0.)).rgb;}
 float height(vec2 p,float bevel){float t=pow(clamp(-shape(p)/bevel,0.,1.),1./1.4);return sqrt(1.-(1.-t)*(1.-t));}
 void main(){
- vec3 base=texture2D(tBack,vUv).rgb;vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+ /* the picture is already on the screen: this gives what to add (rgb) and how much of the picture to take away (a) */vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
  int k=-1;float best=1e9;
  for(int i=0;i<${LGN};i++){if(float(i)>=uN)break;vec4 r=uR[i];vec2 hb=max(r.zw,abs(uD[i].xy)+uD[i].zw);float d=rr(px-r.xy,hb,min(hb.x,hb.y))-95.*uP[i].y;if(d<0.&&d<best){best=d;k=i;}}
- if(k<0){gl_FragColor=vec4(base,1.);return;}
+ if(k<0)discard;
  vec4 R=uR[k],P=uP[k],L=uL[k],E=uE[k];gU=P.y;gC=R.xy;gH=R.zw/gU;gR=P.x/gU;gD=uD[k]/gU;gK=E.x/gU;
  float alpha=P.z,press=P.w,pc=clamp(press,0.,1.),drop=E.y,lift=L.w;
  vec2 local=(px-gC)/gU;float dist=shape(local);
@@ -760,9 +774,9 @@ void main(){
  float vFade=smoothstep(-.1,.9,ny)*.92+.08,outside=smoothstep(-4.,14.,dist);
  float nearS=1.-smoothstep(-6.,shSoft,shape(local-vec2(0.,shOff))),farS=1.-smoothstep(-10.,shSoft*1.5,shape(local-vec2(0.,shOff*1.6)));
  float sh=clamp((nearS+farS)*shAmt*vFade*outside,0.,.85);
- vec3 outsideCol=base*dim(1.-sh);
+ float left0=dim(1.-sh);
  float aa=clamp(fwidth(dist),1e-4,3.)/* capped: at the edge of the shadow the neighbor pixel is not glass and the slope runs wild, which drew a dashed line */,mask=1.-smoothstep(-aa,aa,dist);
- if(mask<=0.){gl_FragColor=vec4(mix(base,outsideCol,alpha),1.);return;}
+ if(mask<=0.){gl_FragColor=vec4(0.,0.,0.,alpha*(1.-left0));return;}
  /* surface from the bevel height field */
  float bevel=mix(50.4,62.,pc),e=1.25,h=height(local,bevel);
  vec2 grad=vec2(height(local+vec2(e,0.),bevel)-h,height(local+vec2(0.,e),bevel)-h)/e;
@@ -805,26 +819,32 @@ void main(){
  /* the bright line on the very edge, upper left and lower right */
  float toLight=abs(dir.x+dir.y),along=max(-dist,0.)/(1.22*uDpr/gU*sqrt(max(1.,toLight)));
  if(along<1.)glass=mix(glass,vec3(1.),.5*pow(min(1.,toLight),1.5)*(1.-pow(along,1.5)));
- vec3 col=mix(outsideCol,clamp(glass,0.,1.),mask);
- gl_FragColor=vec4(mix(base,col,alpha),1.);
+ gl_FragColor=vec4(clamp(glass,0.,1.)*mask*alpha,alpha*(1.-left0*(1.-mask)));
 }`;
 const LG={mat:null,pass:null,st:new WeakMap(),hov:-1,mx:0,over:false,items:null};
 if(GL){
  const v4=()=>Array.from({length:LGN},()=>new THREE.Vector4());
- const mat=new THREE.ShaderMaterial({uniforms:{tBack:{value:null},uRes:{value:new THREE.Vector2(1,1)},uN:{value:0},uDpr:{value:1},uFrost:{value:.24},uBlur:{value:1.7},uTint:{value:new THREE.Vector3(.06,.075,.13)},uR:{value:v4()},uP:{value:v4()},uL:{value:v4()},uD:{value:v4()},uE:{value:v4()}},vertexShader:LGV,fragmentShader:LGF,depthTest:false,depthWrite:false});
- class GlassPass extends Pass{
-  constructor(){super();this.rt=new THREE.WebGLRenderTarget(1,1,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});
-   this.cq=new FullScreenQuad(new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:LGV,fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=texture2D(t,vUv);}',depthTest:false,depthWrite:false}));this.q=new FullScreenQuad(mat)}
-  setSize(w,h){this.rt.setSize(w,h);mat.uniforms.uRes.value.set(w,h)}
-  render(r,wb,rb){this.cq.material.uniforms.t.value=rb.texture;r.setRenderTarget(this.rt);this.cq.render(r);mat.uniforms.tBack.value=this.rt.texture;r.setRenderTarget(this.renderToScreen?null:wb);this.q.render(r)}}
- const pass=new GlassPass();pass.enabled=false;composer.addPass(pass);mat.toneMapped=pass.cq.material.toneMapped=false;
+ const mat=new THREE.ShaderMaterial({uniforms:{tBack:{value:null},uRes:{value:new THREE.Vector2(1,1)},uN:{value:0},uDpr:{value:1},uFrost:{value:.24},uBlur:{value:1.7},uTint:{value:new THREE.Vector3(.06,.075,.13)},uR:{value:v4()},uP:{value:v4()},uL:{value:v4()},uD:{value:v4()},uE:{value:v4()}},vertexShader:LGV,fragmentShader:LGF,depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
+ /* The picture goes straight to the screen and the glass is laid over it, only where there is any. It used to be the last step over the whole
+    window, with the finished picture kept in a buffer and copied out, for a few small buttons.
+    What the glass bends is the picture at half size, taken from the step before the last; when there is no such step (no FXAA) a plain copy is added */
+ const pass={enabled:false,rt:new THREE.WebGLRenderTarget(1,1,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false}),q:new FullScreenQuad(mat),
+   cq:new FullScreenQuad(new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:LGV,fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=texture2D(t,vUv);}',depthTest:false,depthWrite:false})),
+   render(r,tex){const pr=r.getPixelRatio(),w=Math.floor(W*pr),hh=Math.floor(H*pr),U=mat.uniforms,B=[],a=Math.ceil(w/2),b=Math.ceil(hh/2);if(this.rt.width!==a||this.rt.height!==b)this.rt.setSize(a,b);U.uRes.value.set(w,hh);
+    for(let i=0;i<U.uN.value;i++){const R=U.uR.value[i],d=U.uD.value[i],g=95*U.uP.value[i].y+2,x=Math.max(R.z,Math.abs(d.x)+d.z)+g,y=Math.max(R.w,Math.abs(d.y)+d.w)+g;let b=[R.x-x,R.y-y,R.x+x,R.y+y];
+     for(let k=0;k<B.length;k++){const c=B[k];if(b[0]<c[2]&&c[0]<b[2]&&b[1]<c[3]&&c[1]<b[3]){b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[2]),Math.max(b[3],c[3])];B.splice(k,1);k=-1}}B.push(b)}
+    const ac=r.autoClear;r.autoClear=false;this.cq.material.uniforms.t.value=tex;r.setRenderTarget(this.rt);this.cq.render(r);U.tBack.value=this.rt.texture;r.setRenderTarget(null);
+    r.setScissorTest(true);for(const b of B){r.setScissor(b[0]/pr,(hh-b[3])/pr,(b[2]-b[0])/pr,(b[3]-b[1])/pr);this.q.render(r)}r.setScissorTest(false);r.autoClear=ac}};
+ const cpy=new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:LGV,fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){gl_FragColor=texture2D(tDiffuse,vUv);}'});cpy.material.toneMapped=false;cpy.enabled=false;composer.addPass(cpy);
+ {const f=composer.render;composer.render=function(dt){const on=pass.enabled&&this.renderToScreen;cpy.enabled=on&&!fxaa.enabled;f.call(this,dt);if(on)/* the last step swapped the buffers: what it read is now the one to write */pass.render(this.renderer,this.writeBuffer.texture)}}
+ mat.toneMapped=pass.cq.material.toneMapped=false;
  LG.mat=mat;LG.pass=pass;
  /* see preShade: every step of the picture, in the order it is needed. The output step is written for one tone mapping, which two places change */
- const rt=composer.renderTarget1,q=m=>new THREE.Mesh(pass.q._mesh.geometry,m),[,clampP,,out]=composer.passes;fxaa.material.toneMapped=false;
+ const rt=composer.renderTarget1,q=m=>new THREE.Mesh(pass.q._mesh.geometry,m),[,,out]=composer.passes;fxaa.material.toneMapped=false;
  LG.pre=tm=>{const t0=renderer.toneMapping,b=out.renderToScreen;try{renderer.toneMapping=tm;out.renderToScreen=false;if(out._toneMapping!==tm){out._outputColorSpace=renderer.outputColorSpace;out._toneMapping=tm;out.material.defines={SRGB_TRANSFER:'',...(tm===THREE.ACESFilmicToneMapping?{ACES_FILMIC_TONE_MAPPING:''}:{})};out.material.needsUpdate=true}preShade(q(out.material),rt)}finally{renderer.toneMapping=t0;out.renderToScreen=b}};
  /* three.js turns a sky picture into a cube with a shader it throws away each time: catch it once and keep it */
  try{let k=null;const cr=new THREE.WebGLCubeRenderTarget(1);cr.fromEquirectangularTexture({getRenderTarget(){},getActiveCubeFace(){},getActiveMipmapLevel(){},setRenderTarget(){},coordinateSystem:THREE.WebGLCoordinateSystem,xr:{},render(m){k=m.clone()}},new THREE.Texture());if(k)preShade(q(LG.cube=k.material),rt)}catch(e){}
- [clampP.material,bloom.materialHighPassFilter,...bloom.separableBlurMaterials,bloom.compositeMaterial,bloom.blendMaterial,pass.cq.material,fxaa.material].forEach(m=>preShade(q(m),rt));LG.pre(renderer.toneMapping);preShade(q(mat));
+ [bloom.materialHighPassFilter,...bloom.separableBlurMaterials,bloom.compositeMaterial,pass.cq.material,cpy.material,fxaa.material].forEach(m=>preShade(q(m),rt));LG.pre(renderer.toneMapping);preShade(q(mat));
 }
 /* haptics. Android: the Vibration API. iPhone: Safari plays the Taptic Engine only for a real tap on an <input type=checkbox switch>,
    so each glass control carries a transparent label over itself wired to a hidden switch; the tap lands on the label, toggles the
@@ -881,7 +901,9 @@ function lgState(el){let s=LG.st.get(el);if(s)return s;s={hx:S0(),hy:S0(),pr:S0(
   el.addEventListener('click',e=>{if(performance.now()-(s.left||0)<450)e.stopPropagation()},true);
   el.addEventListener('contextmenu',e=>e.preventDefault())}
  return s}
-function effOp(el){let o=1;for(let e=el;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden')return 0;o*=+c.opacity;if(o<.01)return 0}return o}
+/* the buttons share most of their parents: each element is asked for its style once a frame */
+const opM=new Map();function effOp(el){if(!el||el===document.body)return 1;let o=opM.get(el);if(o===undefined){const c=getComputedStyle(el);o=c.display==='none'||c.visibility==='hidden'?0:+c.opacity;if(o>=.01)o*=effOp(el.parentElement);if(o<.01)o=0;opM.set(el,o)}return o}
+let lgL=[],lgT=0,lgK='';const lgAll=()=>{const n=performance.now(),k=mode+busy+popped;if(n>lgT||k!==lgK){lgT=n+200;lgK=k;lgL=$$(LGSEL)}return lgL};
 const hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
 const LGSEL='#dock .in, .top .btn, #cover .btn, #stage .chip, .sheet .nav button, .sheet .btn';
 /* measuring the buttons asks the page for their place and style, so it is done every frame only while something moves or is being used,
@@ -892,7 +914,7 @@ function glassIdle(dt){gDt+=dt;if(busy||!popped&&CHI[mode]!==undefined)gStir();i
 function glassFrame(dt){
  const U=LG.mat?LG.mat.uniforms:null,pr=GL?renderer.getPixelRatio():1,chap=CHI[mode]!==undefined;
  const sheet=chap?$('#chapter .sheet'):null,sr=sheet?sheet.getBoundingClientRect():null;let n=0;
- for(const el of $$(LGSEL)){const s=lgState(el),dock=s.dock,op=effOp(el);
+ opM.clear();for(const el of lgAll()){if(!el.isConnected)continue;const s=lgState(el),dock=s.dock,op=effOp(el);
   if(op<.01){s.a=0;s.hover=s.down=false;el.classList.remove('lg');if(!dock)el.style.scale='';continue}
   const r=el.getBoundingClientRect();
   /* WebGL glass where the 3D frame is what lies behind; the CSS glass wherever page content does */
@@ -941,15 +963,20 @@ const HQ=location.search.includes('hq');
    itself a stall (shadows off recompiles every shader). A slow frame counts at most 60 ms, so only sustained slowness lowers quality. */
 let qHold=true;
 /* steps, cheapest loss first (measured on an integrated GPU): 1 MSAA off, FXAA on (MSAA on the half-float target was half the
-   frame); 2 pixel ratio 1.15; 3 pixel ratio 1 and no shadows; 4 no bloom. Phones start without MSAA, so they skip step 1. */
-const shadowsOn=()=>qLevel<3;
-function wantDPR(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);/* the cinema has MSAA on phones at every step, so its steps can be small: a big one showed as a jump in the ceiling's lines */if(LITE&&qKey==='cinema')return Math.min(d,[1.7,1.7,1.6,1.5,1.4][l]);/* so does Hogwarts: thin spires, trees and roof slates against a bright sky fell apart into blocks at 1 to 1.3 */if(LITE&&qKey==='candles')return Math.min(d,[1.9,1.9,1.65,1.45,1.3][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5));return Math.min(DPR0,l>=3?1:l>=2?1.15:DPR0)}
+   frame); 2 pixel ratio 1.15, reflections every other frame, shadows every third, light shafts at half size; 3 pixel ratio 1, reflections every third frame, fewer sheets in the shafts; 4 pixel ratio .85. (Phones: no shadows from 3 on.) The glow stays: it is cheap now, and the worlds look dead without it. Phones start without MSAA, so they skip step 1. */
+const shadowsOn=()=>!LITE||qLevel<3;/* a computer keeps them: drawn every third frame they cost next to nothing, and taking them away means new shaders for everything */
+const GPU=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER))}catch(e){return ''}})();
+/* a graphics chip that shares the computer's memory: MSAA alone took the worlds from 30 to 60 ms a frame on one, so they open two steps down instead of stuttering through the fly-in first */
+const SHARED=!LITE&&/Intel|Radeon(\(TM\))? Graphics|Radeon(\(TM\))? Vega|UHD|Iris|Adreno|Mali|SwiftShader|Basic Render/i.test(GPU)&&!/Arc/.test(GPU);
+/* a budget in millions of pixels per level: the steps are ratios, and on a large or 4K screen even a low ratio is several times the work of a laptop's */
+const PXW=SHARED?[4.2,3.2,2.1,1.6,1.2]:[9,8.3,4.5,2.8,1.8],PXB=SHARED?[4.2,4.2,3.2,2.4,1.8]:[9,8.3,6,4,2.6],fitPx=(r,mp,lo)=>LITE?r:Math.min(r,Math.max(lo,Math.sqrt(mp*1e6/(W*H))));
+function wantDPR(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);/* the cinema has MSAA on phones at every step, so its steps can be small: a big one showed as a jump in the ceiling's lines */if(LITE&&qKey==='cinema')return Math.min(d,[1.7,1.7,1.6,1.5,1.4][l]);/* so does Hogwarts: thin spires, trees and roof slates against a bright sky fell apart into blocks at 1 to 1.3 */if(LITE&&qKey==='candles')return Math.min(d,[1.9,1.9,1.65,1.45,1.3][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):fitPx(l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5)),PXB[l],.85);return fitPx(Math.min(DPR0,l>=4?.85:l>=3?1:l>=2?1.15:DPR0),PXW[l],.7)}
 function setDPR(r){if(Math.abs(renderer.getPixelRatio()-r)<.01)return;renderer.setPixelRatio(r);composer.setPixelRatio(r)}
 function applyQ(live){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;
  /* the cinema on phones: the thin light strips of the ceiling crawled as the camera came in, so its picture gets real edge smoothing too. Only
-    renderTarget2 has it, which halves the memory; loop() makes sure the scene is always drawn into that one */
- [composer.renderTarget1,composer.renderTarget2].forEach(t=>{const n=LITE&&qKey==='cinema'&&t===composer.renderTarget2?4:ms;if(t.samples!==n){t.samples=n;t.dispose()}});
- fxaa.enabled=LITE?qKey==='candles'||(qKey==='observatory'||qKey==='prologue')&&l<4:l>=1;DPR=wantDPR();if(live&&curW&&scene===curW.s&&renderer.shadowMap.enabled!==shadowsOn())shadowSwap(curW.s);else renderer.shadowMap.enabled=shadowsOn();bloom.enabled=l<4;
+    renderTarget2 is ever smoothed: loop() makes sure the scene is always drawn into that one, and the flat steps after it have no edges to smooth */
+ {const t=composer.renderTarget2,n=LITE&&qKey==='cinema'?4:ms;if(t.samples!==n){t.samples=n;t.dispose()}}
+ fxaa.enabled=LITE?qKey==='candles'||(qKey==='observatory'||qKey==='prologue')&&l<4:l>=1;DPR=wantDPR();if(live&&curW&&scene===curW.s&&renderer.shadowMap.enabled!==shadowsOn())shadowSwap(curW.s);else renderer.shadowMap.enabled=shadowsOn();bloom.enabled=true;
  setDPR(DPR)}
 /* shadows on or off is another shader for everything in the world. Changed at once, a phone stood still for seconds while they were made; so
    the new set is ordered first, the old one goes on drawing, and they change places when all are ready */
@@ -959,23 +986,25 @@ let swapN=0;function shadowSwap(s){const n=++swapN,on=shadowsOn(),was=renderer.s
 /* quality is kept per view (the book, each world): one heavy world no longer lowers the others. The level a device settles on is
    remembered, so the next visit starts there instead of stuttering, and each view's level is set behind the veil as it loads. */
 const QS=(()=>{try{return window.localStorage}catch(e){return null}})();
-const QL=(()=>{try{return JSON.parse((QS&&QS.getItem('atlasQ5'))||'{}')||{}}catch(e){return {}}})();let qKey='book';
+const QL=(()=>{try{return JSON.parse((QS&&QS.getItem('atlasQ6'))||'{}')||{}}catch(e){return {}}})();let qKey='book';
 /* the best level each view may use. The book skips MSAA: on an integrated GPU it doubled the frame time, and drawing at a higher resolution (bookDPR) does more for small type */
-const GPU=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER))}catch(e){return ''}})();
-/* a graphics chip that shares the computer's memory: MSAA alone took the worlds from 30 to 60 ms a frame on one, so they open two steps down instead of stuttering through the fly-in first */
-const SHARED=!LITE&&/Intel|Radeon(\(TM\))? Graphics|Radeon(\(TM\))? Vega|UHD|Iris|Adreno|Mali|SwiftShader|Basic Render/i.test(GPU)&&!/Arc/.test(GPU);
 const qBest=k=>LITE?0:k==='book'||SHARED?1:0,qOpen=k=>LITE?0:k==='book'?1:SHARED?2:1;
 const qFloor={};let qLoad=0,qFast=0,qTry=0;
-function setQ(k){qKey=k;const l=HQ?0:Math.min(4,Math.max(QL[k]??qOpen(k),qFloor[k]||0,qBest(k)));qLevel=l;applyQ();ftAvg=16;qLoad=qFast=qTry=0}
-/* models and pictures arriving in the background make frames late too, so nothing is judged while they do (for at most 40 s a view).
+function setQ(k){qKey=k;qFrom=-1;const l=HQ?0:Math.min(4,Math.max(QL[k]??qOpen(k),qFloor[k]||0,qBest(k)));qLevel=l;applyQ();ftAvg=16;qLoad=qFast=qTry=0}
+/* while models and pictures arrive in the background (for at most 40 s a view) only a clearly slow picture lowers the level, and that is not remembered.
    A level can also be won back: after ten quick seconds the next one up gets a try, once; if it proves too slow it is dropped for the visit */
 const loadingNow=()=>pend>done||mRun||(aRun&&AQ.length>0);
-function qSave(){QL[qKey]=qLevel;try{QS&&QS.setItem('atlasQ5',JSON.stringify(QL))}catch(e){}}
-function qualityTick(dt){if(HQ)return;if(busy||qHold){qT=Math.min(qT,0);qFast=0;return}
- if(loadingNow()&&qLoad<40){qLoad+=dt;qT=Math.min(qT,-1);qFast=0;ftAvg=16;return}
- ftAvg=lerp(ftAvg,Math.min(dt,.06)*1000,.06);qT+=Math.min(dt,.5);qTry=Math.max(0,qTry-dt);
- if(qT>(LITE?1.5:2.5)&&ftAvg>(LITE?24:27)&&qLevel<4){qLevel++;if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;ftAvg=20;applyQ(true);qSave();return}
- qFast=ftAvg<18.5?qFast+dt:0;if(qFast>10&&qLevel>Math.max(qFloor[qKey]||0,qBest(qKey))){qLevel--;if(LITE&&qLevel===1)qLevel=0;qFast=0;qTry=12;qT=-1;ftAvg=16;applyQ(true);qSave()}}
+function qSave(){QL[qKey]=qLevel;try{QS&&QS.setItem('atlasQ6',JSON.stringify(QL))}catch(e){}}
+/* the typical frame of the last second or so: the slowest fifth is left out, so a stall (a texture, a shader, a file being unpacked) does not count */
+const FR=[];let frV=16,frN=0;function typical(dt){FR.push(Math.min(dt,.1)*1000);if(FR.length>50)FR.shift();if(FR.length<24)return 16;if(++frN%6===0||frV===16){const a=[...FR].sort((x,y)=>x-y);a.length=Math.ceil(a.length*.8);frV=a.reduce((x,y)=>x+y,0)/a.length}return frV}
+const frClear=()=>{FR.length=0;frV=ftAvg=16};
+/* a step down that brings nothing means the processor is the slow part, not the graphics: it is taken back, and the picture keeps its quality */
+let qFrom=-1,qWas=0;const qStick={};
+function qualityTick(dt){if(HQ)return;if(busy||qHold){qT=Math.min(qT,0);qFast=0;frClear();return}
+ const ld=loadingNow()&&qLoad<40;if(ld)qLoad+=dt;ftAvg=typical(dt);qT+=Math.min(dt,.5);qTry=Math.max(0,qTry-dt);
+ if(!LITE&&qFrom>=0&&qT>1.6&&FR.length>=40){const f=qFrom;qFrom=-1;if(qLevel>f&&ftAvg>qWas*.93){qLevel=f;if(!ld)qStick[qKey]=true;qT=ld?-6:0;frClear();applyQ(true);if(!ld)qSave();return}}
+ if(qT>(LITE?1.5:1.6)&&ftAvg>(ld?32:24)&&qLevel<4&&!qStick[qKey]){qFrom=qLevel;qWas=ftAvg;qLevel=Math.min(4,qLevel+(ftAvg>46&&!LITE?2:1));if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;frClear();applyQ(true);if(!ld)qSave();return}
+ qFast=ftAvg<18.5&&!ld?qFast+dt:0;if(qFast>10&&qLevel>Math.max(qFloor[qKey]||0,qBest(qKey))){qLevel--;if(LITE&&qLevel===1)qLevel=0;qFast=0;qTry=12;qT=-1;frClear();applyQ(true);qSave()}}
 if(GL)setQ('book');
 
 /* the book is full of small type and cheap to draw, so it keeps a sharper canvas than the worlds do, whatever the quality level */
@@ -1038,25 +1067,28 @@ const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_wa
 const IMGS={};
 function preImg(f){return IMGS[f]??=new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=i.onerror=()=>res(i);i.src=BASE+small(f)})}
 function fetchAhead(f){if(BMP.test(f))return CACHE[f]||rawBlob(f).catch(()=>{});if(/\.glb$/.test(f)&&!LITE)return glb(f);if(/\.(glb|bin)$/.test(f))return CACHE[f]?CACHE[f]:rawTxt(f).catch(()=>{});return preImg(f)}
-const AQ=[],AD=new Set();let aRun=false;
-function ahead(ids,first){for(const id of [].concat(ids)){if(!id||AD.has(id)||!NEED[id])continue;const k=AQ.indexOf(id);if(k>=0)AQ.splice(k,1);first?AQ.unshift(id):AQ.push(id)}if(!aRun)aNext()}
+const AQ=[],AD=new Set(),AHF=new Set();let aRun=false;
+/* an ordinary laptop only downloads the worlds ahead of time; a world is unpacked when someone points at it or opens it, not all seven while the book is being read */
+function ahead(ids,first){for(const id of [].concat(ids)){if(first&&SHARED&&NEED[id]&&AD.has(id)&&!WORLDS[id]&&!AHF.has(id)){AHF.add(id);NEED[id].forEach(f=>fetchAhead(f))}if(!id||AD.has(id)||!NEED[id])continue;if(first)AHF.add(id);const k=AQ.indexOf(id);if(k>=0)AQ.splice(k,1);first?AQ.unshift(id):AQ.push(id)}if(!aRun)aNext()}
 let aWait=0,movedAt=0,poppedAt=0;function aNext(){if(busy||(CHI[mode]!==undefined&&(!popped||performance.now()-poppedAt<4000))||(performance.now()-movedAt<500&&aWait++<24)){aRun=true;setTimeout(aNext,400);return}aWait=0;const id=AQ.shift();if(!id){aRun=false;return}aRun=true;AD.add(id);
- const run=()=>Promise.all(NEED[id].map(f=>Promise.resolve(fetchAhead(f)).catch(()=>{}))).then(()=>setTimeout(aNext,60));
+ const raw=SHARED&&!AHF.has(id),run=()=>Promise.all(NEED[id].map(f=>Promise.resolve(raw&&/\.glb$/.test(f)?CACHE[f]||rawTxt(f):fetchAhead(f)).catch(()=>{}))).then(()=>setTimeout(aNext,60));
  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:1200});else setTimeout(run,150)}
 /* Shaders: compileAsync prepares programs for the render target that is bound when it runs. The composer draws every scene into a
    render target (linear output, tone mapping in the output pass), so compile with that target bound, or each program compiles a
    second time, blocking, on the first frame. Then upload the scene's textures, so the reveal does not stall on them. */
+/* long work is done in slices of a few milliseconds, so whatever is moving on the screen keeps moving */
+let brT=0;const breathe=()=>performance.now()-brT<9?null:new Promise(q=>setTimeout(()=>{brT=performance.now();q()}));
 async function warm(s){if(!GL||!s)return;const prev=renderer.getRenderTarget();let p=null;
  try{renderer.setRenderTarget(composer.readBuffer);p=renderer.compileAsync(s,camera)}catch(e){}finally{renderer.setRenderTarget(prev)}
  try{await p}catch(e){}
  const T=new Set(),add=v=>{if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isCubeTexture)T.add(v)};
  s.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){for(const k in m)add(m[k]);if(m.uniforms)for(const k in m.uniforms)add(m.uniforms[k]&&m.uniforms[k].value)}});
- for(const t of T)try{renderer.initTexture(t)}catch(e){}
+ for(const t of T){const w=breathe();if(w)await w;try{renderer.initTexture(t)}catch(e){}}
  /* draw every object once, culling off, into a small target: the graphics driver finishes each shader on its first real draw, and
     objects outside the opening camera view would otherwise stall the frame they first come into view, mid-reveal */
  const fc=[];s.traverse(o=>{if(o.frustumCulled&&(o.isMesh||o.isPoints||o.isLine||o.isSprite)){fc.push(o);o.frustumCulled=false}});
  const rt=warm.rt??=new THREE.WebGLRenderTarget(64,64,{type:THREE.HalfFloatType});const prev2=renderer.getRenderTarget();
- try{renderer.setRenderTarget(rt);renderer.render(s,camera)}catch(e){}finally{renderer.setRenderTarget(prev2);fc.forEach(o=>o.frustumCulled=true)}}
+ try{renderer.shadowMap.needsUpdate=true;renderer.setRenderTarget(rt);renderer.render(s,camera)}catch(e){}finally{renderer.setRenderTarget(prev2);fc.forEach(o=>o.frustumCulled=true)}}
 /* A phone browser closes a page that holds too much graphics memory, and every world used to stay loaded once visited (over 800 MB by
    the Observatory). So phones keep one place at a time: opening a world lets go of the book and of the world before it, and the
    book lets go of the worlds. whole=false only empties the graphics memory; three.js fills it again when the thing is next drawn. */
@@ -2335,10 +2367,10 @@ function hogwartsGlow(root,count){let g=null;root.traverse(o=>{if(o.isMesh&&(o.n
   const m=a.clone().add(b).add(c).multiplyScalar(1/3),nn=b.sub(a).cross(c.sub(a)).normalize();out.push(m.x+nn.x*.5,m.y+nn.y*.5,m.z+nn.z*.5)}return out}
 /* the land by daylight: rock where it is steep, snow where it is not, broken up by noise at several sizes; and the mountains shade each
    other (worked out once, by walking from every point toward the sun over the height map) */
-function candlesLand(size,seg,h,K,rock,L){const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const p=g.attributes.position,n=p.count,N=seg+1,H=new Float32Array(n),cell=size/seg;for(let i=0;i<n;i++){H[i]=h(p.getX(i),p.getZ(i));p.setY(i,H[i])}g.computeVertexNormals();
+async function candlesLand(size,seg,h,K,rock,L){const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const p=g.attributes.position,n=p.count,N=seg+1,H=new Float32Array(n),cell=size/seg;for(let i=0;i<n;i++){if(i%64===0){const w=breathe();if(w)await w}H[i]=h(p.getX(i),p.getZ(i));p.setY(i,H[i])}g.computeVertexNormals();
  const at=(x,z)=>{const a=clamp((x/size+.5)*seg,0,seg-.001),b=clamp((z/size+.5)*seg,0,seg-.001),i=a|0,j=b|0,fx=a-i,fz=b-j,k=j*N+i;return lerp(lerp(H[k],H[k+1],fx),lerp(H[k+N],H[k+N+1],fx),fz)};
  const S=K.sun,hl=Math.hypot(S.x,S.z),dx=S.x/hl,dz=S.z/hl,ty=S.y/hl,vis=(x,y,z)=>{if(K.wx)return 1;let v=1;for(let d=cell*1.2;d<1900;d+=cell*(1+d/500)){const gap=y+2+ty*d-at(x+dx*d,z+dz*d);v=Math.min(v,.5+gap/(d*.05+4));if(v<=0)return 0}return clamp(v)};
- const sv=new Float32Array(n);for(let i=0;i<n;i++)sv[i]=vis(p.getX(i),H[i],p.getZ(i));g.setAttribute('aSun',new THREE.BufferAttribute(sv,1));
+ const sv=new Float32Array(n);for(let i=0;i<n;i++){if(i%32===0){const w=breathe();if(w)await w}sv[i]=vis(p.getX(i),H[i],p.getZ(i))}g.setAttribute('aSun',new THREE.BufferAttribute(sv,1));
  const m=new THREE.MeshStandardMaterial({roughness:.93,metalness:0});m.onBeforeCompile=sh=>{sh.uniforms.tR={value:rock};sh.uniforms.uCL={value:L};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aSun;varying float vSun;varying vec3 vP,vNw;').replace('#include <fog_vertex>','#include <fog_vertex>\nvSun=aSun;vP=(modelMatrix*vec4(transformed,1.)).xyz;vNw=normalize(mat3(modelMatrix)*objectNormal);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
@@ -2426,7 +2458,7 @@ BUILD.candles=async()=>{
  const h=(x,z)=>{const d=Math.hypot(x*.92,z*1.05);let y=lerp(-34,10+6*fbm(x*.004,z*.004),ss(430,640,d))-300*(1-ss(250,430,d));y+=ss(560,1250,d)*70*softRidge(x*.0021+5,z*.0021,2);
   const back=.45+.85*ss(150,-1300,z);y+=ss(850,2100,d)*430*back*softRidge(x*.00085+2,z*.00085,3);y+=1.2*fbm(x*.02,z*.02,2);if(K){const c=ss(620,1500,d);if(c>0)y+=c*(ridge(x*.0031+3,z*.0031,4)-.42)*96}return y};
  const w=(y,sl)=>{const r=clamp(ss(.33,.58,sl)+(y<L+5?.85:0));return[0,0,r,1-r]};
- let land=null;if(K)s.add(land=candlesLand(5200,LITE?300:440,h,K,N,L));else s.add(buildTerrain(5200,320,h,w,terrainMat({a:Dt,b:Dt,n:N},{scale:.045,cR:'#4f5663',cS:'#d9e2f0',nk:.35})));
+ let land=null;if(K)s.add(land=await candlesLand(5200,LITE?300:440,h,K,N,L));else s.add(buildTerrain(5200,320,h,w,terrainMat({a:Dt,b:Dt,n:N},{scale:.045,cR:'#4f5663',cS:'#d9e2f0',nk:.35})));
  const water=K?await candlesLake(6000,L,K):await rippleWater(6000,L,{tile:22,color:'#0a1822',rough:.16,envK:1.1,envRot:[.12,2.4,.55],k:1,ds:.07,alpha:.6});s.add(water);
  if(cg0){const castle=cg0.scene;castle.updateMatrixWorld(true);const [front]=await Promise.all([candlesFront(K,L,LT),hogwarts(castle,K,L,LT)]);s.add(castle);front&&s.add(front);
   /* the castle belongs to the lake: its mirror image sits under the see-through water, dimmer the deeper it goes and swaying with
@@ -2600,18 +2632,34 @@ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 c=mix(mix(uC,uB,smooth
  c*=mix(.03,1.,smoothstep(-.05,.02,d.y));
  gl_FragColor=vec4(c*1.35,1.);}`,defines:{WXK:wx}}));sky.renderOrder=-5;sky.frustumCulled=false;s.add(sky);
  /* the shafts: upright sheets across each arch, swept along the light */
- const K=LITE?4:7,L=57/Math.abs(d.x),P=[],I=[],zs=Z.filter(z=>z<90);zs.forEach(z=>{for(let k=0;k<K;k++){const w=((k+.5)/K*2-1)*1.5,b=P.length/3;for(const [u,y] of [[0,2.6],[1,2.6],[1,21.8],[0,21.8]])P.push(X+d.x*u*L,y+d.y*u*L,z+w+d.z*u*L);I.push(b,b+1,b+2,b,b+2,b+3)}});
- const bg2=new THREE.BufferGeometry();bg2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));bg2.setIndex(I);const nS=V3().crossVectors(d,V3(0,1,0)).normalize();
- const beams=new THREE.Mesh(bg2,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{...U,uN:{value:nS},uCl:{value:C(LK.sc)}},
+ const L=57/Math.abs(d.x),zs=Z.filter(z=>z<90),nS=V3().crossVectors(d,V3(0,1,0)).normalize();
+ /* each sheet covers most of the window, and seven per arch were more than half of the frame on an ordinary laptop: slower devices draw them at half the size, and the slowest only four per arch, each brighter */
+ const sheets=K=>{const P=[],I=[];zs.forEach(z=>{for(let k=0;k<K;k++){const w=((k+.5)/K*2-1)*1.5,b=P.length/3;for(const [u,y] of [[0,2.6],[1,2.6],[1,21.8],[0,21.8]])P.push(X+d.x*u*L,y+d.y*u*L,z+w+d.z*u*L);I.push(b,b+1,b+2,b,b+2,b+3)}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.userData.k=1/K*.62;return g},few=sheets(4),many=LITE?few:sheets(7),uKI={value:many.userData.k};
+ const beamU={...U,uKI,uN:{value:nS},uCl:{value:C(LK.sc)},tZ:{value:null},uZ:{value:new THREE.Vector2(1,1)}},beamM=half=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:beamU,
   vertexShader:'varying vec3 vBW;void main(){vBW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vBW,1.);}',
-  fragmentShader:`varying vec3 vBW;uniform vec3 uN,uCl;uniform float uSh,uFl,uT;${bannersSunGL}
+  fragmentShader:`varying vec3 vBW;uniform vec3 uN,uCl;uniform float uSh,uFl,uT,uKI;
+#ifdef HALF
+uniform sampler2D tZ;uniform vec2 uZ;
+#endif
+${bannersSunGL}
 float n3(vec3 p){vec2 i=floor(p.xy),f=fract(p.xy);f=f*f*(3.-2.*f);i+=floor(p.z)*17.;float a=mix(mix(bHash(i),bHash(i+vec2(1.,0.)),f.x),mix(bHash(i+vec2(0.,1.)),bHash(i+1.),f.x),f.y);return a;}
-void main(){vec3 v=cameraPosition-vBW;float D=length(v),c=abs(dot(v/D,uN)),m=bWin(vBW);if(m<.004||vBW.y<-1.)discard;float a=bHash(gl_FragCoord.xy)*6.283;vec2 r=vec2(cos(a),sin(a))*uSr.x*2.2;vec3 u=(uSm*vec4(vBW,1.)).xyz;m*=.5*(bTap(u.xy+r,u.z-uSr.y)+bTap(u.xy-r*.5,u.z-uSr.y));
+void main(){
+ #ifdef HALF
+ if(texture2D(tZ,gl_FragCoord.xy*uZ).r<gl_FragCoord.z)discard;
+ #endif
+ vec3 v=cameraPosition-vBW;float D=length(v),c=abs(dot(v/D,uN)),m=bWin(vBW);if(m<.004||vBW.y<-1.)discard;float a=bHash(gl_FragCoord.xy)*6.283;vec2 r=vec2(cos(a),sin(a))*uSr.x*2.2;vec3 u=(uSm*vec4(vBW,1.)).xyz;m*=.5*(bTap(u.xy+r,u.z-uSr.y)+bTap(u.xy-r*.5,u.z-uSr.y));
  float k=(vBW.x-uWx)/uSd.x;m*=exp(-k*.022)*smoothstep(-1.,1.4,vBW.y)*smoothstep(2.,11.,D)*smoothstep(0.,.2,c)/max(c,.3);
  /* leaves, ivy and thin cloud outside break the light into rays */
  {float qy=vBW.y-uSd.y*k,qz=vBW.z-uSd.z*k,s=n3(vec3(qy*.85+uT*.05,qz*1.2-uT*.03,1.))*.6+n3(vec3(qy*2.3-uT*.07,qz*2.6,2.))*.4;m*=mix(1.,.25+1.5*smoothstep(.22,.8,s),RAY);}
  m*=.72+.35*sin(vBW.x*.31+vBW.y*.5+uT*.21)*sin(vBW.y*.43-uT*.17+vBW.z*.6)+.2*sin(vBW.x*1.1+uT*.3)*sin(vBW.y*1.3+vBW.z);
- gl_FragColor=vec4(uCl*uSh*(1.+uFl*3.)*m*KI,1.);}`,defines:{KI:(1/K*.62).toFixed(4),RAY:LK.so[0]>.5?'.45':'1.'}}));beams.renderOrder=2;beams.frustumCulled=false;s.add(beams);
+ gl_FragColor=vec4(uCl*uSh*(1.+uFl*3.)*m*uKI,1.);}`,defines:{RAY:LK.so[0]>.5?'.45':'1.',...(half?{HALF:1}:{})}});
+ const beams=new THREE.Mesh(many,beamM(false));beams.renderOrder=2;beams.frustumCulled=false;s.add(beams);
+ if(!LITE){const hs=new THREE.Scene(),hm=new THREE.Mesh(many,beamM(true)),hr=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false});hm.frustumCulled=false;hm.material.depthTest=false;hs.add(hm);
+  hr.texture.userData.rt=hr;const add=new FullScreenQuad(new THREE.ShaderMaterial({uniforms:{t:{value:hr.texture}},vertexShader:LGV,fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb,1.);}',depthTest:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));add.material.toneMapped=hm.material.toneMapped=false;
+  beams.material.uniforms.tHalf=add.material.uniforms.t;/* so that it is let go with the hall */preShade(hm,hr);
+  const cc=new THREE.Color();s.userData.half=(r,rb)=>{const w=Math.ceil(rb.width/2),h=Math.ceil(rb.height/2),ac=r.autoClear,ca=r.getClearAlpha();r.getClearColor(cc);if(hr.width!==w||hr.height!==h){hr.setSize(w,h);beamU.uZ.value.set(1/w,1/h)}hm.geometry=beams.geometry;beamU.tZ.value=rb.depthTexture;
+   r.autoClear=false;r.setClearColor(0,0);r.setRenderTarget(hr);r.clear(true,false,false);r.render(hs,camera);beamU.tZ.value=null;r.setClearColor(cc,ca);r.setRenderTarget(rb);add.render(r);r.autoClear=ac}}
  /* dust that only shows where the Sun reaches it; in snow, flakes that blow in through the arches and melt */
  const sn=wx===2,nM=(sn?420:3000)*(LITE?.45:1)|0,mp=new Float32Array(nM*3),mr=new Float32Array(nM*4);for(let i=0;i<nM;i++){mp.set(sn?[0,5+R()*16,zs[i%zs.length]+(R()-.5)*3]:[X-side*R()*52,-1+R()*23,-27+R()*56],i*3);mr.set([R(),R(),R(),R()],i*4)}
  const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(mp,3));mg.setAttribute('aR',new THREE.BufferAttribute(mr,4));
@@ -2627,7 +2675,7 @@ void main(){vec3 p=position;float A=1.;
   fragmentShader:'varying float vA;uniform vec3 uCl;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(uCl*AM,1.)*vec4(1.,1.,1.,vA*(1.-smoothstep(.1,.5,r)));}',defines:sn?{FLAKE:1,FL:'150.',AM:'.9'}:{FL:'70.',AM:'1.5'}}));
  if(motes){motes.frustumCulled=false;motes.renderOrder=3;s.add(motes)}
  let t1=null,t0=-99,two=false;const pulse=x=>x<0?0:Math.min(1,x/.08)*Math.exp(-x*3.4),ei=s.environmentIntensity;
- return{day(t){U.tDay.value=t},tick(t){U.uT.value=t;if(!LK.rain||RM)return;
+ return{day(t){U.tDay.value=t},tick(t){U.uT.value=t;const g=qLevel>=3?few:many;if(beams.geometry!==g){beams.geometry=g;uKI.value=g.userData.k}beams.visible=LITE||qLevel<2;if(!LK.rain||RM)return;
   /* lightning: one soft swell, sometimes a second, then a long quiet */
   if(t1===null)t1=t+5+R()*5;if(t>t1||s.userData.flash){s.userData.flash=0;t0=t;t1=t+13+R()*17;two=R()<.45}const e=U.uFl.value=pulse(t-t0)*.8+(two?pulse(t-t0-.8)*.5:0);s.environmentIntensity=ei*(1+e*3)}}}
 BUILD.banners=async()=>{const LK=bannersLook,FK=LK?LK.f:1;
@@ -3735,14 +3783,14 @@ const clock=new THREE.Clock();
 const mF=new THREE.Frustum(),mP=new THREE.Matrix4();function mirrors(){const w=curW;if(!w||scene!==w.s)return;if(!w._mr||++w._mn>90){w._mn=0;w._mr=[];w.s.traverse(o=>{if(o.isReflector)w._mr.push(o)});if(!w._md){w._md=true;return}}
  if(!w._mr.length)return;camera.updateMatrixWorld();mF.setFromProjectionMatrix(mP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  for(const o of w._mr){let v=true;for(let p=o;p&&v;p=p.parent)v=p.visible;if(!v)continue;o.updateWorldMatrix(true,false);if(o.frustumCulled&&!mF.intersectsObject(o))continue;
-  if(!o.userData.mir){const f=o.onBeforeRender;o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}o.userData.mir.call(o,renderer,scene,camera);o.userData.did=true}}
+  if(!o.userData.mir){const f=o.onBeforeRender;o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}if(!(qLevel>=2&&!LITE&&o.userData.had&&w._mn%(qLevel>2?3:2))){o.userData.mir.call(o,renderer,scene,camera);o.userData.had=true}o.userData.did=true}}
 let occN=0;function hidden(hf,a,b){for(let k=1;k<24;k++){const t=k/24,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(y<hf(x,z)-.3)return true}return false}
 /* nothing is drawn while the employers' page lies over everything */
 let cvT=0;const covered=()=>{if(!cvp.classList.contains('on')){cvT=0;return false}cvT||=performance.now();return performance.now()-cvT>1200};
-function loop(){
+let shN=0,shS=null;function loop(){
  const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();if(covered()){requestAnimationFrame(loop);return}
  try{glassIdle(dt)}catch(err){console.error(err)}
- if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}mirrors();(composer.renderTarget2.samples>0&&LITE&&composer.readBuffer!==composer.renderTarget2&&composer.swapBuffers(),composer.render(dt));
+ if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;{const sm=renderer.shadowMap;sm.autoUpdate=LITE||qLevel<2;if(!sm.autoUpdate&&(shS!==scene||++shN%3===0)){sm.needsUpdate=true;shS=scene}}if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}mirrors();(composer.readBuffer!==composer.renderTarget2&&composer.swapBuffers(),composer.render(dt));
   if(scene===bookScene)updateLabels();else{eggBtnTick();occN++;wLabels.forEach((l,i)=>{_a.copy(l.pos).project(camera);{let lx=(_a.x+1)/2*W;const lw=l.ax?(l.w??=l.el.offsetWidth||120):0;if(l.lift||l.clamp)lx=Math.max(lx,18);let ax=l.ax||'-50%',up=0;if(l.ax){if(ax[0]!=='c'&&lx+lw+22>W)ax='calc(-100% - 14px)';else if(ax[0]==='c'){/* room left of it: closer to its tower if that is enough, else to its other side (above the next name) */const m=lx-lw-8;if(m<14){ax=l.gap?'28px':'14px';if(l.gap)up=30}else if(m<l.gap)ax=`calc(-100% - ${m|0}px)`}}let ly=(1-_a.y)/2*H+(l.dy||0)-up;if(l.lift){ly-=l.lift;l.el.style.setProperty('--ln',(l.lift-9)+'px')}if(l.ax)l.el.classList.toggle('flip',ax[0]==='c');l.el.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translateX(${ax})`};if(curW&&curW.hf&&(occN+i)%4===0)l.occ=hidden(curW.hf,camera.position,l.pos);l.el.style.opacity=popped&&_a.z<1&&!l.occ?1:0})}}catch(err){console.error(err)}}
  drawTrail(dt);requestAnimationFrame(loop)}
 (async()=>{
