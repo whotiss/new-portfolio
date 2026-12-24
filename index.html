@@ -516,7 +516,7 @@ B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_contin
 B.cinema='cinema.glb';
 B.prologue='sun.glb parker.glb bh_disk.webp '+G;
 B.road=`road_city_${k||'day_'}${innerWidth<820||s?'s':'l'}.webp${cl?'':` road_city_${k}f.webp`} road_${k||'r_'}a${innerWidth<820?'_m':s}.webp road_${k}pano${s}.webp road_r_da.bin${cl?'':` road_${k}f${innerWidth<820?'_m':s}.webp`} projector.glb anduril.glb elk.glb crate.glb Stork.glb road_fire${s}.webp`;
-B.candles=`castle${s}.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_full.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
+B.candles=`hogwarts${s}.glb castle_front.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_full.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
 B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion.glb hall_lightmap${s}.webp ${G}${night?'':` hall_${cl?t:'sky'}${s}.webp`}`;
 B.wood='wardrobe.glb elk.glb firs.glb quarry.glb lamp.glb fir_views.webp fir_needles.webp fir_bark.webp snow_scan.webp snow_scan_n.webp dirt_color.jpg dirt_normal.jpg grass.jpg portal_valley.webp moon_full.webp blend_wood.webp blend_wood.bin'+(night?' '+G:'');
 B.observatory=`moon_lit${s}.webp moon_lit2${s}.webp moon_dust${s}.webp sky_mw${s}.webp moon_h${s}.bin moon_h2${s}.bin station${s}.glb armillary${s}.glb lander${s}.glb habitat.glb saturn_body${s}.webp saturn_clouds${s}.webp saturn_ring.webp blend_observatory.webp blend_observatory.bin moon_1024.jpg`;
@@ -1029,7 +1029,7 @@ function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await
    Desktop fetches every world in chapter order; phones (LITE) only the world they point at and the next chapter, to spare mobile data. */
 const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way.jpg'],
  get road(){return['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb',fireFile(),...roadPics(),...cityPics()]},
- candles:[LITE?'castle_s.glb':'castle.glb','castle_front.glb','castle_front.webp','castle_front_shade.webp','castle_front_glass.webp','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_full.webp'],
+ candles:[LITE?'hogwarts_s.glb':'hogwarts.glb','castle_slate.webp','castle_rock.webp','castle_front.glb','castle_front.webp','castle_front_shade.webp','castle_front_glass.webp','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_full.webp'],
  banners:['hall_baked.glb','banners.glb','dragon_eggs.glb','balerion.glb',LITE?'hall_lightmap_s.webp':'hall_lightmap.webp'],
  wood:['wardrobe.glb','elk.glb','firs.glb','fir_needles.webp','fir_bark.webp','fir_views.webp','quarry.glb','lamp.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','snow_scan.webp','snow_scan_n.webp','moon_full.webp','portal_valley.webp','blend_wood.webp','blend_wood.bin'],
  observatory:LITE?['sky_mw_s.webp','moon_lit_s.webp','moon_lit2_s.webp','moon_h_s.bin','moon_h2_s.bin','moon_dust_s.webp','station_s.glb','armillary_s.glb','habitat.glb','lander_s.glb','saturn_body_s.webp','saturn_clouds_s.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin','moon_1024.jpg']
@@ -2229,22 +2229,6 @@ function auroraCurtain(o,U){const N=o.n||520,pos=[],uv=[],idx=[],sd=o.seed||0;
 function mistTex(){const c=cnv(512,512),g=c.getContext('2d');g.clearRect(0,0,512,512);for(let i=0;i<90;i++){const x=R()*512,y=R()*512,r=40+R()*110,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.16)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;for(const dx of [-512,0,512])for(const dy of [-512,0,512])g.fillRect(x-r+dx,y-r+dy,r*2,r*2)}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 /* the castle's file brings its own smooth normals and, per vertex, how much sky each spot sees (_ao, worked out in Blender) */
-const castleAO=(sh,k=.92)=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float _ao;varying float vAO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAO=_ao;');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vAO;').replace('#include <aomap_fragment>',`#include <aomap_fragment>
- {float a=pow(clamp(vAO*1.12,0.,1.),${k.toFixed(2)});reflectedLight.indirectDiffuse*=a;reflectedLight.indirectSpecular*=a;reflectedLight.directDiffuse*=mix(1.,a,.6);reflectedLight.directSpecular*=a;}`)};
-function nightCastle(root,lake=null){const LU={uL:{value:lake?lake.level:-1e4},uT:lake?lake.t:{value:0}},refl=!!(lake&&lake.refl);
- root.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,LU);castleAO(sh);
- sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uL,uT;varying float vWY;')
-  .replace('#include <project_vertex>',refl?`vec4 wp=modelMatrix*vec4(transformed,1.);float dd=max(0.,uL-wp.y);
-   wp.x+=(sin(wp.y*.42+uT*1.6)*.5+sin(wp.y*1.3-uT*2.3)*.18)*min(dd*.08,2.4);wp.z+=sin(wp.y*.31+uT*1.1+wp.x*.05)*min(dd*.05,1.6);
-   vWY=wp.y;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;`:'#include <project_vertex>\nvWY=(modelMatrix*vec4(transformed,1.)).y;');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uL,uT;varying float vWY;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+(refl?'if(vWY>uL+.02)discard;':'if(vWY<uL-.02)discard;')).replace('#include <map_fragment>',`#include <map_fragment>
- vec3 cc=diffuseColor.rgb;float lum=dot(cc,vec3(.3,.59,.11));
- float warm=smoothstep(.3,.5,cc.r-cc.b)*smoothstep(.36,.52,cc.g/max(cc.r,.001))*smoothstep(.28,.55,cc.r);
- vec3 nb=lum*vec3(.34,.43,.78),tn=cc*vec3(.62,.7,.95);vec3 g=mix(nb,tn,.42);g=pow(max(g,vec3(0.)),vec3(1.12))*1.12;
- diffuseColor.rgb=g+cc*vec3(1.,.68,.36)*warm*3.;
- {float h=abs(vWY-uL);diffuseColor.rgb*=mix(vec3(.36,.42,.6),vec3(1.),smoothstep(.5,9.,h));`+(refl?`
-  diffuseColor.rgb*=vec3(.42,.5,.72)*exp(-h/70.);`:'')+`}`)};if(m.map)m.map.anisotropy=maxAniso;m.roughness=Math.max(m.roughness??1,.82);m.metalness=0;m.envMapIntensity=refl?.12:.35;m.customProgramCacheKey=()=>'nightCastle4'+(refl?'r':'');m.needsUpdate=true})}
 /* ---------- the castle by the visitor's own hour and weather ----------
    CDL is null on a clear night: that is the world as it was first made, and none of the code below runs. Every other hour has its own sky
    picture (Poly Haven, CC0: 180 degrees around the way the camera looks, mirrored behind it), and the haze, the light, the lake and the
@@ -2298,34 +2282,57 @@ void main(){vec3 d=normalize(vD);float el=degrees(asin(clamp(d.y,-1.,1.)));const
  c=mix(cfc(d)+uFl*vec3(.62,.7,1.)*(exp(-a*a*12.)*.75+exp(-a*2.2)*.12),c,smoothstep(uLow.x,uLow.y,el));
  if(uE>.5){c=min(c,vec3(5.));c=mix(c,uG,smoothstep(1.,-5.,el));}
  gl_FragColor=vec4(max(c+(cfh(gl_FragCoord.xy)-.5)*.004*c,0.),1.);}`}));m.frustumCulled=false;m.renderOrder=-20;return m}
-/* the castle's picture has a snowy evening painted into it: a soft light from above and in front, blue shade, orange lamplight on the walls.
-   By day that paint is taken back out (the shade is lifted, the lamplight cooled) and the real sun and sky light the stone instead */
-/* a clean stone front for the great hall, set over the castle's own wall, which is torn there (pipeline/castle_front). The parts are flat
-   shaded and carry no normals; the glow stands for the light the castle has painted into its own colors, per hour and weather */
-async function candlesFront(K,mir){
- const [G,st,sh,gl]=await Promise.all([glb('castle_front.glb'),tex('castle_front.webp',{rep:1}),tex('castle_front_shade.webp'),tex('castle_front_glass.webp')]);if(!G)return null;
- if(st.repeat.x!==5){st.repeat.set(5,5);st.offset.set(-1,-1)}
- const w=K?K.wx:'',FI={dusk:[.33,.165,.1],night:[.15,.155,.25],day:[.25,.205,.185],dawn:[.42,.3,.28]}[TOD],SI={dusk:[.5,.3,.24],night:[.34,.4,.56],day:[.5,.52,.55],dawn:[.5,.4,.45]}[TOD],k0=w?.55:1,k=mir?.35:1,E=(a,q)=>new THREE.Color(a[0]*q*k0*k,a[1]*q*k0*k,a[2]*q*k0*k),C=c=>new THREE.Color(c).multiplyScalar(k);
- const M=(c,e,b)=>new THREE.MeshStandardMaterial({map:st,bumpMap:b?st:null,bumpScale:b||0,roughness:w==='storm'?.6:.95,flatShading:true,color:C(c),emissive:E(FI,e),emissiveMap:st});
- const nt=TOD==='night',mt={stone:M(nt?'#8f93ab':'#c9bdb2',.8,3),trim:M(nt?'#a0a4bb':'#dccfc2',.95,2),bar:M('#7d6f63',.12),snow:new THREE.MeshStandardMaterial({color:C('#e9eef6'),roughness:.85,emissive:E(SI,.55)}),glass:new THREE.MeshBasicMaterial({map:gl,color:new THREE.Color(1.55,1.45,1.3).multiplyScalar(k*(TOD==='day'&&!w?1:TOD==='day'||TOD==='dawn'?1.5:2.3))}),shade:new THREE.MeshBasicMaterial({map:sh,transparent:true,depthWrite:false})};
+/* the great hall's front, with its big window (pipeline/castle_front). It wears the castle's materials; shade is a soft picture of the shadows round the window */
+async function candlesFront(K,L,T,mir){const [G,sh]=await Promise.all([glb('castle_front.glb'),tex('castle_front_shade.webp')]);if(!G)return null;
  const n=V3(.44,0,.898).normalize(),g=new THREE.Group();g.add(G.scene.clone(true));g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(n.z,0,-n.x),V3(0,1,0),n));g.position.set(32.3,0,72);
- g.traverse(o=>{if(!o.isMesh)return;const q=o.name.split('_')[0];o.material=mt[mt[q]?q:o.parent.name]||mt.stone;const lit=!mir&&o.material.isMeshStandardMaterial;o.castShadow=o.receiveShadow=lit});return g}
-function candlesCastle(root,K,L){root.traverse(o=>{if(!o.isMesh)return;
- const m=o.material=new THREE.MeshStandardMaterial({map:o.material.map,roughness:K.wet?.5:.88,metalness:0,side:THREE.DoubleSide});m.map.anisotropy=maxAniso;o.castShadow=o.receiveShadow=true;
- m.onBeforeCompile=sh=>{castleAO(sh);sh.uniforms.uWin=K.U.uWin;sh.uniforms.uCL={value:L};
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCP,vCN;').replace('#include <fog_vertex>','#include <fog_vertex>\nvCP=(modelMatrix*vec4(transformed,1.)).xyz;vCN=mat3(modelMatrix)*objectNormal;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWin,uCL;varying vec3 vCP,vCN;vec3 cEm=vec3(0.);')
-  .replace('#include <map_fragment>',`#include <map_fragment>
- {vec3 cc=diffuseColor.rgb;float lum=dot(cc,vec3(.3,.59,.11)),up=normalize(vCN).y*(gl_FrontFacing?1.:-1.);
- float warm=smoothstep(.3,.5,cc.r-cc.b)*smoothstep(.36,.52,cc.g/max(cc.r,.001))*smoothstep(.28,.55,cc.r),glow=smoothstep(1.25,2.6,cc.r/max(cc.b,.004))*smoothstep(.05,.3,cc.r);
- float cold=smoothstep(.9,1.5,cc.b/max(cc.r,.004)),bright=smoothstep(.16,.5,lum),green=smoothstep(1.02,1.25,cc.g/max(cc.r,.004))*smoothstep(1.25,1.02,cc.b/max(cc.g,.004));
- vec3 al=cc*.64*pow(max(lum,.012),-.42);
- float l2=dot(al,vec3(.3,.59,.11));al=mix(al,vec3(l2)*vec3(1.1,.98,.85),mix(.3,.72,max(cold,glow))*(1.-green*.8));al=mix(al,al*vec3(.8,1.02,.98),green);
- float snow=max(smoothstep(.3,.62,up)*smoothstep(.02,.2,lum),bright*smoothstep(-.25,.2,up)*(1.-glow));al=mix(al,vec3(.82,.86,.91)*(.72+.4*smoothstep(.05,.6,lum)),snow*(1.-warm)*.94);
- al=mix(al*${K.wet?'.62':'1.'},al,snow);al*=mix(.55,1.,smoothstep(-.2,2.6,vCP.y-uCL));
- cEm=(cc*vec3(1.,.66,.33)*warm*3.4+cc*vec3(1.,.5,.22)*glow*(1.-warm)*.55)*uWin;diffuseColor.rgb=mix(al,al*vec3(.9,.6,.3),warm);}`)
-  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cEm;')};
- m.customProgramCacheKey=()=>'candlesCastle'+(K.wet?'w':'')})}
+ g.traverse(o=>{if(o.isMesh&&(o.name==='shade'||o.parent.name==='shade'))o.material=new THREE.MeshBasicMaterial({map:sh,transparent:true,depthWrite:false})});
+ await hogwarts(g,K,L,T,mir,1);return g}
+/* the castle (pipeline/castle2): built part by part, each part with its own material. Stone, slate, wood and rock are lit by the hour's own sun,
+   sky and haze; snow lies on whatever faces up; the lamps in the yard, on the bridge and at the gate throw real pools of light on the walls.
+   refl: the copy that lies under the see-through water on a clear night, dimmer the deeper it goes and swaying with the ripples */
+const HGL=[[-36,22,42],[-12,23,62],[8,23,80],[26,24,92],[-22,24,42],[39,39,85],[-84,46,1],[-60,41,4],[56,30,44],[-2,24,52]];
+async function hogwarts(root,K,L,T,refl,fr){
+ const [st0,sl0,rk,gl0]=await Promise.all([tex('castle_front.webp',{rep:1}),tex('castle_slate.webp',{rep:1}),tex('castle_rock.webp',{rep:1}),tex('castle_front_glass.webp')]);
+ const tile=(t,n)=>{const c=t.clone();c.wrapS=c.wrapT=THREE.RepeatWrapping;c.repeat.set(400/n,400/n);c.offset.set(-200/n,-200/n);c.anisotropy=LITE?4:maxAniso;c.needsUpdate=true;return c},st=tile(st0,22),sl=tile(sl0,8),gl=tile(gl0,1);gl.wrapS=gl.wrapT=THREE.MirroredRepeatWrapping;
+ const w=K?K.wx:'',nt=TOD==='night',F=w?{night:[.1,.12,.2],dawn:[.05,.045,.06],day:[.03,.035,.04],dusk:[.06,.05,.075]}[TOD]:{night:[.15,.19,.36],dawn:[.13,.08,.1],day:[.1,.11,.135],dusk:[.15,.09,.12]}[TOD];
+ const U={uL:{value:L},uT:T,uF:{value:new THREE.Color(...F)},uW:{value:(K?K.win:1.25)*(w&&!nt?.8:1)},uLp:{value:HGL.map(a=>V3(...a))},uSn:{value:w==='snow'?.34:w==='storm'?-.3:TOD==='day'?.03:.04},uWet:{value:w==='storm'?1:0},tK:{value:rk},uGl:{value:new THREE.Vector2(w||TOD!=='day'?1:.62,TOD==='day'&&!w?1:TOD==='day'||TOD==='dawn'?1.5:2.3)}};
+ const C={stone:['#c3bbb0',.95],trim:['#bfb7ab',.92],slate:[nt&&!K?'#6f9a98':'#7fa39a',.62],rock:['#b9b4ae',.95],wood:['#4a3626',.8],bar:['#6d6257',.9],snow:['#dfe6f0',.9],tree:['#2c4a37',.95],gold:['#d9a94e',.38]};
+ /* fr: the great hall's front, which has its own file and its own picture coordinates */
+ if(fr&&st0.repeat.x!==5){st0.repeat.set(5,5);st0.offset.set(-1,-1)}
+ root.traverse(o=>{if(!o.isMesh)return;const n=o.name in C||o.name==='glass'||o.name==='shade'?o.name:o.parent.name,glass=n==='glass',G=o.geometry,flat=!G.attributes.normal;if(n==='shade'){if(refl)o.visible=false;return}if(!G.attributes._ao)G.setAttribute('_ao',new THREE.BufferAttribute(new Float32Array(G.attributes.position.count).fill(1),1));const c=C[n]||C.stone;let m;
+  if(glass)m=new THREE.MeshBasicMaterial({map:fr?gl0:gl,color:new THREE.Color(1.55,1.45,1.3)});
+  else{const mp=fr?n==='snow'?null:st0:n==='stone'?st:n==='slate'?sl:null;m=new THREE.MeshStandardMaterial({color:c[0],roughness:c[1],metalness:n==='gold'?.75:0,flatShading:flat,map:mp,bumpMap:LITE||refl?null:mp,bumpScale:n==='slate'?4:3});if(n==='slate')m.color.multiplyScalar(1.25)}
+  if(!glass)m.envMapIntensity=K?1:refl?.12:.4;o.material=m;o.castShadow=o.receiveShadow=!refl&&!glass;
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float _ao;varying float vAO;varying vec3 vCP;uniform float uL,uT;')
+    .replace('#include <project_vertex>',`vAO=_ao;vec4 hw=modelMatrix*vec4(transformed,1.);vCP=hw.xyz;`+(refl?`vCP.y=2.*uL-hw.y;float dd=max(0.,uL-hw.y);
+     hw.x+=(sin(hw.y*.42+uT*1.6)*.5+sin(hw.y*1.3-uT*2.3)*.18)*min(dd*.08,2.4);hw.z+=sin(hw.y*.31+uT*1.1+hw.x*.05)*min(dd*.05,1.6);`:'')+`vec4 mvPosition=viewMatrix*hw;gl_Position=projectionMatrix*mvPosition;`);
+   let f=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform float uL,uW,uSn,uWet;uniform vec2 uGl;uniform vec3 uF,uLp[${HGL.length}];uniform sampler2D tK;varying float vAO;varying vec3 vCP;
+float hgh(vec3 p){p=fract(p*vec3(.1031,.1130,.1373));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float hgn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0.,1.);return mix(mix(mix(hgh(i),hgh(i+e.yxx),f.x),mix(hgh(i+e.xyx),hgh(i+e.yyx),f.x),f.y),mix(mix(hgh(i+e.xxy),hgh(i+e.yxy),f.x),mix(hgh(i+e.xyy),hgh(i+1.),f.x),f.y),f.z);}`);
+   if(!K)f=f.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vCP.y<uL-.02)discard;');
+   if(glass)f=f.replace('#include <map_fragment>','#include <map_fragment>\n{float k=smoothstep(0.,.35,vAO)*(.35+.65*vAO)*uGl.x;diffuseColor.rgb=mix(vec3(.05,.07,.1)*(.3+uF*2.),diffuseColor.rgb*uGl.y,k);}');
+   else f=f.replace('#include <emissivemap_fragment>',`vec3 hN=inverseTransformDirection(nonPerturbedNormal,viewMatrix);${refl?'hN.y=-hN.y;':''}float ao=pow(clamp(vAO*1.12,0.,1.),1.25);
+ {vec3 q=vCP;float big=hgn(q*vec3(.085,.04,.085)),mid=hgn(q*.42),run=hgn(vec3(q.x*.9,q.y*.06,q.z*.9));
+ ${n==='rock'?`{vec3 a=pow(abs(hN),vec3(3.));a/=dot(a,vec3(1.));float g=dot(a,vec3(texture2D(tK,q.zy*.042).r,texture2D(tK,q.xz*.042).r,texture2D(tK,q.xy*.042).r)),g2=dot(a,vec3(texture2D(tK,q.yz*.0117).g,texture2D(tK,q.zx*.0117).g,texture2D(tK,q.yx*.0117).g));diffuseColor.rgb*=mix(vec3(.62,.64,.7),vec3(1.05,.98,.88),big)*(.14+1.6*g*g+.6*g2)*.9;}`
+ :n==='slate'?'diffuseColor.rgb*=mix(vec3(.62,.8,.86),vec3(1.08,1.12,.9),big)*(.78+.44*mid);'
+ :n==='stone'||n==='trim'?'diffuseColor.rgb*=mix(vec3(.8,.78,.8),vec3(1.06,1.,.92),big)*(.8+.3*mid)*(1.-.34*smoothstep(.45,.85,run)*(1.-abs(hN.y)));':'diffuseColor.rgb*=.75+.5*mid;'}
+ diffuseColor.rgb*=1.-.38*uWet;diffuseColor.rgb*=mix(.4,1.,smoothstep(-.2,3.2,q.y-uL));
+ float sn=smoothstep(.5,.72,hN.y+uSn+(mid-.5)*.34+(hgn(q*1.7)-.5)*.22)${n==='tree'?'*.85+.22*smoothstep(.25,.6,hN.y)':n==='gold'?'*.2':''};sn*=smoothstep(uL+.6,uL+2.2,q.y);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.92),sn);roughnessFactor=mix(roughnessFactor*(1.-.35*uWet),.9,sn);
+ vec3 lp=vec3(0.);for(int i=0;i<${LITE?6:HGL.length};i++){vec3 d=uLp[i]-q;float k=dot(d,d);lp+=vec3(1.,.57,.26)*(max(dot(hN,d)*inversesqrt(k),0.)*.85+.15)/(1.+k*.011);}
+ lp*=uW*(.35+.65*ao)*1.15*(1.-.62*sn);totalEmissiveRadiance+=diffuseColor.rgb*(uF*ao*(.72+.28*hN.y)+lp/(1.+.55*lp.r));}`)
+    .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(1.,ao,.45);reflectedLight.directSpecular*=ao;`);
+   if(refl)f=f.replace('#include <opaque_fragment>','outgoingLight*=vec3(.42,.5,.72)*exp(-(vCP.y-uL)/70.);\n#include <opaque_fragment>');
+   sh.fragmentShader=f};
+  m.customProgramCacheKey=()=>'hg'+n+(refl?'r':'')+(K?'k':'')+(fr?'f':'')+LITE})}
+/* points of light on the lit windows, for the glow around them */
+function hogwartsGlow(root,count){let g=null;root.traverse(o=>{if(o.isMesh&&(o.name==='glass'||o.parent.name==='glass'))g=o});if(!g)return[];const P=g.geometry.attributes.position,A=g.geometry.attributes._ao,I=g.geometry.index,a=V3(),b=V3(),c=V3(),out=[],T=I.count/3,cum=[];let sum=0;
+ for(let i=0;i<T;i++){const k=[0,1,2].map(j=>I.getX(i*3+j));a.fromBufferAttribute(P,k[0]).applyMatrix4(g.matrixWorld);b.fromBufferAttribute(P,k[1]).applyMatrix4(g.matrixWorld);c.fromBufferAttribute(P,k[2]).applyMatrix4(g.matrixWorld);b.sub(a);c.sub(a);sum+=A.getX(k[0])>.4?Math.sqrt(b.cross(c).length()):0;cum.push(sum)}
+ for(let n=0;n<count;n++){const x=R()*sum;let i=cum.findIndex(v=>v>=x);if(i<0)i=0;const k=[0,1,2].map(j=>I.getX(i*3+j));a.fromBufferAttribute(P,k[0]).applyMatrix4(g.matrixWorld);b.fromBufferAttribute(P,k[1]).applyMatrix4(g.matrixWorld);c.fromBufferAttribute(P,k[2]).applyMatrix4(g.matrixWorld);
+  const m=a.clone().add(b).add(c).multiplyScalar(1/3),nn=b.sub(a).cross(c.sub(a)).normalize();out.push(m.x+nn.x*.5,m.y+nn.y*.5,m.z+nn.z*.5)}return out}
 /* the land by daylight: rock where it is steep, snow where it is not, broken up by noise at several sizes; and the mountains shade each
    other (worked out once, by walking from every point toward the sun over the height map) */
 function candlesLand(size,seg,h,K,rock,L){const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const p=g.attributes.position,n=p.count,N=seg+1,H=new Float32Array(n),cell=size/seg;for(let i=0;i<n;i++){H[i]=h(p.getX(i),p.getZ(i));p.setY(i,H[i])}g.computeVertexNormals();
@@ -2407,7 +2414,7 @@ function candlesRead(K){$('#candles-read')?.remove();const n=TOD==='night',d=TOD
 #chapter[data-ch=candles] .head .num{color:#ffe3b0;text-shadow:0 0 14px rgba(${c},1),0 0 5px rgba(${c},.85),0 1px 2px rgba(${c},.95)}#chapter[data-ch=candles] .head .epi{color:#fffaf0;text-shadow:0 0 16px rgba(${c},.95),0 1px 3px rgba(${c},.85)}
 @media(max-width:820px){#chapter[data-ch=candles] #stage::before{inset:0;background:linear-gradient(rgba(${c},${n?.2:.62}),transparent 170px)}}`;document.head.append(e)}
 BUILD.candles=async()=>{
- const [Dt,N,env,cg0,lantern,front]=await Promise.all([CDL?tex(CDL.f):tex('dirt_color.jpg',{rep:1}),CDL?tex(CDL.r,{rep:1,lin:1}):tex('dirt_normal.jpg',{rep:1,lin:1}),CDL?null:envHDR(),glb(LITE?'castle_s.glb':'castle.glb'),glb('lamp.glb'),candlesFront(CDL)]);
+ const [Dt,N,env,cg0,lantern]=await Promise.all([CDL?tex(CDL.f):tex('dirt_color.jpg',{rep:1}),CDL?tex(CDL.r,{rep:1,lin:1}):tex('dirt_normal.jpg',{rep:1,lin:1}),CDL?null:envHDR(),glb(LITE?'hogwarts_s.glb':'hogwarts.glb'),glb('lamp.glb')]);
  const s=new THREE.Scene(),K=CDL,LT={value:0},L=2.2;let flash=null;
  if(K){K.sun=candlesDir(K.az,K.el);candlesFogU(K,L,LT);s.background=new THREE.Color('#000');s.add(candlesSky(Dt,K));const es=new THREE.Scene();es.add(candlesSky(Dt,K,1));const e=pmrem.fromScene(es);e.texture.userData.rt=e;es.children[0].geometry.dispose();es.children[0].material.dispose();s.environment=e.texture;s.environmentIntensity=K.env;s.fog=new THREE.FogExp2(K.U.cfA.value,K.fd);
   const dl=new THREE.DirectionalLight(K.dl,K.dk);dl.position.copy(K.sun).multiplyScalar(700);shadowFor(dl,205,V3(0,70,10));dl.shadow.bias=-.0006;dl.shadow.normalBias=.9;dl.shadow.radius=K.wx?6:2;dl.shadow.autoUpdate=false;dl.shadow.needsUpdate=true;s.add(dl,dl.target);
@@ -2421,24 +2428,18 @@ BUILD.candles=async()=>{
  const w=(y,sl)=>{const r=clamp(ss(.33,.58,sl)+(y<L+5?.85:0));return[0,0,r,1-r]};
  let land=null;if(K)s.add(land=candlesLand(5200,LITE?300:440,h,K,N,L));else s.add(buildTerrain(5200,320,h,w,terrainMat({a:Dt,b:Dt,n:N},{scale:.045,cR:'#4f5663',cS:'#d9e2f0',nk:.35})));
  const water=K?await candlesLake(6000,L,K):await rippleWater(6000,L,{tile:22,color:'#0a1822',rough:.16,envK:1.1,envRot:[.12,2.4,.55],k:1,ds:.07,alpha:.6});s.add(water);
- if(cg0){const castle=cg0.scene;castle.position.y=-5;castle.updateMatrixWorld(true);K&&TOD!=='night'?candlesCastle(castle,K,L):nightCastle(castle,{level:L,t:LT});s.add(castle);front&&s.add(front);
+ if(cg0){const castle=cg0.scene;castle.updateMatrixWorld(true);const [front]=await Promise.all([candlesFront(K,L,LT),hogwarts(castle,K,L,LT)]);s.add(castle);front&&s.add(front);
   /* the castle belongs to the lake: its mirror image sits under the see-through water, dimmer the deeper it goes and swaying with
      the ripples, and low mist gathers where the rock meets the water */
-  {if(!K){const mir=new THREE.Group();mir.position.y=2*L;mir.scale.y=-1;const rc=castle.clone(true);rc.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.castShadow=o.receiveShadow=false}});
-   nightCastle(rc,{level:L,t:LT,refl:true});mir.add(rc);const fm=await candlesFront(K,1);fm&&mir.add(fm);s.add(mir)}
+  {if(!K){const mir=new THREE.Group();mir.position.y=2*L;mir.scale.y=-1;const rc=castle.clone(true);await hogwarts(rc,K,L,LT,1);mir.add(rc);const fm=await candlesFront(K,L,LT,1);fm&&mir.add(fm);s.add(mir)}
    const bb=new THREE.Box3(),vv=V3();castle.traverse(o=>{if(!o.isMesh)return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i+=7){vv.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(Math.abs(vv.y-L-4)<6)bb.expandByPoint(vv)}});
    const c=bb.getCenter(V3()),sz=bb.getSize(V3()),mt=(()=>{const cv=cnv(128,128),g=cv.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(.45,'rgba(255,255,255,.4)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(cv)})();
    const rx=sz.x*.5,rz=sz.z*.5,shore=[];for(let i=0;i<14;i++){const a=i/14*TAU+R()*.3,f=.85+R()*.3,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:mt,color:K?K.U.cfN.value:'#8b9ac4',transparent:true,opacity:(.2+R()*.1)*(K?K.wx?.8:TOD==='day'?.35:1.25:1),depthWrite:false,fog:true}));
     sp.position.set(c.x+Math.cos(a)*rx*f,L+2.5+R()*3,c.z+Math.sin(a)*rz*f);sp.scale.set(70+R()*60,10+R()*7,1);sp.userData={x:sp.position.x,p:R()*TAU,o:sp.material.opacity};s.add(sp);shore.push(sp)}
    castle.userData.shore=shore}
-  let mesh=null;castle.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});
-  if(mesh&&(!K||(K.win>.3&&TOD!=='night'))){castle.updateMatrixWorld(true);const geo=new THREE.BufferGeometry(),g0=mesh.geometry,fa=k=>{const a=g0.attributes[k],z=a.itemSize,A=new Float32Array(a.count*z);for(let i=0;i<a.count;i++)for(let j=0;j<z;j++)A[i*z+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(A,z))};['position','normal','uv'].forEach(fa);geo.setIndex(g0.index);geo.applyMatrix4(mesh.matrixWorld);
-   const sm=new MeshSurfaceSampler(new THREE.Mesh(geo)).build(),p=V3(),n=V3(),uv=new THREE.Vector2(),cc=new THREE.Color(),pts=[];let px=null;const img=mesh.material.map&&mesh.material.map.image;
-   if(img){try{const cv=cnv(512,512),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,512,512);px=cx.getImageData(0,0,512,512).data}catch(e){px=null}}
-   const lin=v=>Math.pow(v/255,2.2),warmAt=(u,v)=>{const i=((Math.min(511,Math.max(0,Math.floor(v*512)))*512)+Math.min(511,Math.max(0,Math.floor(u*512))))*4,r=lin(px[i]),g=lin(px[i+1]),b=lin(px[i+2]);return ss(.3,.5,r-b)*ss(.36,.52,g/Math.max(r,.001))*ss(.28,.55,r)};
-   if(px)for(let i=0;i<40000&&pts.length<320;i++){sm.sample(p,n,cc,uv);if(p.y>30&&Math.abs(n.y)<.5&&warmAt(uv.x-Math.floor(uv.x),uv.y-Math.floor(uv.y))>.45)pts.push(p.x+n.x*.3,p.y+n.y*.3,p.z+n.z*.3)}
+  if(!K||(K.win>.3&&TOD!=='night')){const pts=hogwartsGlow(castle,LITE?240:380);
    const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-   s.add(new THREE.Points(wg,new THREE.PointsMaterial({map:glowTex,color:hdr('#ffb866',K?1.5*K.win:1.8),size:K?4:3,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));geo.dispose();
+   s.add(new THREE.Points(wg,new THREE.PointsMaterial({map:glowTex,color:hdr('#ffb866',K?1.5*K.win:1.8),size:K?4:3,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
    if(!K){const rp2=pts.slice();for(let i=1;i<rp2.length;i+=3)rp2[i]=2*L-rp2[i];const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp2,3));
     const rpt=new THREE.Points(rg,new THREE.PointsMaterial({map:glowTex,color:hdr('#ffb866',.9),size:3.6,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));rpt.renderOrder=-1;s.add(rpt)}}}
  const CL=900*(K?K.win:1),cl=new THREE.PointLight('#ffb36a',CL,420,1.7);cl.position.set(0,60,90);s.add(cl);
