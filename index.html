@@ -519,7 +519,7 @@ B.road=`road_city_${k||'day_'}${innerWidth<820||s?'s':'l'}.webp${cl?'':` road_ci
 B.candles=`hogwarts${s}.glb castle_front.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_full.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
 B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion${s}.glb hall_lightmap${s}.webp ${G}${night?'':` hall_${cl?t:'sky'}${s}.webp`}`;
 B.wood='ward.glb wardrobe_wood.webp wardrobe_carving.webp far_plants.webp elk.glb firs.glb quarry.glb lamp.glb fir_views.webp fir_needles.webp fir_bark.webp snow_scan.webp snow_scan_n.webp dirt_color.jpg dirt_normal.jpg grass.jpg far_valley.webp moon_full.webp blend_wood.webp blend_wood.bin'+(night?' '+G:'');
-B.observatory=`moon_lit${s}.webp moon_lit2${s}.webp moon_dust${s}.webp sky_mw${s}.webp moon_h${s}.bin moon_h2${s}.bin station${s}.glb armillary${s}.glb lander${s}.glb saturn_body${s}.webp saturn_clouds${s}.webp saturn_ring.webp blend_observatory.webp blend_observatory.bin moon_1024.jpg`;
+B.observatory=`moon_lit${s}.webp moon_lit2${s}.webp moon_dust${s}.webp sky_mw${s}.webp moon_h${s}.bin moon_h2${s}.bin wheel${s}.glb armillary${s}.glb lander${s}.glb saturn_body${s}.webp saturn_clouds${s}.webp saturn_ring.webp blend_observatory.webp blend_observatory.bin moon_1024.jpg`;
 B.raven='raven_tower.glb quarry.glb rr_stack.glb rr_cliff.glb crow.glb projector.glb crate.glb castle_wall.jpg rr_soil_diff.webp rr_soil_nor.webp rr_cliff_diff.webp rr_cliff_nor.webp waternormals.jpg blend_raven.bin'+(night?` ${G} moon_full.webp`:'')+(cl?'':` raven_${w}${s}.webp`);
 const P=window.PRE={};(B[c]||'').split(' ').filter(Boolean).forEach(f=>{f=SM[f]||f;const d=/\.(glb|bin)$/.test(f),u='assets/'+f+(d?'.txt':'');if(d||/^(moon_lit|moon_dust|sky_mw)/.test(f))(P[u]=fetch(u)).catch(()=>{delete P[u]});else M('image',u)})})();
 </script>
@@ -1061,8 +1061,8 @@ const NEED={prologue:['probe.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way
  candles:[LITE?'hogwarts_s.glb':'hogwarts.glb','castle_slate.webp','castle_rock.webp','castle_front.glb','castle_front.webp','castle_front_shade.webp','castle_front_glass.webp','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_full.webp'],
  banners:['hall_baked.glb','banners.glb','dragon_eggs.glb',LITE?'balerion_s.glb':'balerion.glb',LITE?'hall_lightmap_s.webp':'hall_lightmap.webp'],
  wood:['ward.glb','wardrobe_wood.webp','wardrobe_carving.webp','far_plants.webp','elk.glb','firs.glb','fir_needles.webp','fir_bark.webp','fir_views.webp','quarry.glb','lamp.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','snow_scan.webp','snow_scan_n.webp','moon_full.webp','far_valley.webp','blend_wood.webp','blend_wood.bin'],
- observatory:LITE?['sky_mw_s.webp','moon_lit_s.webp','moon_lit2_s.webp','moon_h_s.bin','moon_h2_s.bin','moon_dust_s.webp','station_s.glb','armillary_s.glb','lander_s.glb','saturn_body_s.webp','saturn_clouds_s.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin','moon_1024.jpg']
-  :['sky_mw.webp','moon_lit.webp','moon_lit2.webp','moon_h.bin','moon_h2.bin','moon_dust.webp','station.glb','armillary.glb','lander.glb','saturn_body.webp','saturn_clouds.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin'],
+ observatory:LITE?['sky_mw_s.webp','moon_lit_s.webp','moon_lit2_s.webp','moon_h_s.bin','moon_h2_s.bin','moon_dust_s.webp','wheel_s.glb','armillary_s.glb','lander_s.glb','saturn_body_s.webp','saturn_clouds_s.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin','moon_1024.jpg']
+  :['sky_mw.webp','moon_lit.webp','moon_lit2.webp','moon_h.bin','moon_h2.bin','moon_dust.webp','wheel.glb','armillary.glb','lander.glb','saturn_body.webp','saturn_clouds.webp','saturn_ring.webp','blend_observatory.webp','blend_observatory.bin'],
  raven:['projector.glb','crate.glb','quarry.glb','raven_tower.glb','rr_stack.glb','rr_cliff.glb','crow.glb','castle_wall.jpg','rr_soil_diff.webp','rr_soil_nor.webp','rr_cliff_diff.webp','rr_cliff_nor.webp','waternormals.jpg','blend_raven.bin']};
 const IMGS={};
 function preImg(f){return IMGS[f]??=new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.decoding='async';i.onload=i.onerror=()=>res(i);i.src=BASE+small(f)})}
@@ -1705,7 +1705,7 @@ const CREDS=[
  ["Planets", "Various Planets", "feivelyn", "CC BY 4.0", "https://sketchfab.com/3d-models/various-planets-73c6c24e7c40409cafc6adacd5d71ff5"],
  ["Saturn", "Saturn (planet)", "SebastianSosnowski", "CC BY 4.0", "https://sketchfab.com/3d-models/saturn-planet-9ab1eb3bb97f4e4a9305c0aae2d280a6"],
  ["Galaxies", "Galaxy Collision 1", "aditya299792", "CC BY 4.0", "https://sketchfab.com/aditya299792"],
- ["Space station", "Giant Round Spacestation", "Jungle Jim", "CC BY 4.0", "https://sketchfab.com/3d-models/giant-round-spacestation-by-jungle-jim-9ab0fb8c18cd484a97abdce2e6aab0ba"],
+ ["Space station in the trailer", "Giant Round Spacestation", "Jungle Jim", "CC BY 4.0", "https://sketchfab.com/3d-models/giant-round-spacestation-by-jungle-jim-9ab0fb8c18cd484a97abdce2e6aab0ba"],
  ["Moon ground", "Moon - Petavius crater", "SebastianSosnowski", "CC BY 4.0", "https://sketchfab.com/3d-models/moon-petavius-crater-ce9c009b517b421eab8c8429b536382f"],
  ["Moon dust", "Moon 04", "Poly Haven", "CC0", "https://polyhaven.com/a/moon_04"],
  ["Spacecraft", "Lunar Module, Parker Solar Probe, Habitat Unit", "NASA", "NASA 3D", "https://github.com/nasa/NASA-3D-Resources"],
@@ -1920,16 +1920,17 @@ void main(){float R=length(vP);if(R>${B}.)discard;float s=sin(uR),c=cos(uR);vec2
   U.uC.value.set(0,Math.sin(S.el)*30,Math.cos(S.el)*30);U.uR.value=S.ro;U.uP.value=S.ph;U.uH.value=S.h;const E=camera.matrixWorld.elements;U.uW.value.set(E[0],E[4],-E[8],E[1],E[5],-E[9],E[2],E[6],-E[10]);
   if(scene&&scene.backgroundRotation){e.copy(scene.backgroundRotation);e.x*=-1;e.y*=-1;e.z*=-1;U.uV.value.setFromMatrix4(M4.makeRotationFromEuler(e))}};
  return g}
+const SKINF=`vec3 pH(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float pN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float r=0.;for(int k=0;k<8;k++){vec3 o=vec3(k&1,(k>>1)&1,k>>2),w=mix(1.-f,f,o);r+=pH(i+o+40.).x*w.x*w.y*w.z;}return r;}
+vec3 foil(vec3 p){vec3 i=floor(p),f=fract(p),b;float d=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),h=pH(i+g+40.),q=g+h-f;float l=dot(q,q);if(l<d){d=l;b=h;}}return b*2.-1.;}
+float lineAt(float x,float w){float a=fwidth(x),d=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+a,d))*clamp(w*2./max(a,1e-5),0.,1.);}`;
 /* the probe's surfaces, drawn in code: creased foil, solar cells, a scorched white shield, and the Sun's glow from below. K turns a mesh's own coordinates into the model's, where the shield looks toward -z */
 function probeSkin(k,K,env){const q=new THREE.MeshStandardMaterial({name:k,envMap:env,...({foil:{color:'#8f7352',metalness:.8,roughness:.36,envMapIntensity:.62},metal:{color:'#6d655c',metalness:.6,roughness:.45,envMapIntensity:.7},black:{color:'#191818',metalness:.35,roughness:.42,envMapIntensity:.9},shield:{color:'#8c867d',metalness:0,roughness:.9,envMapIntensity:.55},dish:{color:'#8d8576',metalness:.45,roughness:.34,envMapIntensity:.75},cells:{color:'#061650',metalness:.4,roughness:.22,envMapIntensity:1.2}})[k]}),kind={foil:1,shield:2,cells:3}[k]||0;
  q.defines={...q.defines,PK:kind};q.onBeforeCompile=sh=>{sh.uniforms.pK={value:K};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 pK;attribute float _ao;varying float vAo;varying vec3 vP;varying vec3 vPn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(pK*vec4(position,1.)).xyz;vPn=normalize(mat3(pK)*normal);vAo=_ao;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying float vAo;varying vec3 vP;varying vec3 vPn;
-vec3 pH(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
-float pN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float r=0.;for(int k=0;k<8;k++){vec3 o=vec3(k&1,(k>>1)&1,k>>2),w=mix(1.-f,f,o);r+=pH(i+o+40.).x*w.x*w.y*w.z;}return r;}
-vec3 foil(vec3 p){vec3 i=floor(p),f=fract(p),b;float d=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),h=pH(i+g+40.),q=g+h-f;float l=dot(q,q);if(l<d){d=l;b=h;}}return b*2.-1.;}
-float lineAt(float x,float w){float a=fwidth(x),d=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+a,d))*clamp(w*2./max(a,1e-5),0.,1.);}`)
+${SKINF}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 float pw=length(fwidth(vP));
 #if PK==2
@@ -1961,7 +1962,7 @@ BUILD.prologue=async()=>{
  const sparks=snowPoints(500,[-300,300,R*1.02,R*1.5,-250,350],3,.8);sparks.material.color=hdr('#ff9a50',1.6);sparks.material.blending=THREE.AdditiveBlending;s.add(sparks);
  /* little things near the Sun (see EGGS) */
  const sunL=new THREE.PointLight('#ffd8a8',4,0,0);s.add(sunL);s.add(new THREE.HemisphereLight('#a99a96','#ffb27a',1.7));/* the probe's shady side */const eggs=[];
- const probe=new THREE.Group();{const PK=await glb('probe.glb');if(PK){const m=PK.scene,env=roomEnv();m.updateMatrixWorld(true);m.traverse(o=>{if(!o.isMesh)return;o.material=probeSkin(o.material.name,o.matrixWorld.clone(),env);o.frustumCulled=false});m.scale.setScalar(mob()?4.8:4.6);m.rotation.y=Math.PI;probe.add(m)}
+ const probe=new THREE.Group();{const PK=await glb('probe.glb');if(PK){const m=PK.scene.clone(true),env=roomEnv();m.updateMatrixWorld(true);m.traverse(o=>{if(!o.isMesh)return;o.material=probeSkin(o.material.name,o.matrixWorld.clone(),env);o.frustumCulled=false});m.scale.setScalar(mob()?4.8:4.6);m.rotation.y=Math.PI;probe.add(m)}
   const hit=new THREE.Mesh(new THREE.SphereGeometry(13,8,6),new THREE.MeshBasicMaterial({visible:false}));probe.add(hit);s.add(probe);
   eggs.push({o:probe,id:'sun-probe',t:'A probe, very close to the Sun',m:'Parker Solar Probe is the fastest object people have ever built. It dives through the corona at nearly 700,000 km/h, behind a heat shield like that one.'})}
  /* the black hole hangs where the opening view leaves room for it: beside the Sun on a desktop, above it on a phone */
@@ -3220,8 +3221,37 @@ function habitat(){
 /* broken Moon rock: a ball cut by a few flat planes, then roughened */
 function moonRock(R,n){const g0=new THREE.IcosahedronGeometry(1,n);g0.deleteAttribute('uv');g0.deleteAttribute('normal');const g=mergeVertices(g0,1e-4),p=g.attributes.position,cut=[...Array(9)].map(()=>[V3(R()-.5,R()-.5,R()-.5).normalize(),.5+R()*.32]),v=V3(),f=[...Array(7)].map((_,i)=>[V3(R()-.5,R()-.5,R()-.5).normalize().multiplyScalar(3+i*2.6),R()*6,.055/(1+i*.55)]);
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const d=v.clone();for(const[n2,k]of cut){const q=v.dot(n2)-k;if(q>0)v.addScaledVector(n2,-q*.94)}let s=0;for(const[k,o,a]of f)s+=Math.sin(d.dot(k)+o+Math.sin(d.dot(k)*.7+o)*1.6)*a;v.addScaledVector(d,s);p.setXYZ(i,v.x*1.15,v.y*.75,v.z)}g.computeVertexNormals();return g}
+/* the wheel station's surfaces, drawn in code: painted panels, rows of lit windows, solar cells, gold foil, blinking lights. uv counts panels, windows or cells */
+const WHT={value:0};
+function wheelSkin(k){const q=new THREE.MeshStandardMaterial({name:k,...({hull:{color:'#c9c7c1',metalness:.12,roughness:.55,envMapIntensity:.35},metal:{color:'#5d5e62',metalness:.6,roughness:.45,envMapIntensity:1.1},dark:{color:'#17181b',metalness:.3,roughness:.5},glass:{color:'#0b0d12',metalness:.3,roughness:.12,envMapIntensity:1.2},cells:{color:'#0a1c5c',metalness:.45,roughness:.22,envMapIntensity:1.4},foil:{color:'#a87a34',metalness:.8,roughness:.34,envMapIntensity:1.2},lamp:{color:'#111111',roughness:.6}})[k]}),kind={hull:1,glass:2,cells:3,foil:4,lamp:5}[k]||0;
+ q.defines={...q.defines,SK:kind};q.onBeforeCompile=sh=>{sh.uniforms.uT=WHT;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float _ao;varying float vAo;varying vec3 vP;varying vec2 vQ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;vQ=uv*256.;vAo=_ao;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying float vAo;varying vec3 vP;varying vec2 vQ;uniform float uT;
+${SKINF}`)
+  .replace('#include <color_fragment>',`#include <color_fragment>
+vec2 fw=fwidth(vQ);
+#if SK==1
+{vec2 c=floor(vQ),e=floor(vQ*vec2(.5,1.)+.5);float h=pH(vec3(c,3.)).x,g=pH(vec3(e,9.)).y;diffuseColor.rgb*=.84+.2*h;if(g>.86)diffuseColor.rgb*=vec3(.62,.64,.68);if(g<.05)diffuseColor.rgb*=vec3(1.,.62,.36);diffuseColor.rgb*=1.-.5*max(lineAt(vQ.x,.03),lineAt(vQ.y,.03));}
+#elif SK==3
+diffuseColor.rgb*=1.+.25*pH(vec3(floor(vQ),5.)).x;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.43,.46),.8*max(lineAt(vQ.x,.03),lineAt(vQ.y,.03)));
+#endif
+diffuseColor.rgb*=mix(.22,1.,vAo);`)
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+#if SK==2
+{/* each window: lit or dark, some warmer than others; far away they melt into an even glow */float row=floor(vQ.y),y=fract(vQ.y),x=fract(vQ.x);vec3 h=pH(vec3(floor(vQ.x),row,2.));float ax=max(fw.x,.03),m=smoothstep(.12-ax,.12+ax,x)*(1.-smoothstep(.88-ax,.88+ax,x))*smoothstep(.08,.16,y)*(1.-smoothstep(.84,.92,y)),lit=step(.3,h.x)*(.55+.75*h.y),far=smoothstep(.35,1.1,fw.x);
+totalEmissiveRadiance+=mix(vec3(1.,.56,.22),vec3(1.,.8,.54),h.z)*mix(m*lit,.42,far)*1.25;}
+#elif SK==5
+{/* a white ring at the hub; on the rim, red lights that blink one after another */totalEmissiveRadiance+=LAMP;}
+#endif`).replace('LAMP','uL>0.5?vec3(2.4,.12,.05)*(.15+3.*pow(.5+.5*sin(uT*2.4+vH*6.283),10.)):vec3(1.5,1.7,2.)')
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+#if SK==4
+normal=normalize(normal+foil(vec3(vQ*3.,1.))*.16);
+#endif`);
+  if(kind===5){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 pK;varying float uL;varying float vH;').replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 w=(pK*vec4(position,1.)).xyz;uL=step(5.,length(w.xz));vH=atan(w.z,w.x)/6.283;}');sh.uniforms.pK={value:q.userData.K};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float uL;varying float vH;')}
+ };q.customProgramCacheKey=()=>'wheel'+kind;return q}
 BUILD.observatory=async()=>{const MBO=mob(),BASEK=2;/* how large the Moon base stands */
- const [LT,L2,DU,env,MHB,MH2,STG]=await Promise.all([texB(LITE?'moon_lit_s.webp':'moon_lit.webp'),texB(LITE?'moon_lit2_s.webp':'moon_lit2.webp'),texB(LITE?'moon_dust_s.webp':'moon_dust.webp',{rep:1,lin:1}),null,binI16(LITE?'moon_h_s.bin':'moon_h.bin'),binI16(LITE?'moon_h2_s.bin':'moon_h2.bin'),glb(LITE?'station_s.glb':'station.glb')]);
+ const [LT,L2,DU,env,MHB,MH2,STG]=await Promise.all([texB(LITE?'moon_lit_s.webp':'moon_lit.webp'),texB(LITE?'moon_lit2_s.webp':'moon_lit2.webp'),texB(LITE?'moon_dust_s.webp':'moon_dust.webp',{rep:1,lin:1}),null,binI16(LITE?'moon_h_s.bin':'moon_h.bin'),binI16(LITE?'moon_h2_s.bin':'moon_h2.bin'),glb(LITE?'wheel_s.glb':'wheel.glb')]);
  const s=new THREE.Scene(),sun=V3(.92,.25,.36).normalize();SKY5.sky=await deepSky(s,SKYQ(),.3);skyLook(1);s.environment=moonEnv(sun);s.environmentIntensity=.9;s.fog=new THREE.Fog('#020308',1100,3200);
  const dl=new THREE.DirectionalLight('#ffffff',3.2);dl.position.copy(sun).multiplyScalar(400);s.add(dl);s.add(new THREE.HemisphereLight('#26304a','#000',.22));
  /* Moon ground (pipeline/moon/moon3.py): large shapes from the Petavius sculpt, craters of every size and the sunlight computed for this Sun.
@@ -3272,9 +3302,9 @@ BUILD.observatory=async()=>{const MBO=mob(),BASEK=2;/* how large the Moon base s
   const hb=hitBall(18);hb.position.set(-8,8,-3);base.add(hb)}
  const sat=await makePlanet('observatory',mob()?75:155,sun);let station=null;{const fp=V3(-24,14,118),ft=V3(-6,52,-60),c=new THREE.PerspectiveCamera(40,W/H,.1,9000);const sx=mob()?.5:.29,sy=mob()?.31:.5,FW=W*2*Math.max(sx,1-sx),FH=H*2*Math.max(sy,1-sy);c.aspect=FW/FH;c.setViewOffset(FW,FH,FW/2-sx*W,FH/2-sy*H,W,H);c.position.copy(fp);c.lookAt(ft);c.updateProjectionMatrix();c.updateMatrixWorld(true);
   const nd=V3(mob()?.6:-.03,mob()?.76:.42,.5).unproject(c).sub(fp).normalize();sat.position.copy(fp).add(nd.multiplyScalar(1250));
-  if(STG){const st=STG.scene.clone(true);st.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.metalness=.55;o.material.color.setScalar(1.6);o.material.envMapIntensity=2;o.material.emissiveIntensity=3;o.frustumCulled=false}});
-   const bb=new THREE.Box3().setFromObject(st),ctr=bb.getCenter(V3()),sz=bb.getSize(V3());st.position.sub(ctr);const sg=new THREE.Group(),tilt=new THREE.Group();tilt.add(st);sg.add(tilt);tilt.scale.setScalar(64/Math.max(sz.x,sz.z));tilt.rotation.set(.32,0,-.18);
-   const sd=V3(mob()?-.62:-.012,mob()?.74:.08,.5).unproject(c).sub(fp).normalize();sg.position.copy(fp).add(sd.multiplyScalar(mob()?1500:620));s.add(sg);station=sg;station.userData.spin=st}}s.add(sat);
+  if(STG){/* a wheel that turns to give its crew weight, tipped toward us so that its whole ring shows */const st=STG.scene.clone(true);st.updateMatrixWorld(true);st.traverse(o=>{if(!o.isMesh)return;const K=o.matrixWorld.clone();o.material=wheelSkin(o.material.name);o.material.userData.K=K;o.frustumCulled=false});
+   const sg=new THREE.Group(),tilt=new THREE.Group();tilt.add(st);sg.add(tilt);tilt.scale.setScalar(mob()?4.1:3.4);tilt.rotation.set(.72,0,-.2);
+   const sd=V3(mob()?-.62:-.012,mob()?.74:-.13,.5).unproject(c).sub(fp).normalize();sg.position.copy(fp).add(sd.multiplyScalar(mob()?1500:620));s.add(sg);station=sg;station.userData.spin=st}}s.add(sat);
  const cons=new THREE.Group();s.add(cons);
  /* little things on the Moon (see EGGS) */
  const eggs=[];let spin=-99,scope=-99;
@@ -3289,8 +3319,8 @@ BUILD.observatory=async()=>{const MBO=mob(),BASEK=2;/* how large the Moon base s
   const hit=new THREE.Mesh(new THREE.SphereGeometry(60,8,6),new THREE.MeshBasicMaterial({visible:false}));star.add(hit);star.visible=false;s.add(star);
   eggs.push({o:star,id:'obs-star',t:'A shooting star',m:'Make a wish. Mine was a week with zero merge conflicts.'})}
  const sA=V3(-420,560,-700),sB=V3(260,380,-720),sD=sB.clone().sub(sA).normalize();
- return{s,exposure:.95,bloom:.5,final:{p:V3(-24,14,118),t:V3(-6,52,-60)},cons,sat,hf:h,eggs,credit:'Armillary sphere: '+SKF('Armillary sphere','armillary-sphere-534e240ac6b0412cb526dd2b14bf8909','KRei')+' · Base: <a class="lnk" href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> · Saturn: “Saturn (planet)” by <a class="lnk" href="https://sketchfab.com/3d-models/saturn-planet-9ab1eb3bb97f4e4a9305c0aae2d280a6" target="_blank" rel="noopener">SebastianSosnowski</a>, CC BY 4.0 · Ground: “Moon - Petavius crater” by <a class="lnk" href="https://sketchfab.com/3d-models/moon-petavius-crater-ce9c009b517b421eab8c8429b536382f" target="_blank" rel="noopener">SebastianSosnowski</a>, CC BY 4.0 · Station: “Giant Round Spacestation” by <a class="lnk" href="https://sketchfab.com/3d-models/giant-round-spacestation-by-jungle-jim-9ab0fb8c18cd484a97abdce2e6aab0ba" target="_blank" rel="noopener">Jungle Jim</a>, CC BY 4.0 · Planet: “Various Planets” by <a class="lnk" href="https://sketchfab.com/3d-models/various-planets-73c6c24e7c40409cafc6adacd5d71ff5" target="_blank" rel="noopener">feivelyn</a>, CC BY 4.0',
-  update(t,dt){sat.userData.U.uTime.value=t;if(arm)arm.userData.tick(t,dt);if(station){const sk=t-dock;station.userData.spin.rotation.y+=dt*(.05+(sk<5?1.6*Math.sin(Math.PI*sk/5):0));station.position.y+=Math.sin(t*.4)*.02}const sp=t-spin;sat.userData.body.rotation.y+=dt*(.01+(sp<4?2.4*Math.sin(Math.PI*sp/4):0));sat.userData.moonsTick(t);if(popped&&!this.built){this.built=true;buildCons(this)}updCons(t);
+ return{s,exposure:.95,bloom:.5,final:{p:V3(-24,14,118),t:V3(-6,52,-60)},cons,sat,hf:h,eggs,credit:'Armillary sphere: '+SKF('Armillary sphere','armillary-sphere-534e240ac6b0412cb526dd2b14bf8909','KRei')+' · Base: <a class="lnk" href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> · Saturn: “Saturn (planet)” by <a class="lnk" href="https://sketchfab.com/3d-models/saturn-planet-9ab1eb3bb97f4e4a9305c0aae2d280a6" target="_blank" rel="noopener">SebastianSosnowski</a>, CC BY 4.0 · Ground: “Moon - Petavius crater” by <a class="lnk" href="https://sketchfab.com/3d-models/moon-petavius-crater-ce9c009b517b421eab8c8429b536382f" target="_blank" rel="noopener">SebastianSosnowski</a>, CC BY 4.0 · Planet: “Various Planets” by <a class="lnk" href="https://sketchfab.com/3d-models/various-planets-73c6c24e7c40409cafc6adacd5d71ff5" target="_blank" rel="noopener">feivelyn</a>, CC BY 4.0',
+  update(t,dt){sat.userData.U.uTime.value=t;if(arm)arm.userData.tick(t,dt);if(station){const sk=t-dock;WHT.value=t;station.userData.spin.rotation.y+=dt*(.09+(sk<5?1.6*Math.sin(Math.PI*sk/5):0));station.position.y+=Math.sin(t*.4)*.02}const sp=t-spin;sat.userData.body.rotation.y+=dt*(.01+(sp<4?2.4*Math.sin(Math.PI*sp/4):0));sat.userData.moonsTick(t);if(popped&&!this.built){this.built=true;buildCons(this)}updCons(t);
    const sc=t-scope;dish.rotation.x=.85-(sc<6?.5*Math.sin(Math.PI*sc/6):0);blink.forEach((g,i)=>{const q=Math.pow(Math.max(0,Math.sin(t*2.1+i*1.7)),12);g.material.opacity=.12+.88*q});
    skyTick(dt);if(SKY5.shot){SKY5.shot=false;SKY5.off=t}const k=((t-SKY5.off+17)%17)/1.6;star.visible=k<1;if(star.visible){star.position.lerpVectors(sA,sB,k);star.userData.tr.forEach((q,i)=>q.position.copy(sD).multiplyScalar(-i*7))}else star.position.set(0,-1e5,0)}}};
 /* ================= weather over the Raven Post: storm and snow (see WX) =================
