@@ -514,7 +514,7 @@ SM=window.SMALL={};if(S)'raven_tower.glb quarry.glb rr_stack.glb rr_cliff.glb la
 const B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin '+G},c=location.hash.slice(1)||'cover';B.employers=B.cover;
 B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_continental_c.webp p_smac.webp p_lava.webp p_smac_c.webp p_barren.webp p_frozen.webp p_lava_e.webp p_lava_n.webp p_smac_n.webp p_barren_n.webp p_frozen_n.webp p_continental_s.webp p_continental_n.webp saturn_ring.webp'+` saturn_clouds${s}.webp saturn_body${s}.webp`;
 B.cinema='cinema.glb';
-B.prologue='sun.glb parker.glb bh_disk.webp '+G;
+B.prologue='sun.glb probe.glb bh_disk.webp '+G;
 B.road=`road_city_${k||'day_'}${innerWidth<820||s?'s':'l'}.webp${cl?'':` road_city_${k}f.webp`} road_${k||'r_'}a${innerWidth<820?'_m':s}.webp road_${k}pano${s}.webp road_r_da.bin${cl?'':` road_${k}f${innerWidth<820?'_m':s}.webp`} projector.glb anduril.glb elk.glb crate.glb Stork.glb road_fire${s}.webp`;
 B.candles=`hogwarts${s}.glb castle_front.glb lamp.glb tree_pine_a.glb tree_pine_b.glb owl.glb rowboat.glb waternormals.jpg ${night?G+' dirt_color.jpg dirt_normal.jpg grass.jpg water_n.webp moon_full.webp':`candles_sky_${cl?t:'storm'}${s}.webp candles_rock${s}.webp`}`;
 B.banners=`hall_baked.glb banners.glb dragon_eggs.glb balerion${s}.glb hall_lightmap${s}.webp ${G}${night?'':` hall_${cl?t:'sky'}${s}.webp`}`;
@@ -1056,7 +1056,7 @@ function texB(f,o={}){return CACHE[f]??=track((async()=>{let t;try{const i=await
  delete RAW[f];t.flipY=false;if(!o.lin)t.colorSpace=THREE.SRGBColorSpace;if(o.rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.flat){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.wrapS=THREE.RepeatWrapping}t.anisotropy=Math.min(8,maxAniso);t.needsUpdate=true;return t})())}
 /* load ahead: while the visitor reads, the next worlds' files download and their models parse, so a chapter opens without the wait.
    Desktop fetches every world in chapter order; phones (LITE) only the world they point at and the next chapter, to spare mobile data. */
-const NEED={prologue:['parker.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way.jpg'],
+const NEED={prologue:['probe.glb','sun.glb','bh_disk.webp','g_2k_stars_milky_way.jpg'],
  get road(){return['projector.glb','crate.glb','road_r_da.bin','anduril.glb','elk.glb','Stork.glb',fireFile(),...roadPics(),...cityPics()]},
  candles:[LITE?'hogwarts_s.glb':'hogwarts.glb','castle_slate.webp','castle_rock.webp','castle_front.glb','castle_front.webp','castle_front_shade.webp','castle_front_glass.webp','lamp.glb','tree_pine_a.glb','tree_pine_b.glb','owl.glb','rowboat.glb','dirt_color.jpg','dirt_normal.jpg','grass.jpg','water_n.webp','waternormals.jpg','g_2k_stars_milky_way.jpg','moon_full.webp'],
  banners:['hall_baked.glb','banners.glb','dragon_eggs.glb',LITE?'balerion_s.glb':'balerion.glb',LITE?'hall_lightmap_s.webp':'hall_lightmap.webp'],
@@ -1920,6 +1920,38 @@ void main(){float R=length(vP);if(R>${B}.)discard;float s=sin(uR),c=cos(uR);vec2
   U.uC.value.set(0,Math.sin(S.el)*30,Math.cos(S.el)*30);U.uR.value=S.ro;U.uP.value=S.ph;U.uH.value=S.h;const E=camera.matrixWorld.elements;U.uW.value.set(E[0],E[4],-E[8],E[1],E[5],-E[9],E[2],E[6],-E[10]);
   if(scene&&scene.backgroundRotation){e.copy(scene.backgroundRotation);e.x*=-1;e.y*=-1;e.z*=-1;U.uV.value.setFromMatrix4(M4.makeRotationFromEuler(e))}};
  return g}
+/* the probe's surfaces, drawn in code: creased foil, solar cells, a scorched white shield, and the Sun's glow from below. K turns a mesh's own coordinates into the model's, where the shield looks toward -z */
+function probeSkin(k,K,env){const q=new THREE.MeshStandardMaterial({name:k,envMap:env,...({foil:{color:'#8f7352',metalness:.8,roughness:.36,envMapIntensity:.62},metal:{color:'#6d655c',metalness:.6,roughness:.45,envMapIntensity:.7},black:{color:'#191818',metalness:.35,roughness:.42,envMapIntensity:.9},shield:{color:'#8c867d',metalness:0,roughness:.9,envMapIntensity:.55},dish:{color:'#8d8576',metalness:.45,roughness:.34,envMapIntensity:.75},cells:{color:'#061650',metalness:.4,roughness:.22,envMapIntensity:1.2}})[k]}),kind={foil:1,shield:2,cells:3}[k]||0;
+ q.defines={...q.defines,PK:kind};q.onBeforeCompile=sh=>{sh.uniforms.pK={value:K};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 pK;attribute float _ao;varying float vAo;varying vec3 vP;varying vec3 vPn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(pK*vec4(position,1.)).xyz;vPn=normalize(mat3(pK)*normal);vAo=_ao;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying float vAo;varying vec3 vP;varying vec3 vPn;
+vec3 pH(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float pN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float r=0.;for(int k=0;k<8;k++){vec3 o=vec3(k&1,(k>>1)&1,k>>2),w=mix(1.-f,f,o);r+=pH(i+o+40.).x*w.x*w.y*w.z;}return r;}
+vec3 foil(vec3 p){vec3 i=floor(p),f=fract(p),b;float d=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),h=pH(i+g+40.),q=g+h-f;float l=dot(q,q);if(l<d){d=l;b=h;}}return b*2.-1.;}
+float lineAt(float x,float w){float a=fwidth(x),d=abs(fract(x-.5)-.5);return (1.-smoothstep(w,w+a,d))*clamp(w*2./max(a,1e-5),0.,1.);}`)
+  .replace('#include <color_fragment>',`#include <color_fragment>
+float pw=length(fwidth(vP));
+#if PK==2
+{float n=pN(vP*3.)*.6+pN(vP*11.)*.4,e=smoothstep(-1.36,-1.47,vP.z);diffuseColor.rgb*=mix(.8,1.04,n);diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.5,.4),e*.55*n);}
+#elif PK==3
+{/* the lines between the cells are silver */float x=(abs(vP.x)-1.129)*13.33,v=(vP.y*.42-vP.z*.906)*15.,ln=max(lineAt(x,.028),lineAt(v,.028));diffuseColor.rgb*=1.+.25*pH(vec3(floor(x),floor(v),5.)+40.).x;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.31,.34),ln*.8);}
+#elif PK==1
+diffuseColor.rgb*=.86+.22*pN(vP*6.);
+#endif
+diffuseColor.rgb*=mix(.3,1.,vAo);`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+#if PK==1
+{float a=1.-smoothstep(.04,.16,pw),b=1.-smoothstep(.015,.06,pw);if(a>0.)normal=normalize(normal+foil(vP*vec3(5.,5.,7.))*.2*a+foil(vP*15.+3.)*.12*b);}
+#endif`)
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{/* the Sun fills half the sky under the shield: what faces it glows, and its light creeps around the shield's rim */float d=smoothstep(-.35,1.,-normalize(vPn).z);
+#if PK==2
+float r=smoothstep(-1.352,-1.48,vP.z);totalEmissiveRadiance+=vec3(1.,.3,.06)*1.05*r*r*r;
+#else
+totalEmissiveRadiance+=(diffuseColor.rgb+.006)*vec3(1.,.36,.1)*d*(.35+.65*vAo)*1.5;
+#endif
+}`)};q.customProgramCacheKey=()=>'probe'+kind;return q}
 BUILD.prologue=async()=>{
  const s=new THREE.Scene();s.background=new THREE.Color('#010103');await nightSky(s,{k:.22,rx:.3,ry:1.2,rz:.2});
  const g=await glb('sun.glb'),R=400,K=R/.9,T={value:6};let sun=null;
@@ -1929,7 +1961,7 @@ BUILD.prologue=async()=>{
  const sparks=snowPoints(500,[-300,300,R*1.02,R*1.5,-250,350],3,.8);sparks.material.color=hdr('#ff9a50',1.6);sparks.material.blending=THREE.AdditiveBlending;s.add(sparks);
  /* little things near the Sun (see EGGS) */
  const sunL=new THREE.PointLight('#ffd8a8',4,0,0);s.add(sunL);s.add(new THREE.HemisphereLight('#a99a96','#ffb27a',1.7));/* the probe's shady side */const eggs=[];
- const probe=new THREE.Group();{const PK=await glb('parker.glb');if(PK){const m=PK.scene,env=roomEnv();m.traverse(o=>{if(!o.isMesh)return;const q=o.material=o.material.clone();q.envMap=env;q.envMapIntensity=1.25;if(/foil|base metal/.test(q.name)){q.metalness=.55;q.roughness=.38}if(/black/.test(q.name))q.color.set('#23211f');else q.color.multiply(new THREE.Color(q.name==='PSP'?'#7d6c5c':'#d8bb94'));o.frustumCulled=false});m.scale.setScalar(mob()?4.8:4.6);m.rotation.y=Math.PI;probe.add(m)}
+ const probe=new THREE.Group();{const PK=await glb('probe.glb');if(PK){const m=PK.scene,env=roomEnv();m.updateMatrixWorld(true);m.traverse(o=>{if(!o.isMesh)return;o.material=probeSkin(o.material.name,o.matrixWorld.clone(),env);o.frustumCulled=false});m.scale.setScalar(mob()?4.8:4.6);m.rotation.y=Math.PI;probe.add(m)}
   const hit=new THREE.Mesh(new THREE.SphereGeometry(13,8,6),new THREE.MeshBasicMaterial({visible:false}));probe.add(hit);s.add(probe);
   eggs.push({o:probe,id:'sun-probe',t:'A probe, very close to the Sun',m:'Parker Solar Probe is the fastest object people have ever built. It dives through the corona at nearly 700,000 km/h, behind a heat shield like that one.'})}
  /* the black hole hangs where the opening view leaves room for it: beside the Sun on a desktop, above it on a phone */
