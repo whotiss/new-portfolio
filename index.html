@@ -1077,13 +1077,22 @@ let aWait=0,movedAt=0,poppedAt=0;function aNext(){if(busy||(CHI[mode]!==undefine
    render target (linear output, tone mapping in the output pass), so compile with that target bound, or each program compiles a
    second time, blocking, on the first frame. Then upload the scene's textures, so the reveal does not stall on them. */
 /* long work is done in slices of a few milliseconds, so whatever is moving on the screen keeps moving */
-let brT=0;const breathe=()=>performance.now()-brT<9?null:new Promise(q=>setTimeout(()=>{brT=performance.now();q()}));
+let brT=0;const breathe=()=>performance.now()-brT<(shut&&making?60:14)?null:new Promise(q=>setTimeout(()=>{brT=performance.now();q()}));
+/* A picture is unpacked by the page's own thread at the moment it goes to the graphics chip: a tenth of a second and more for each big one, and everything
+   stands still meanwhile. So on a computer the big ones are unpacked on another thread first, and handed over ready. The texture keeps its picture
+   for whoever wants to read it later; only the upload uses the unpacked copy. (Not every browser can unpack upside down, which textures need, so that is tried once.) */
+let bmF=null;const bmFlip=()=>bmF??=LITE||!window.createImageBitmap?Promise.resolve(false):(async()=>{try{const c=cnv(1,2),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1,1);g.fillStyle='#000';g.fillRect(0,1,1,1);
+ const b=await createImageBitmap(await new Promise(q=>c.toBlob(q)),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});g.drawImage(b,0,0);return g.getImageData(0,0,1,1).data[0]<9&&g.getImageData(0,1,1,1).data[0]>246}catch(e){return false}})();
+async function unpack(T){if(!await bmFlip())return;await Promise.all([...T].map(async t=>{const im=t.image;if(!(im instanceof HTMLImageElement)||!/^(https?|\/|\.)/.test(im.src)||im.naturalWidth*im.naturalHeight<2.5e5||renderer.properties.get(t).__version===t.version)return;
+ let b=null;try{const q=await fetch(im.src,{cache:'force-cache'});if(!q.ok)return;b=await createImageBitmap(await q.blob(),{imageOrientation:t.flipY?'flipY':'none',premultiplyAlpha:t.premultiplyAlpha?'premultiply':'none',colorSpaceConversion:'none'})}catch(e){return}
+ const w=breathe();if(w)await w;if(t.image!==im||b.width!==im.naturalWidth||b.height!==im.naturalHeight||renderer.properties.get(t).__version===t.version)return b.close();
+ const f=t.flipY,pm=t.premultiplyAlpha;try{t.source.data=b;t.flipY=t.premultiplyAlpha=false;renderer.initTexture(t)}catch(e){}finally{t.source.data=im;t.flipY=f;t.premultiplyAlpha=pm;b.close()}}))}
 async function warm(s){if(!GL||!s)return;const prev=renderer.getRenderTarget();let p=null;
  try{renderer.setRenderTarget(composer.readBuffer);p=renderer.compileAsync(s,camera)}catch(e){}finally{renderer.setRenderTarget(prev)}
  try{await p}catch(e){}
  const T=new Set(),add=v=>{if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isCubeTexture)T.add(v)};
  s.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){for(const k in m)add(m[k]);if(m.uniforms)for(const k in m.uniforms)add(m.uniforms[k]&&m.uniforms[k].value)}});
- for(const t of T){const w=breathe();if(w)await w;try{renderer.initTexture(t)}catch(e){}}
+ await unpack(T);for(const t of T){const w=breathe();if(w)await w;try{renderer.initTexture(t)}catch(e){}}
  /* draw every object once, culling off, into a small target: the graphics driver finishes each shader on its first real draw, and
     objects outside the opening camera view would otherwise stall the frame they first come into view, mid-reveal */
  const fc=[];s.traverse(o=>{if(o.frustumCulled&&(o.isMesh||o.isPoints||o.isLine||o.isSprite)){fc.push(o);o.frustumCulled=false}});
@@ -3001,10 +3010,10 @@ BUILD.wood=async()=>{
   const tramp=Math.min(ss(2.2,4.2,Math.hypot(x-LAMP.x,z-LAMP.z)),ss(2.8,5.5,Math.hypot(x-WARD.x,z-WARD.z)));return y*(.35+.65*tramp)};
  const H=(x,z)=>base(x,z)+drift(x,z);
  /* fine snow terrain around the clearing, coarse beyond, tucked underneath */
- const sm=snowMat(N,U,SC);sm.customProgramCacheKey=()=>'snowscan';if(LK)woodGlint(sm,GALE||HEAVY?.25:2.2);{const NW=170,cx=0,cz=-14,g=new THREE.PlaneGeometry(NW,NW,MB?190:300,MB?190:300);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i)));g.computeVertexNormals();
+ const sm=snowMat(N,U,SC);sm.customProgramCacheKey=()=>'snowscan';if(LK)woodGlint(sm,GALE||HEAVY?.25:2.2);{const NW=170,cx=0,cz=-14,g=new THREE.PlaneGeometry(NW,NW,MB?190:300,MB?190:300);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);const p=g.attributes.position;for(let i=0;i<p.count;i++){if(i%64===0){const w=breathe();if(w)await w}p.setY(i,H(p.getX(i),p.getZ(i)))}g.computeVertexNormals();
   const gt=await tex('blend_wood.webp',{lin:1}),sg=gt?snowMat(N,U,SC):sm;if(gt){sg.customProgramCacheKey=()=>'snowscan';if(LK)woodGlint(sg,GALE||HEAVY?.25:2.2);groundLight(sg,gt,[1,-2,44],{lamp:true,tint:LK?LK.ao:undefined})}const mesh=new THREE.Mesh(g,sg);mesh.receiveShadow=true;mesh.userData.ground=1;s.add(mesh);
   const inN=(x,z)=>ss(cx-NW/2,cx-NW/2+10,x)*ss(cx+NW/2,cx+NW/2-10,x)*ss(cz-NW/2,cz-NW/2+10,z)*ss(cz+NW/2,cz+NW/2-10,z);
-  const far=new THREE.PlaneGeometry(1200,1200,200,200);far.rotateX(-Math.PI/2);const fp=far.attributes.position;for(let i=0;i<fp.count;i++){const x=fp.getX(i),z=fp.getZ(i);fp.setY(i,base(x,z)+drift(x,z)*(1-inN(x,z))-1.2*inN(x,z))}far.computeVertexNormals();
+  const far=new THREE.PlaneGeometry(1200,1200,200,200);far.rotateX(-Math.PI/2);const fp=far.attributes.position;for(let i=0;i<fp.count;i++){if(i%64===0){const w=breathe();if(w)await w}const x=fp.getX(i),z=fp.getZ(i),k=inN(x,z);fp.setY(i,base(x,z)+(k<1?drift(x,z)*(1-k):0)-1.2*k)}far.computeVertexNormals();
   const fm=new THREE.Mesh(far,sm);fm.receiveShadow=true;s.add(fm)}
  /* forests on the drifts */
  const putY=L=>L.map(p=>({...p,y:H(p.x,p.z)-.45}));
@@ -3494,7 +3503,10 @@ let conHov=false;/* the pointer is on a star, not on the list of skills */
 
 /* ================= views / routing ================= */
 let mode='cover',scene=bookScene,curW=null,busy=false,queued=null,popped=false,wLabels=[];
-function veil(op,color,dur){const v=$('#veil');if(color)v.style.setProperty('--vc',color);v.style.transition=`opacity ${RM?0:dur}s ease`;v.style.opacity=op;return new Promise(r=>setTimeout(r,RM?0:dur*1000))}
+/* shut: the curtain covers everything. making: a world is being built or warmed up. While both are true nothing is drawn: the old place went on being
+   drawn in full behind the curtain, which took half of the processor from the world everyone was waiting for */
+var shut=false,making=false,veilN=0;
+function veil(op,color,dur){const vn=++veilN;if(!(op>=1))shut=false;setTimeout(()=>{if(vn===veilN)shut=op>=1},RM?0:dur*1000);const v=$('#veil');if(color)v.style.setProperty('--vc',color);v.style.transition=`opacity ${RM?0:dur}s ease`;v.style.opacity=op;return new Promise(r=>setTimeout(r,RM?0:dur*1000))}
 function showView(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));const l=$('#lumis'),on=id==='cover'||id==='contents';l.classList.toggle('on',on);if(on)l.dataset.at=id}
 function setHash(h){const want=h==='cover'?'':'#'+h;if(location.hash!==want){if(h==='cover')history.pushState(null,'',location.pathname+location.search);else location.hash=h}}
 async function go(h){
@@ -3564,11 +3576,11 @@ async function render(h,wp){
  const pop=()=>{popped=true;poppedAt=performance.now();ch.classList.add('pop');if(!re)setTimeout(()=>pressSeal(h),1500)};sndSet(h);
  if(!GL){pop();requestAnimationFrame(()=>ch.classList.add('live'));return}
  const vt=setTimeout(()=>$('#veil').classList.add('wait'),350);
- let w=null;try{w=await(wp||world(h))}catch(e){console.error('world failed',h,e)}clearTimeout(vt);$('#veil').classList.remove('wait');
+ let w=null;making=true;try{w=await(wp||world(h))}catch(e){console.error('world failed',h,e)}making=false;clearTimeout(vt);$('#veil').classList.remove('wait');
  if(mode!==h)return;if(LITE)NEED[h].forEach(f=>delete IMGS[f]);
  if(!w){scene=bookScene;qHold=false;veil(0,null,.8);pop();requestAnimationFrame(()=>ch.classList.add('live'));return}
  /* behind the veil: compile the world's shaders in parallel and upload its textures before the first frame draws it */
- {const vt2=setTimeout(()=>$('#veil').classList.add('wait'),350);setQ(h);renderer.shadowMap.enabled=shadowsOn();LG.pre(w.tm??THREE.ACESFilmicToneMapping);await warm(w.s);clearTimeout(vt2);$('#veil').classList.remove('wait');if(mode!==h)return}
+ {const vt2=setTimeout(()=>$('#veil').classList.add('wait'),350);setQ(h);renderer.shadowMap.enabled=shadowsOn();LG.pre(w.tm??THREE.ACESFilmicToneMapping);making=true;await warm(w.s);making=false;clearTimeout(vt2);$('#veil').classList.remove('wait');if(mode!==h)return}
  AD.add(h);ahead(CH[i+1]&&CH[i+1].id);
  scene=w.s;curW=w;w._pl??=[...(w.pick||[]),...(w.eggs||[]).map(e=>e.o)];camera.near=w.near??1;camera.far=w.far??9000;camera.updateProjectionMatrix();bloom.strength=w.bloom;renderer.toneMapping=w.tm??THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=w.exposure;renderer.shadowMap.enabled=shadowsOn();
  /* model credits are on the last pages of the book and in the CV panel, not on the worlds */
@@ -3580,7 +3592,7 @@ async function render(h,wp){
  requestAnimationFrame(()=>ch.classList.add('live'));veil(0,null,1.2);qT=-3;qHold=false;
  const rel=V3();
  tween(RM||re?0:4,k=>{const e=ease(k);D.tgt.lerpVectors(g0,ft,e);D.pos.lerpVectors(p0,fp,e);if(!it){rel.copy(D.pos).sub(D.tgt).applyAxisAngle(UP,(1-e)*1.4);D.pos.copy(D.tgt).add(rel)}D.fov=lerp(w.fov0??58,w.fov??40,e);D.par=e*e*(w.par??1)}).then(()=>setTimeout(()=>{if(mode===h)pop()},RM||re?0:450));if(re)camSnap=true}
-addEventListener('popstate',()=>{if(busy)return;const h=location.hash.slice(1)||'cover';if(h==='employers')return emp(true);if(cvp.classList.contains('on'))emp(false);if(h!==mode)render(h)});
+addEventListener('popstate',()=>{if(busy)return;const h=location.hash.slice(1)||'cover';if(h==='employers')return emp(true);if(cvp.classList.contains('on'))emp(false);/* back and forward go the same way as a click: with the curtain, behind which a world is made much faster */if(h!==mode)go(h)});
 function bind(id){
  if(id==='road')$$('[data-j]').forEach(el=>{el.onmouseenter=()=>{listHover=el.dataset.j};el.onmouseleave=()=>{listHover=null}});
  if(id==='observatory')$$('[data-g]').forEach(el=>{el.onmouseenter=()=>{conHov=false;grpHover=+el.dataset.g};el.onmouseleave=()=>{grpHover=-1}});
@@ -3687,10 +3699,10 @@ async function cineShow(){const from=mode;if(from!=='cinema')CINE.from=CHI[from]
  const list=fetch('films/films.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(l=>{CINE.films=Array.isArray(l)?l.filter(f=>f&&f.file):[];cineBar(true)});
  if(!GL){await list;CINE.v.controls=true;$('#cine').prepend(CINE.v);CINE.films.length?cinePlay():cineCard();return}
  if(!LITE)veil(1,WC.cinema,.5);if(LITE){veil(1,WC.cinema,0);scene=VOID;curW=null;if(book)freeBook('cinema');evict('cinema')}
- const vt=setTimeout(()=>$('#veil').classList.add('wait'),350);let w=null;try{w=await world('cinema')}catch(e){console.error('world failed','cinema',e)}
+ const vt=setTimeout(()=>$('#veil').classList.add('wait'),350);let w=null;making=true;try{w=await world('cinema')}catch(e){console.error('world failed','cinema',e)}making=false;
  if(mode!=='cinema'){clearTimeout(vt);$('#veil').classList.remove('wait');return}
  if(!w){clearTimeout(vt);$('#veil').classList.remove('wait');qHold=false;return render(CINE.from)}
- setQ('cinema');renderer.shadowMap.enabled=false;await warm(w.s);clearTimeout(vt);$('#veil').classList.remove('wait');if(mode!=='cinema')return;
+ setQ('cinema');renderer.shadowMap.enabled=false;making=true;await warm(w.s);making=false;clearTimeout(vt);$('#veil').classList.remove('wait');if(mode!=='cinema')return;
  scene=w.s;curW=w;w._pl=[];camera.near=w.near;camera.far=w.far;camera.updateProjectionMatrix();bloom.strength=w.bloom;renderer.toneMapping=w.tm;renderer.toneMappingExposure=1;
  const it=w.intro,fp=w.final.p,ft=w.final.t;D.sx=A.sx=D.sy=A.sy=.5;D.par=A.par=w.par;D.pos.copy(it.p);D.tgt.copy(it.t);D.fov=w.fov0;camSnap=true;zooming=false;
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));if(mode!=='cinema')return;veil(0,null,1.4);qT=-3;qHold=false;
@@ -3788,7 +3800,7 @@ let occN=0;function hidden(hf,a,b){for(let k=1;k<24;k++){const t=k/24,x=a.x+(b.x
 /* nothing is drawn while the employers' page lies over everything */
 let cvT=0;const covered=()=>{if(!cvp.classList.contains('on')){cvT=0;return false}cvT||=performance.now();return performance.now()-cvT>1200};
 let shN=0,shS=null;function loop(){
- const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();if(covered()){requestAnimationFrame(loop);return}
+ const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();if(covered()||shut&&making){requestAnimationFrame(loop);return}
  try{glassIdle(dt)}catch(err){console.error(err)}
  if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;{const sm=renderer.shadowMap;sm.autoUpdate=LITE||qLevel<2;if(!sm.autoUpdate&&(shS!==scene||++shN%3===0)){sm.needsUpdate=true;shS=scene}}if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}mirrors();(composer.readBuffer!==composer.renderTarget2&&composer.swapBuffers(),composer.render(dt));
   if(scene===bookScene)updateLabels();else{eggBtnTick();occN++;wLabels.forEach((l,i)=>{_a.copy(l.pos).project(camera);{let lx=(_a.x+1)/2*W;const lw=l.ax?(l.w??=l.el.offsetWidth||120):0;if(l.lift||l.clamp)lx=Math.max(lx,18);let ax=l.ax||'-50%',up=0;if(l.ax){if(ax[0]!=='c'&&lx+lw+22>W)ax='calc(-100% - 14px)';else if(ax[0]==='c'){/* room left of it: closer to its tower if that is enough, else to its other side (above the next name) */const m=lx-lw-8;if(m<14){ax=l.gap?'28px':'14px';if(l.gap)up=30}else if(m<l.gap)ax=`calc(-100% - ${m|0}px)`}}let ly=(1-_a.y)/2*H+(l.dy||0)-up;if(l.lift){ly-=l.lift;l.el.style.setProperty('--ln',(l.lift-9)+'px')}if(l.ax)l.el.classList.toggle('flip',ax[0]==='c');l.el.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translateX(${ax})`};if(curW&&curW.hf&&(occN+i)%4===0)l.occ=hidden(curW.hf,camera.position,l.pos);l.el.style.opacity=popped&&_a.z<1&&!l.occ?1:0})}}catch(err){console.error(err)}}
