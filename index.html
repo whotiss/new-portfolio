@@ -1782,10 +1782,10 @@ function cutSpine(P,T,H,I){for(const c of[-.1,-.06,-.02,.02,.06,.1]){const E=new
 let mRun=false;function minis(){if(mRun||!renderer||!book||!beads.length||(LITE&&CHI[mode]!==undefined))return;const c=Math.max(1,Math.round(PG.P||0));if(LITE)for(let i=0;i<7;i++)if(Math.abs(i+1-c)>2)dropMini(i);const L=[0,1,2,3,4,5,6].filter(i=>!PG.pops[i]&&(!LITE||Math.abs(i+1-c)<=2)).sort((a,b)=>Math.abs(a+1-c)-Math.abs(b+1-c)||b-a);if(!L.length)return;mRun=true;
  const go=()=>popFor(L[0]).userData.ready.finally(()=>{mRun=false;setTimeout(minis,40)});busy?setTimeout(()=>{mRun=false;minis()},500):go()}
 function popFor(i){let p=PG.pops[i];if(p)return p;const id=CH[i].id;p=new THREE.Group();p.position.set(-1,POP.y,0);p.visible=false;p.userData={k:0,id};book.add(p);PG.pops[i]=p;
- p.userData.ready=Promise.all([glb('mini_'+id+'.glb'),tex('mini_'+id+'.webp')]).then(([g,t])=>{if(!g)return;t.flipY=false;t.anisotropy=maxAniso;t.needsUpdate=true;try{renderer.initTexture(t)}catch(e){}const m=miniMat(t,id),w=new THREE.Group(),o=new THREE.Group();g.scene.updateMatrixWorld(true);
-  g.scene.traverse(q=>{if(!q.isMesh)return;const a=q.geometry.attributes.position,uv=q.geometry.attributes.uv,P=new Array(a.count*3),T=new Array(a.count*2),H=new Array(a.count),v=V3(),spin=id==='prologue';
+ p.userData.ready=Promise.all([glb('mini_'+id+'.glb'),tex('mini_'+id+'.webp')]).then(async([g,t])=>{if(!g)return;t.flipY=false;t.anisotropy=maxAniso;t.needsUpdate=true;await unpack([t]);await breathe();try{renderer.initTexture(t)}catch(e){}const m=miniMat(t,id),w=new THREE.Group(),o=new THREE.Group(),Q=[];g.scene.updateMatrixWorld(true);
+  g.scene.traverse(q=>q.isMesh&&Q.push(q));for(const q of Q){const b=breathe();if(b)await b;const a=q.geometry.attributes.position,uv=q.geometry.attributes.uv,P=new Array(a.count*3),T=new Array(a.count*2),H=new Array(a.count),v=V3(),spin=id==='prologue';
    for(let n=0;n<a.count;n++){v.fromBufferAttribute(a,n).applyMatrix4(q.matrixWorld);H[n]=v.y;P[n*3]=v.x*POP.k;P[n*3+1]=-v.z*POP.k*(spin?1:POP.d);P[n*3+2]=v.y*POP.k;T[n*2]=uv.getX(n);T[n*2+1]=uv.getY(n)}
-   const I=cutSpine(P,T,H,q.geometry.index.array),G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(T,2));G.setAttribute('aH',new THREE.Float32BufferAttribute(H,1));G.setIndex(I);const e=new THREE.Mesh(G,m);e.renderOrder=2;o.add(e)});
+   const I=cutSpine(P,T,H,q.geometry.index.array),G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(T,2));G.setAttribute('aH',new THREE.Float32BufferAttribute(H,1));G.setIndex(I);const e=new THREE.Mesh(G,m);e.renderOrder=2;o.add(e)}
   w.add(o);p.add(w);p.userData.w=w;p.userData.o=o;p.userData.m=m;p.userData.at=clock.elapsedTime});return p}
 /* Blender has already developed the picture, so undo the page's film curve (ACES) here or it would be developed twice */
 const MINI={banners:1.12,wood:.92,road:.95};
@@ -3443,7 +3443,7 @@ let bookP=null,beadP=null;const needBook=()=>bookP??=(async()=>{await buildBook(
 const needBeads=()=>beadP??=(async()=>{await needBook();const L=await Promise.all(CH.map(async(c,i)=>{const g=await makePlanet(c.id);g.scale.setScalar(.001);g.visible=false;return{g,i,id:c.id,h:0,e:0,pos:V3()}}));
  if(GL&&(!LITE||CHI[mode]===undefined)){const T=new Set(),o=new THREE.Group(),t=renderer.getRenderTarget();let p=null;L.forEach(b=>{o.add(b.g);b.g.traverse(m=>{for(const q of m.material?[].concat(m.material):[])for(const v of [...Object.values(q),...Object.values(q.uniforms||{}).map(u=>u&&u.value)])if(v&&v.isTexture&&!v.isRenderTargetTexture&&!v.isCubeTexture)T.add(v)})});
   try{renderer.setRenderTarget(composer.readBuffer);p=renderer.compileAsync(o,camera,bookScene)}catch(e){}finally{renderer.setRenderTarget(t)}try{await p}catch(e){}
-  for(const v of T){if(mode==='cover'&&!busy&&!qHold)await new Promise(r=>requestAnimationFrame(r));try{renderer.initTexture(v)}catch(e){}}}
+  await unpack(T);for(const v of T){if(mode==='cover'&&!busy&&!qHold)await new Promise(r=>requestAnimationFrame(r));try{renderer.initTexture(v)}catch(e){}}}
  L.forEach(b=>cg.add(b.g));beads=L;setTimeout(minis,200)})();
 
 /* observatory constellations (3D). The first sky holds the skills; the button at the top turns to four real ones, a sky for each season.
