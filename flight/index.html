@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>The Last Letter · The Atlas of ZAN</title>
+<meta name="description" content="Fly a raven through the valley, wake the five beacons and deliver a sealed letter to the white city.">
+<meta name="theme-color" content="#0b0d14">
+<link rel="icon" href="../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+SC:wght@500;700&family=Almendra:wght@400;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0d14;color:#f3ead6;font-family:Alegreya,Georgia,serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,a{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #ffd58a;outline-offset:3px}
+.sc{position:fixed;inset:0;display:flex;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;padding:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+.sc.on{opacity:1;visibility:visible}
+#title{align-items:flex-end;background:linear-gradient(to top,rgba(7,9,16,.82),rgba(7,9,16,.28) 48%,transparent 72%)}
+#title .in{max-width:640px;padding:0 0 clamp(6px,4vh,46px) clamp(0px,4vw,64px)}
+.eb{font:500 14px/1 "Alegreya SC",serif;letter-spacing:.2em;color:#e8c98c;text-transform:lowercase}
+h1{font:400 clamp(46px,8.4vw,92px)/.95 Almendra,serif;margin:.16em 0 .2em;text-shadow:0 2px 26px rgba(0,0,0,.55);text-wrap:balance}
+p{font-size:clamp(17px,1.5vw,20px);line-height:1.45;color:#e9dfca;text-wrap:pretty}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}
+.go{border:0;cursor:pointer;background:#e9c680;color:#1b140a;font:700 20px/1 "Alegreya SC",serif;letter-spacing:.06em;padding:16px 30px 17px;border-radius:3px;box-shadow:0 0 0 1px #fff3 inset,0 10px 34px rgba(0,0,0,.4);text-decoration:none;transition:background .2s,transform .2s}
+.go:hover{background:#ffdf9c}.go:active{transform:translateY(1px)}
+.go[disabled]{background:#5b5140;color:#d8ccb4;cursor:default}
+.ln{background:none;border:0;cursor:pointer;text-decoration:underline;text-decoration-color:#e8c98c88;text-underline-offset:5px;font-size:18px;padding:12px 8px}
+.ln:hover{text-decoration-color:#ffe2a8}
+#sky{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px;font-size:16px}
+#sky div{display:flex;gap:2px;border:1px solid #ffffff2e;border-radius:3px;background:rgba(8,10,18,.45)}
+#sky button{background:none;border:0;cursor:pointer;padding:11px 13px;min-width:44px;min-height:44px;color:#d9cfba;font-size:16px}
+#sky button[aria-pressed=true]{background:#e9c68030;color:#ffe3ac}
+#keys{margin-top:14px;font-size:16px;color:#cfc4ae}
+#keys b{font-weight:500;color:#fff}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));text-shadow:0 1px 8px rgba(0,0,0,.65)}
+#hud.on{opacity:1}
+#hud .top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+#fe{display:flex;gap:4px}#fe svg{width:26px;height:38px;fill:#f7efdd;filter:drop-shadow(0 1px 5px rgba(0,0,0,.6));transition:opacity .5s,transform .5s}#fe svg.x{opacity:.2;transform:translateY(8px) rotate(24deg)}
+#way{flex:1;max-width:560px;height:36px;position:relative;margin-top:4px}
+#way i{position:absolute;left:0;right:0;top:15px;height:2px;background:#ffffff40;border-radius:2px}#way i+i{right:auto;width:0;background:#ffdf9c}
+#way span{position:absolute;top:8px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2px solid #ffffff8c;background:rgba(10,12,20,.7);transition:.4s}#way span.lit{background:#ff9a3c;border-color:#ffe0a0;box-shadow:0 0 16px 4px #ff8a2caa}
+#way em{position:absolute;top:2px;width:22px;height:28px;margin-left:-11px;color:#fff}
+#sco{text-align:right;min-width:86px;font:400 32px/1 Almendra,serif;font-variant-numeric:tabular-nums}#sco small{display:block;font:500 15px/1.2 "Alegreya SC",serif;color:#ffdf9c;min-height:18px}
+#pz{pointer-events:auto;position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(16px,env(safe-area-inset-top)) + 62px);width:44px;height:44px;border:1px solid #ffffff38;background:rgba(8,10,18,.4);border-radius:3px;cursor:pointer}
+#pz:before{content:"";position:absolute;inset:13px 14px;border:solid #fff;border-width:0 4px}
+#say{position:absolute;left:0;right:0;top:21%;text-align:center;font:400 clamp(28px,4.2vw,46px)/1.1 Almendra,serif;opacity:0;transition:opacity .35s;padding:0 24px;text-wrap:balance}#say.on{opacity:1}#say small{display:block;font:400 clamp(17px,1.5vw,20px)/1.35 Alegreya,serif;margin-top:6px;color:#efe5cf}
+#dv{pointer-events:auto;position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:86px;height:86px;border-radius:50%;border:1px solid #ffffff66;background:rgba(10,12,22,.42);font:500 19px/1 "Alegreya SC",serif;display:none;touch-action:none}
+#dv.on{background:#e9c68066}.touch #dv{display:block}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(120,10,8,.62))}
+#end,#pause{align-items:center;justify-content:center;background:rgba(6,8,14,.5)}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:#efe1c0;color:#2b1d10;padding:clamp(24px,4vw,42px);border-radius:2px;box-shadow:0 24px 90px rgba(0,0,0,.6),0 0 60px rgba(120,80,30,.35) inset;position:relative}
+.card h2{font:400 clamp(34px,5vw,48px)/1 Almendra,serif;margin:4px 0 12px;color:#23150a}.card p{color:#3d2b1a;font-size:18px}.card .eb{color:#8a4a1c}
+.card .cr{font-size:15px;line-height:1.4;margin-top:20px;color:#5a432c}.card dl{display:grid;grid-template-columns:1fr auto;gap:7px 18px;margin:18px 0 4px;font-size:18px;font-variant-numeric:tabular-nums}.card dt{border-bottom:1px dotted #8a6a4488}.card dd{margin:0;text-align:right}.card .tot{font:400 28px/1.2 Almendra,serif}
+.card .go{background:#7c1513;color:#fdeccb}.card .go:hover{background:#9b1f1a}.card .ln{text-decoration-color:#7c151388}
+#seal{position:absolute;right:26px;top:22px;width:78px;height:78px}
+#load{position:fixed;left:0;right:0;bottom:0;height:3px}#load i{display:block;height:100%;width:0;background:#e9c680;transition:width .3s}
+#fade{position:fixed;inset:0;background:#0b0d14;transition:opacity 1.2s;pointer-events:none}
+@media (max-width:640px){#title .in{padding-left:0}#fe svg{width:21px;height:32px}#sco{font-size:26px;min-width:66px}#keys{font-size:15px}#sky{gap:10px}#sky button{padding:11px 10px}#seal{width:60px;height:60px;right:16px;top:16px}}
+@media (max-height:480px){h1{font-size:44px}#sky{margin-top:10px}.row{margin-top:10px}#keys{display:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="A raven flying through a mountain valley"></canvas>
+<div id="fade"></div><div id="hurt"></div>
+<div id="hud"><div class="top"><div id="fe" role="img" aria-label="Feathers left"></div><div id="way" aria-hidden="true"><i></i><i></i></div><div id="sco"><span id="pts">0</span><small id="cmb"></small></div></div><button id="pz" aria-label="Pause"></button><div id="say" role="status"></div><button id="dv">Dive</button></div>
+<section class="sc" id="title"><div class="in"><div class="eb">The Atlas of ZAN · a flight</div><h1>The Last Letter</h1><p>The white city has not heard from the valley in weeks. Carry the letter there, and wake the five beacons on the way.</p>
+<div class="row"><button class="go" id="go" disabled>Loading</button><a class="ln" href="../">Back to the atlas</a></div><div id="sky"></div><div id="keys"></div></div></section>
+<section class="sc" id="pause"><div class="card"><h2>Resting on the wind</h2><p>The letter is safe. Fly on when you are ready.</p><div class="row"><button class="go" id="res">Fly on</button><button class="ln" id="again">Start over</button><button class="ln" id="snd">Sound off</button><a class="ln" href="../">Back to the atlas</a></div><p class="cr">Music: <a href="https://incompetech.com" target="_blank" rel="noopener">Lord of the Land</a> by Kevin MacLeod, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Pines: EZ-Tree by Daniel Greenheck, MIT. Skies and ground: Poly Haven and ambientCG, CC0. The raven, valley, towers and city were made for this atlas.</p></div></section>
+<section class="sc" id="end"><div class="card" id="card"></div></section>
+<div id="load"><i></i></div>
+<noscript>This flight needs JavaScript.</noscript>
+<script type="module" src="game.js"></script>
+</body>
+</html>
