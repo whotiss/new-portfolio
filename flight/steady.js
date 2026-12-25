@@ -18,11 +18,11 @@ export function makeSteady(renderer,cam,o){
   float z=texelFetch(tD,clamp(c,ivec2(0),M),0).r;z=min(z,texelFetch(tD,clamp(c+ivec2(1,1),ivec2(0),M),0).r);z=min(z,texelFetch(tD,clamp(c+ivec2(-1,1),ivec2(0),M),0).r);z=min(z,texelFetch(tD,clamp(c+ivec2(1,-1),ivec2(0),M),0).r);z=min(z,texelFetch(tD,clamp(c+ivec2(-1,-1),ivec2(0),M),0).r);
   float d=uP.z*uP.w/(uP.w-z*(uP.w-uP.z));vec4 e=vec4((vU*2.-1.)*uP.xy*d,-d,1.);vec4 g=uM*e;vec2 h=g.xy/g.w*.5+.5;
   float mv=smoothstep(uW.x,uW.y,length((h-vU)*uO)),pen=mix(uK,min(uK,2.6),mv);
-  vec3 S=vec3(0.),m=S,q=S,lo=vec3(9.),hi=vec3(-9.);float W=0.,best=0.;
-  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 s=Y(texelFetch(tC,clamp(c+ivec2(x,y),ivec2(0),M),0).rgb);vec2 d=vec2(x,y)-f;float w=exp(-pen*dot(d,d));S+=s*w;W+=w;best=max(best,w);m+=s;q+=s*s;lo=min(lo,s);hi=max(hi,s);}
-  S/=W;m/=9.;q=sqrt(max(q/9.-m*m,vec3(0.)));
+  vec3 S=vec3(0.),m=S,q=S,lo=vec3(9.),hi=vec3(-9.);vec3 S2=vec3(0.);float W=0.,W2=0.,best=0.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 s=Y(texelFetch(tC,clamp(c+ivec2(x,y),ivec2(0),M),0).rgb);vec2 d=vec2(x,y)-f;float w=exp(-pen*dot(d,d)),w2=exp(-1.15*dot(d,d));S+=s*w;W+=w;S2+=s*w2;W2+=w2;best=max(best,w);m+=s;q+=s*s;lo=min(lo,s);hi=max(hi,s);}
+  S/=W;S2/=W2;m/=9.;q=sqrt(max(q/9.-m*m,vec3(0.)));
   /* close things that rush past change too much to be remembered for long */float a=mix(mix(uG.x,uG.y,best),mix(uG.z,uG.w,best),mv);if(uN>.5||g.w<=0.||h.x<0.||h.y<0.||h.x>1.||h.y>1.)a=1.;vec3 r=S;
-  if(a<1.){vec3 H=Y(old(h)),A=max(lo,m-uW.z*q),B=min(hi,m+uW.z*q),C=.5*(A+B),E=.5*(B-A)+1e-4,V=H-C,k=abs(V/E);float t=max(k.x,max(k.y,k.z));if(t>1.)H=C+V/t;r=mix(H,S,a);}
+  if(a<1.){vec3 H=Y(old(h)),A=max(lo,m-uW.z*q),B=min(hi,m+uW.z*q),C=.5*(A+B),E=.5*(B-A)+1e-4,V=H-C,k=abs(V/E);float t=max(k.x,max(k.y,k.z));if(t>1.)H=C+V/t;/* fire and leaves that were not there a moment ago have only the small picture to go by: smooth, not blocky */float n=smoothstep(1.1,2.6,t);r=mix(H,mix(S,S2,n),mix(a,max(a,.35),n));}else r=S2;
   gl_FragColor=vec4(clamp(I(r),0.,1.),1.);}`);
  const show=mat({t:v(null),uS:v(o.sharp),tB:v(null),uC:v(new THREE.Vector4(9,9,1,1)),toneMappingExposure:v(1)},`uniform sampler2D t,tB;uniform float uS;uniform vec4 uC;
  #include <tonemapping_pars_fragment>
