@@ -851,7 +851,7 @@ if(GL){
    switch (the haptic) and still bubbles to the control. Approach from ios-haptics 3.3 by tijn.dev, MIT. */
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(TOUCH&&typeof navigator.vibrate!=='function');
 function haptic(kind){try{if(typeof navigator.vibrate==='function')navigator.vibrate({tap:8,tick:5,pop:16,select:[10,45,12]}[kind]||8)}catch(e){}}
-function hapticTrigger(el){if(!IOS||!el||el.querySelector(':scope > [data-haptic]'))return;const l=document.createElement('label');l.setAttribute('data-haptic','');l.setAttribute('aria-hidden','true');
+function hapticTrigger(el){if(!IOS||!el||el.querySelector(':scope > [data-haptic]')||(el.tagName==='A'&&!el.dataset.go)/* a label inside a real link takes the tap and the link never opens */)return;const l=document.createElement('label');l.setAttribute('data-haptic','');l.setAttribute('aria-hidden','true');
  l.style.cssText='position:absolute;inset:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:inherit;z-index:2';
  const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;i.style.cssText='position:absolute;width:1px;height:1px;margin:0;visibility:hidden';i.addEventListener('click',e=>e.stopPropagation());
  l.append(i);if(getComputedStyle(el).position==='static')el.style.position='relative';el.append(l)}
