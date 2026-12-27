@@ -204,7 +204,7 @@ textarea{min-height:120px;resize:vertical}
 @keyframes lumHalo{0%,100%{transform:scale(.6);opacity:.25}50%{transform:scale(1.1);opacity:1}}
 @media(max-width:820px){#lumis{left:13%;top:14.5%}#lumis .ls{width:25px;height:25px}#lumis[data-at=contents]{left:89%;top:37%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sheet,.sheet>*{opacity:1!important;transform:none!important}}
-@media(max-width:820px){.chip{bottom:calc(2.2vh + 62px)}}
+@media(max-width:820px){.chip{bottom:calc(2.2vh + 62px)}#stage #flybtn{bottom:10px}}#flybtn{display:inline-flex;align-items:center;text-decoration:none}
 
 /* ===== celestial codex theme: gilded star-charts over deep space ===== */
 :root{--gold:#e3c48b;--gold-soft:rgba(227,196,139,.38);--parch:#ece3cf;--ink2:rgba(236,227,207,.84);--disp:'IM Fell English',Georgia,serif;--cap:'Alegreya SC',Georgia,serif;--book:'Alegreya',Georgia,serif;--wf:var(--disp);--wk:1;--w3:1;
@@ -690,7 +690,7 @@ const P={
   <h3>Or write directly</h3><p>azanbabar@proton.me <button class="btn" id="copy">Copy</button></p>
   <p><a class="lnk" href="https://www.linkedin.com/in/azanb7" target="_blank" rel="noopener">LinkedIn</a> · <a class="lnk" href="https://github.com/whotiss" target="_blank" rel="noopener">GitHub</a></p>`
 };
-const CHIP={wood:'<button class="btn chip" id="wbtn">Open the wardrobe</button>'};
+const CHIP={wood:'<button class="btn chip" id="wbtn">Open the wardrobe</button>',road:'<a class="btn chip" id="flybtn" href="flight/">Fly the raven</a>'};
 const WC={prologue:'#ffb877',road:'#d9b98f',candles:'#0a0e1f',banners:'#c9d3de',wood:'#141e33',observatory:'#020308',raven:'#b8785e',book:'#04050a'};
 
 /* ================= renderer ================= */
