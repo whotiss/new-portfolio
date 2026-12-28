@@ -1258,7 +1258,8 @@ void main(){vec3 te=cameraPosition-vW;float d=length(te);vec3 V=te/d;float fd=1.
  vec4 u=vUv4;u.xy+=N.xz*distort*(.2+.8*fd)*u.w;vec2 st=u.xy/u.w;vec2 o=texel*(1.5+2.*(1.-fd));
  vec3 r=texture2D(tDiffuse,st).rgb*.36+(texture2D(tDiffuse,st+vec2(o.x,0.)).rgb+texture2D(tDiffuse,st-vec2(o.x,0.)).rgb+texture2D(tDiffuse,st+vec2(0.,o.y)).rgb+texture2D(tDiffuse,st-vec2(0.,o.y)).rgb)*.16;r=r/(1.+max(max(r.r,r.g),r.b)*.3);
  float ct=clamp(dot(V,N),0.,1.);float F=rf0+(1.-rf0)*pow(1.-ct,5.);
- vec3 H=normalize(sunDir+V);float sp=pow(max(dot(N,H),0.),shin)*specK;
+ vec3 H=normalize(sunDir+V);/* waves finer than a point of the screen: a wider, softer glint instead of one that flickers */vec3 nx=dFdx(N),ny=dFdy(N);float sh=shin/(1.+shin*min(dot(nx,nx)+dot(ny,ny),.5)*.35);
+ float sp=pow(max(dot(N,H),0.),sh)*specK*(sh+2.)/(shin+2.);
  gl_FragColor=vec4(mix(color,r*refK,F)+sunColor*sp,1.);
 #include <fog_fragment>
 }`};
@@ -3895,10 +3896,14 @@ $('#cvbtn').onclick=()=>emp(true);$('#cvx').onclick=()=>{emp(false);$('#cvbtn').
 const clock=new THREE.Clock();
 /* the mirrors (lakes, sea, wet floor) used to be drawn in the middle of the main picture. three.js then took the world's lights for changed ones,
    twice a frame, and looked up every material's shader again each time. Drawn before it, everything stays as it was */
-const mF=new THREE.Frustum(),mP=new THREE.Matrix4();function mirrors(){const w=curW;if(!w||scene!==w.s)return;if(!w._mr||++w._mn>90){w._mn=0;w._mr=[];w.s.traverse(o=>{if(o.isReflector)w._mr.push(o)});if(!w._md){w._md=true;return}}
+const mF=new THREE.Frustum(),mP=new THREE.Matrix4(),mPos=new THREE.Vector3();function mirrors(){const w=curW;if(!w||scene!==w.s)return;if(!w._mr||++w._mn>90){w._mn=0;w._mr=[];w.s.traverse(o=>{if(o.isReflector)w._mr.push(o)});if(!w._md){w._md=true;return}}
  if(!w._mr.length)return;camera.updateMatrixWorld();mF.setFromProjectionMatrix(mP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  for(const o of w._mr){let v=true;for(let p=o;p&&v;p=p.parent)v=p.visible;if(!v)continue;o.updateWorldMatrix(true,false);if(o.frustumCulled&&!mF.intersectsObject(o))continue;
-  if(!o.userData.mir){const f=o.onBeforeRender;o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}if(!((qLevel>=2||LITE)&&o.userData.had&&w._mn%(qLevel>2?3:2))){o.userData.mir.call(o,renderer,scene,camera);o.userData.had=true}o.userData.did=true}}
+  if(!o.userData.mir){const f0=o.onBeforeRender,
+   /* a mirror swaps left and right. With the view pushed to one side for the card, its image has to be pushed to the other, or part of the water looks past the edge of it:
+      one bright point there (the moon passing by) was drawn out into streaks across the sea */
+   f=function(rr,sc,cam){const e=cam.projectionMatrix.elements,x=e[8];e[8]=-x;try{f0.call(this,rr,sc,cam)}finally{e[8]=x}};o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}/* while the camera travels, an older image would tremble */const go=mPos.distanceToSquared(camera.position)>.25;
+  if(go||!((qLevel>=2||LITE)&&o.userData.had&&w._mn%(qLevel>2?3:2))){mPos.copy(camera.position);o.userData.mir.call(o,renderer,scene,camera);o.userData.had=true}o.userData.did=true}}
 let occN=0;function hidden(hf,a,b){for(let k=1;k<24;k++){const t=k/24,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(y<hf(x,z)-.3)return true}return false}
 /* nothing is drawn while the employers' page lies over everything */
 let cvT=0;const covered=()=>{if(!cvp.classList.contains('on')){cvT=0;return false}cvT||=performance.now();return performance.now()-cvT>1200};
