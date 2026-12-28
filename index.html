@@ -271,7 +271,8 @@ body{font-synthesis-weight:none}
 .sheet h2::after{content:"";display:block;width:120px;height:9px;margin-top:16px;background:linear-gradient(90deg,var(--accent),transparent) left center/100% 1px no-repeat;opacity:.55}
 .sheet p{font:400 17.5px/1.62 var(--book);color:var(--ink2)}
 .lead{font-size:19.5px!important;color:#f3ead6!important}
-.lead b.fw{font-weight:700;color:#fbf5e8}
+/* the first word of the story, three lines tall, as in an old book */
+.lead b.fw{float:left;font:400 3.7em/1 'IM Fell English',serif;letter-spacing:-.02em;margin:-.23em .13em -.12em -.02em;color:#f3cf8e;text-shadow:0 0 .5em rgba(243,190,110,.28)}
 .note{font:italic 400 15px/1.5 var(--disp)!important;color:rgba(236,227,207,.62)!important}
 .sheet h3{font:700 calc(23px*var(--w3))/1.2 var(--wf);letter-spacing:.005em;color:#fbf5e8}
 .meta{font:600 10.5px/1.6 var(--cap);letter-spacing:.2em;text-transform:uppercase;color:color-mix(in srgb,var(--accent) 80%,#fff);margin:6px 0 8px}
@@ -296,7 +297,7 @@ body{font-synthesis-weight:none}
 .sheet h3.sm{margin:34px 0 4px;font:600 11px/1.4 var(--cap);letter-spacing:.26em;text-transform:uppercase;color:color-mix(in srgb,var(--accent) 85%,#fff);display:flex;align-items:center;gap:12px}
 .sheet h3.sm::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 40%,transparent),transparent)}
 .pastimes{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:0 28px;margin:6px 0 4px}
-.pastimes div{display:grid;grid-template-columns:36px 1fr;column-gap:14px;align-items:start;padding:16px 0 14px;border-top:1px solid color-mix(in srgb,var(--accent) 16%,transparent)}
+.pastimes div{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto 1fr;column-gap:14px;align-items:start;padding:16px 0 14px;border-top:1px solid color-mix(in srgb,var(--accent) 16%,transparent)}
 .pastimes svg{grid-row:span 2;width:34px;height:34px;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 35%,transparent))}
 .pastimes b{font:600 10.5px/1.5 var(--cap);letter-spacing:.2em;text-transform:uppercase;color:#f6ead0;margin-top:1px}
 .pastimes span{font:400 15.5px/1.5 var(--book);color:var(--ink2);margin-top:3px}
@@ -669,11 +670,11 @@ const SK=[
  {n:'The Navigator',sub:'Tools & practice',c:[[.53,.53],[.78,.52],[.54,.655],[.60,.575],[.665,.60],[.73,.625],[.86,.66]],e:[[0,1],[0,3],[1,5],[3,4],[4,5],[3,2],[5,6]],s:['Git','Microsoft Excel','Microsoft PowerPoint','Object-oriented programming','Agile & Scrum','Software testing','Technical documentation'],st:['Git','Excel','PowerPoint','OOP','Agile','Testing','Docs']}
 ];
 const HOB=[
- ['<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="9" stroke-dasharray="1.2 2.6"/><path d="M16 5.5l2.6 10.5L16 26.5l-2.6-10.5z" fill="currentColor" fill-opacity=".22"/><path d="M5.5 16H9M23 16h3.5"/>','Wandering','Recent stops: Osaka, Nara, Kyoto, Tokyo and Shenzhen. I plan trips right down to which rail pass pays for itself.'],
+ ['<circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="9" stroke-dasharray="1.2 2.6"/><path d="M16 5.5l2.6 10.5L16 26.5l-2.6-10.5z" fill="currentColor" fill-opacity=".22"/><path d="M5.5 16H9M23 16h3.5"/>','Wandering','Recent stops: Osaka, Nara, Kyoto and Tokyo, and before that Beijing, Chengdu and Chongqing. I plan trips right down to which rail pass pays for itself.'],
  ['<rect x="4" y="8" width="24" height="16" rx="1.5"/><path d="M4 12h24M4 20h24"/><path d="M7.5 8v4M12.5 8v4M17.5 8v4M22.5 8v4M7.5 20v4M12.5 20v4M17.5 20v4M22.5 20v4"/><path d="M14 14.4v3.2l3-1.6z" fill="currentColor"/>','Travel edits','Every trip comes home as a series of short edits for Instagram, one city at a time.'],
  ['<path d="M4 16h24"/><rect x="7" y="10" width="3.2" height="12" rx=".8"/><rect x="21.8" y="10" width="3.2" height="12" rx=".8"/><rect x="3.4" y="12.5" width="3" height="7" rx=".7"/><rect x="25.6" y="12.5" width="3" height="7" rx=".7"/>','The gym','Lifting most weeks, and tracking macros with spreadsheet-level care.'],
- ['<circle cx="10" cy="17" r="5"/><circle cx="22" cy="17" r="5"/><path d="M15 16.2c.6-.8 1.4-.8 2 0M5 16l-2.5-3M27 16l2.5-3"/><path d="M8 15.2a2.6 2.6 0 0 1 3-1.6" stroke-opacity=".6"/>','New hardware','Apple gear, smart glasses and whatever launches next, usually researched down to the last spec.'],
- ['<path d="M3.5 9.5C10 7.5 22 7.5 28.5 9.5v12C22 19.5 10 19.5 3.5 21.5z"/><path d="M9 26h14M16 21.5V26" stroke-opacity=".7"/><path d="M8 12.5c5-1 11-1 16 0" stroke-opacity=".45"/>','The biggest screen','If a film is showing in IMAX laser, that is where I am watching it.'],
+ ['<path d="M2.5 25.5h27M4 25.5l8-12 4.2 6.2 3-4.200 8.300 10"/><path d="M9.700 17l2.300 1.600 2.300-1.600" stroke-opacity=".6"/><path d="M4 9.500c3.500-4.500 6.500 1 10-2.500s6.500 1.500 13.500-3.500" stroke-opacity=".75"/><path d="M8 5.500c3-2 5 .5 8-1.500" stroke-opacity=".45"/>','Dream trips','Lapland, under the northern lights, and New Zealand, where Middle-earth was filmed.'],
+ ['<path d="M3.5 9.5C10 7.5 22 7.5 28.5 9.5v12C22 19.5 10 19.5 3.5 21.5z"/><path d="M9 26h14M16 21.5V26" stroke-opacity=".7"/><path d="M8 12.5c5-1 11-1 16 0" stroke-opacity=".45"/>','Favorite films','Interstellar and the whole Lord of the Rings trilogy. The black hole in this atlas is no accident.'],
  ['<path d="M16 9.5c-3.5-2.4-8-2.8-12-1.8v16c4-1 8.5-.6 12 1.8 3.5-2.4 8-2.8 12-1.8v-16c-4-1-8.5-.6-12 1.8zM16 9.5v16"/><path d="M22 3.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="currentColor"/>','Other worlds','Middle-earth, Hogwarts, Narnia and Westeros: the worlds this atlas borrows its chapters from.']
 ];
 const nav=i=>`<div class="nav">${i>0?`<button data-go="${CH[i-1].id}">← ${CH[i-1].name}</button>`:'<span></span>'}${i<CH.length-1?`<button data-go="${CH[i+1].id}">${CH[i+1].name} →</button>`:'<button data-go="contents">Back to the contents</button>'}</div>`;
@@ -681,7 +682,7 @@ const tags=a=>`<div class="tags">${a.map(x=>`<span>${x}</span>`).join('')}</div>
 const P={
  prologue:()=>`<h2>Hello, <em>traveler.</em></h2>
   <p class="lead"><b class="fw">My</b> name is Azan, Zan to most people. I build software, train the odd neural network, and spend whatever time is left planning the next trip.</p>
-  <p>Urdu is my first language; English came from my school years in New Jersey. Since then I've packed up for Istanbul and then Kuala Lumpur, where I'm finishing my Computer Science degree. Landing somewhere new and working out how it all fits together is my favorite feeling, and it's the same one I get opening an unfamiliar codebase.</p>
+  <p>Urdu and English are my native languages, and I went to school in New Jersey. Since then I've packed up for Istanbul and then Kuala Lumpur, where I'm finishing my Computer Science degree. Landing somewhere new and working out how it all fits together is my favorite feeling, and it's the same one I get opening an unfamiliar codebase.</p>
   <h3 class="sm">Off the clock</h3>
   <div class="pastimes">${HOB.map(h=>`<div><svg viewBox="0 0 32 32" aria-hidden="true">${h[0]}</svg><b>${h[1]}</b><span>${h[2]}</span></div>`).join('')}</div>
   <h3 class="sm">Right now</h3>
