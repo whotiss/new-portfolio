@@ -499,6 +499,20 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 #turn button{border:0;background:none;cursor:pointer;min-height:40px;min-width:40px;border-radius:999px;color:#f1e6cc;font:400 24px/1 var(--disp)}#turn button:hover{background:rgba(227,196,139,.14)}#turn button:disabled{opacity:.28;cursor:default;background:none}
 #turn #tlab{font:600 11px/1 var(--cap);letter-spacing:.16em;text-transform:uppercase;padding:0 10px}.read #tlab{cursor:default}
 #contents.read .hint{opacity:0;pointer-events:none}
+/* lean: see LEAN. The same cards without anything the browser has to work out again for every picture: no blur behind them (the glass is a little denser instead), no moving cloth, no filters or masks over large areas */
+html.lean #chapter .sheet,html.lean #chapter .sheet::before,html.lean #chapter .sheet::after,html.lean #chapter::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+html.lean #chapter .sheet::after{filter:none!important}
+/* the bar of planets keeps its blur: it is small, and words slide under it on phones */
+html.lean .lq:not(.lg):not(#dock .in){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.07) 44%,rgba(8,10,20,.34)),rgba(18,20,32,.42)!important}
+html.lean #chapter[data-ch=raven] .sheet .lq:not(.lg):not(.send){background:linear-gradient(180deg,rgba(255,252,240,.5),rgba(255,248,230,.16) 46%,rgba(120,84,40,.12))!important}
+html.lean .head h1{filter:none;background:none;-webkit-text-fill-color:currentColor;color:color-mix(in srgb,var(--accent) 16%,#fff);text-shadow:0 2px 22px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.35)}
+html.lean #chapter[data-ch=observatory] .sheet{background:repeating-linear-gradient(0deg,rgba(130,225,255,.05) 0 1px,transparent 1px 4px),linear-gradient(100deg,rgba(12,64,98,.74),rgba(5,24,46,.78))}
+html.lean #chapter[data-ch=observatory] .sheet::before{background:none}
+html.lean #chapter[data-ch=candles] .sheet::before{background-color:rgba(14,14,36,.3)}
+html.lean #chapter[data-ch=banners] .sheet::before{background-color:rgba(84,10,18,.34)}
+@media(min-width:901px){html.lean #chapter[data-ch=prologue]::before{background:linear-gradient(90deg,transparent 40%,rgba(5,3,4,.4) 52%,rgba(5,3,4,.8) 64%,rgba(4,2,3,.86))}}
+html.lean #chapter[data-ch=wood] .sheet{background:linear-gradient(rgba(20,36,70,.52),rgba(14,26,54,.62))}
+@media(min-width:821px){html.lean #chapter:is([data-ch=raven],[data-ch=candles],[data-ch=road]) .page:not(.scr){-webkit-mask:none;mask:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>
@@ -968,11 +982,13 @@ const shadowsOn=()=>!LITE||qLevel<3;/* a computer keeps them: drawn every third 
 const GPU=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER))}catch(e){return ''}})();
 /* a graphics chip that shares the computer's memory: MSAA alone took the worlds from 30 to 60 ms a frame on one, so they open two steps down instead of stuttering through the fly-in first */
 const SHARED=!LITE&&/Intel|Radeon(\(TM\))? Graphics|Radeon(\(TM\))? Vega|UHD|Iris|Adreno|Mali|SwiftShader|Basic Render/i.test(GPU)&&!/Arc/.test(GPU);
+/* what the browser lays over the picture (blurred cards, moving cloth, soft edges) cost such a chip as much as the world itself: 60 pictures a second became 30. LEAN swaps those for still ones, see html.lean */
+const LEAN=GL&&!HQ&&!/[?&]rich/.test(location.search)&&(SHARED||LITE),leanCSS=l=>document.documentElement.classList.toggle('lean',LEAN||!HQ&&l>=3);/* any other computer gets the still cards too once it has had to step down this far */leanCSS(0);{/* the soft upper edge is only needed once something has been scrolled under it */const pg=$('.page');pg.addEventListener('scroll',()=>pg.classList.toggle('scr',pg.scrollTop>6),{passive:true})}
 /* a budget in millions of pixels per level: the steps are ratios, and on a large or 4K screen even a low ratio is several times the work of a laptop's */
-const PXW=SHARED?[4.2,3.2,2.1,1.6,1.2]:[9,8.3,4.5,2.8,1.8],PXB=SHARED?[4.2,4.2,3.2,2.4,1.8]:[9,8.3,6,4,2.6],fitPx=(r,mp,lo)=>LITE?r:Math.min(r,Math.max(lo,Math.sqrt(mp*1e6/(W*H))));
-function wantDPR(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);/* the cinema has MSAA on phones at every step, so its steps can be small: a big one showed as a jump in the ceiling's lines */if(LITE&&qKey==='cinema')return Math.min(d,[1.7,1.7,1.6,1.5,1.4][l]);/* so does Hogwarts: thin spires, trees and roof slates against a bright sky fell apart into blocks at 1 to 1.3 */if(LITE&&qKey==='candles')return Math.min(d,[1.9,1.9,1.65,1.45,1.3][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):fitPx(l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5)),PXB[l],.85);return fitPx(Math.min(DPR0,l>=4?.85:l>=3?1:l>=2?1.15:DPR0),PXW[l],.7)}
+const PXW=SHARED?[4.2,3.2,2.1,1.6,1.2]:[9,8.3,4.5,2.8,1.8],PXB=SHARED?[4.2,3.1,2.6,2,1.6]:[9,8.3,6,4,2.6],fitPx=(r,mp,lo)=>LITE?r:Math.min(r,Math.max(lo,Math.sqrt(mp*1e6/(W*H))));
+function wantDPR(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);/* the cinema has MSAA on phones at every step, so its steps can be small: a big one showed as a jump in the ceiling's lines */if(LITE&&qKey==='cinema')return Math.min(d,[1.7,1.7,1.6,1.5,1.4][l]);/* so does Hogwarts: thin spires, trees and roof slates against a bright sky fell apart into blocks at 1 to 1.3 */if(LITE&&qKey==='candles')return Math.min(d,[1.9,1.9,1.65,1.45,1.3][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):fitPx(l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5)),PXB[l],.85);/* phones: 2 is what every phone got before, 0 is for the strong ones, 3 and 4 for the slow ones */if(LITE)return Math.min(d,[1.75,1.75,1.3,1.1,.9][l]);return fitPx(Math.min(DPR0,l>=4?.85:l>=3?1:l>=2?1.15:DPR0),PXW[l],.7)}
 function setDPR(r){if(Math.abs(renderer.getPixelRatio()-r)<.01)return;renderer.setPixelRatio(r);composer.setPixelRatio(r)}
-function applyQ(live){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;
+function applyQ(live){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;leanCSS(l);
  /* the cinema on phones: the thin light strips of the ceiling crawled as the camera came in, so its picture gets real edge smoothing too. Only
     renderTarget2 is ever smoothed: loop() makes sure the scene is always drawn into that one, and the flat steps after it have no edges to smooth */
  {const t=composer.renderTarget2,n=LITE&&qKey==='cinema'?4:ms;if(t.samples!==n){t.samples=n;t.dispose()}}
@@ -986,15 +1002,15 @@ let swapN=0;function shadowSwap(s){const n=++swapN,on=shadowsOn(),was=renderer.s
 /* quality is kept per view (the book, each world): one heavy world no longer lowers the others. The level a device settles on is
    remembered, so the next visit starts there instead of stuttering, and each view's level is set behind the veil as it loads. */
 const QS=(()=>{try{return window.localStorage}catch(e){return null}})();
-const QL=(()=>{try{return JSON.parse((QS&&QS.getItem('atlasQ6'))||'{}')||{}}catch(e){return {}}})();let qKey='book';
+const QL=(()=>{try{return JSON.parse((QS&&QS.getItem('atlasQ7'))||'{}')||{}}catch(e){return {}}})();let qKey='book';
 /* the best level each view may use. The book skips MSAA: on an integrated GPU it doubled the frame time, and drawing at a higher resolution (bookDPR) does more for small type */
-const qBest=k=>LITE?0:k==='book'||SHARED?1:0,qOpen=k=>LITE?0:k==='book'?1:SHARED?2:1;
+const qBest=k=>LITE?0:k==='book'||SHARED?1:0,/* a phone does not say how strong it is, so it opens in the middle: quick ones climb after ten smooth seconds, slow ones step down, and both are remembered */qOpen=k=>LITE?2:k==='book'?1:SHARED?2:1;
 const qFloor={};let qLoad=0,qFast=0,qTry=0;
 function setQ(k){qKey=k;qFrom=-1;const l=HQ?0:Math.min(4,Math.max(QL[k]??qOpen(k),qFloor[k]||0,qBest(k)));qLevel=l;applyQ();ftAvg=16;qLoad=qFast=qTry=0}
 /* while models and pictures arrive in the background (for at most 40 s a view) only a clearly slow picture lowers the level, and that is not remembered.
    A level can also be won back: after ten quick seconds the next one up gets a try, once; if it proves too slow it is dropped for the visit */
 const loadingNow=()=>pend>done||mRun||(aRun&&AQ.length>0);
-function qSave(){QL[qKey]=qLevel;try{QS&&QS.setItem('atlasQ6',JSON.stringify(QL))}catch(e){}}
+function qSave(){QL[qKey]=qLevel;try{QS&&QS.setItem('atlasQ7',JSON.stringify(QL))}catch(e){}}
 /* the typical frame of the last second or so: the slowest fifth is left out, so a stall (a texture, a shader, a file being unpacked) does not count */
 const FR=[];let frV=16,frN=0;function typical(dt){FR.push(Math.min(dt,.1)*1000);if(FR.length>50)FR.shift();if(FR.length<24)return 16;if(++frN%6===0||frV===16){const a=[...FR].sort((x,y)=>x-y);a.length=Math.ceil(a.length*.8);frV=a.reduce((x,y)=>x+y,0)/a.length}return frV}
 const frClear=()=>{FR.length=0;frV=ftAvg=16};
@@ -1002,8 +1018,8 @@ const frClear=()=>{FR.length=0;frV=ftAvg=16};
 let qFrom=-1,qWas=0;const qStick={};
 function qualityTick(dt){if(HQ)return;if(busy||qHold){qT=Math.min(qT,0);qFast=0;frClear();return}
  const ld=loadingNow()&&qLoad<40;if(ld)qLoad+=dt;ftAvg=typical(dt);qT+=Math.min(dt,.5);qTry=Math.max(0,qTry-dt);
- if(!LITE&&qFrom>=0&&qT>1.6&&FR.length>=40){const f=qFrom;qFrom=-1;if(qLevel>f&&ftAvg>qWas*.93){qLevel=f;if(!ld)qStick[qKey]=true;qT=ld?-6:0;frClear();applyQ(true);if(!ld)qSave();return}}
- if(qT>(LITE?1.5:1.6)&&ftAvg>(ld?32:24)&&qLevel<4&&!qStick[qKey]){qFrom=qLevel;qWas=ftAvg;qLevel=Math.min(4,qLevel+(ftAvg>46&&!LITE?2:1));if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;frClear();applyQ(true);if(!ld)qSave();return}
+ /* phones too: an iPhone saving power never shows more than 30 pictures a second, and stepping down to the lowest quality did not change that */if(qFrom>=0&&qT>1.6&&FR.length>=40){const f=qFrom;qFrom=-1;if(qLevel>f&&ftAvg>qWas*.93){qLevel=f;if(!ld)qStick[qKey]=true;qT=ld?-6:0;frClear();applyQ(true);if(!ld)qSave();return}}
+ if(qT>(LITE?1.5:1.6)&&ftAvg>(ld?32:SHARED&&qLevel<3?20.5:24)&&qLevel<4&&!qStick[qKey]){qFrom=qLevel;qWas=ftAvg;qLevel=Math.min(4,qLevel+(ftAvg>46&&!LITE?2:1));if(LITE&&qLevel===1)qLevel=2;if(qTry>0)qFloor[qKey]=qLevel;qT=0;qFast=0;frClear();applyQ(true);if(!ld)qSave();return}
  qFast=ftAvg<18.5&&!ld?qFast+dt:0;if(qFast>10&&qLevel>Math.max(qFloor[qKey]||0,qBest(qKey))){qLevel--;if(LITE&&qLevel===1)qLevel=0;qFast=0;qTry=12;qT=-1;frClear();applyQ(true);qSave()}}
 if(GL)setQ('book');
 
@@ -1212,6 +1228,10 @@ function groundLight(m,t,box,o={}){const ob=m.onBeforeCompile,ck=m.customProgram
     vec3 ir=pointLights[0].color*getDistanceAttenuation(ld,pointLights[0].distance,pointLights[0].decay)*saturate(dot(normal,lv/ld));reflectedLight.directDiffuse=max(reflectedLight.directDiffuse-ir*BRDF_Lambert(material.diffuseColor)*(1.-texture2D(tGL,vGL).g)*e.x*e.y,vec3(0.));}
    #endif`)};
  m.customProgramCacheKey=()=>ck+'|gl'+(o.lamp?1:0)+(o.tint||'');m.needsUpdate=true}
+/* phones: land that lies under the water is never seen, so it is not drawn */
+function dryOnly(m,y=-5){if(!LITE||!m||!m.geometry||!m.geometry.index)return m;const g=m.geometry,P=g.attributes.position,I=g.index.array,o=[];for(let i=0;i<I.length;i+=3)if(P.getY(I[i])>y||P.getY(I[i+1])>y||P.getY(I[i+2])>y)o.push(I[i],I[i+1],I[i+2]);g.setIndex(o);return m}
+/* phones: the scanned rock with a third of its triangles. Same points, so its pictures and baked light still fit */
+async function thinRock(g){if(!LITE||!g)return;const b=await rawTxt('rr_stack_lo.bin').then(b64).catch(()=>null);delete RAW['rr_stack_lo.bin'];if(b){const i=new Uint16Array(b.buffer,b.byteOffset,b.byteLength>>1);let k=0;for(const v of i)k=Math.max(k,v);if(k<g.attributes.position.count)g.setIndex(new THREE.BufferAttribute(i,1))}}
 function buildTerrain(size,seg,h,w,mat){
  const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);const p=g.attributes.position,n=p.count;
  for(let i=0;i<n;i++)p.setY(i,h(p.getX(i),p.getZ(i)));g.computeVertexNormals();
@@ -1616,12 +1636,18 @@ async function buildGalaxy(){const a=await binI16('galaxy.bin');if(!a)return;con
  const U={uT:{value:0},uVH:{value:900},uFade:{value:1},uSz:{value:.05},uK:{value:.9},uC0:{value:V3(-3.088,-1.504,-.349)},uC1:{value:V3(2.33,1.105,.263)},uN0:{value:V3(-.504,.783,-.363).normalize()},uN1:{value:V3(.715,-.529,.458).normalize()}};
  const mk=(sz,k,cnt)=>{const u={...U,uSz:{value:sz},uK:{value:k}};const m=new THREE.ShaderMaterial({uniforms:u,vertexShader:GALV,fragmentShader:GALF,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
   const gg=cnt?g.clone():g;if(cnt)gg.setDrawRange(0,cnt);const p=new THREE.Points(gg,m);p.frustumCulled=false;p.renderOrder=-5;return p};
- const grp=new THREE.Group(),inner=new THREE.Group();inner.add(mk(.42,.021,0),mk(.045,.16,LITE?4000:9000));[[U.uC0.value,'#9fb8ff',2.2],[U.uC1.value,'#ffc98a',2.8]].forEach(([c,col,sz])=>{const g=glowSprite(col,.55,sz,.8);g.position.copy(c);inner.add(g)});grp.add(inner);
+ const grp=new THREE.Group(),inner=new THREE.Group();/* lean: the haze is thousands of large soft dots, many deep, and nothing in it is sharp. So it is drawn at half the size into a picture of its own, laid behind the book */
+ const soft=LEAN?new THREE.Group():inner,hz=mk(.42,.021,0);soft.add(hz);inner.add(mk(.045,.16,LITE?4000:9000));[[U.uC0.value,'#9fb8ff',2.2],[U.uC1.value,'#ffc98a',2.8]].forEach(([c,col,sz])=>{const g=glowSprite(col,.55,sz,.8);g.position.copy(c);soft.add(g)});grp.add(inner);
  inner.quaternion.setFromUnitVectors(V3(-.61,.66,-.41).normalize(),V3(0,0,1));
- GAL={grp,inner,U};galPose();bookScene.add(grp)}
+ GAL={grp,inner,soft,U};
+ if(LEAN){const hs=new THREE.Scene(),out=new THREE.Group(),vh=hz.material.uniforms.uVH={value:450},rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false}),cc=new THREE.Color();out.add(soft);hs.add(out);out.matrixAutoUpdate=false;soft.quaternion.copy(inner.quaternion);
+  const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,.99999,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+  q.frustumCulled=false;q.renderOrder=-6;q.onBeforeRender=(r,_s,cam)=>{const w=Math.max(2,Math.round(r.domElement.width*.5)),h=Math.max(2,Math.round(r.domElement.height*.5));if(rt.width!==w||rt.height!==h)rt.setSize(w,h);vh.value=h;grp.updateMatrix();out.matrix.copy(grp.matrix);
+   const t=r.getRenderTarget(),a=r.getClearAlpha(),au=r.shadowMap.autoUpdate;r.getClearColor(cc);r.shadowMap.autoUpdate=false;r.setRenderTarget(rt);r.setClearColor(0,0);r.clear();r.render(hs,cam);r.setClearColor(cc,a);r.shadowMap.autoUpdate=au;r.setRenderTarget(t)};bookScene.add(q)}
+ galPose();bookScene.add(grp)}
 function galPose(){if(!GAL)return;const m=mob();GAL.grp.position.set(m?0:-.5,m?.6:1.2,-48);GAL.grp.rotation.set(-.12,0,m?-2.8:-.72);GAL.grp.scale.setScalar(m?3.4:5.2)}
 function updateBook(t,dt){
- if(GAL){GAL.U.uT.value=t;GAL.U.uVH.value=renderer.domElement.height;GAL.U.uFade.value=1-.45*openK;GAL.inner.children.forEach(o=>{if(o.isSprite)o.material.opacity=.8*(1-.45*openK)})}/* uniforms shared by reference */
+ if(GAL){GAL.U.uT.value=t;GAL.U.uVH.value=renderer.domElement.height;GAL.U.uFade.value=1-.45*openK;GAL.soft.children.forEach(o=>{if(o.isSprite)o.material.opacity=.8*(1-.45*openK)})}/* uniforms shared by reference */
  if(!book)return;updatePages(t,dt);authorTick(t,dt);const s1=PG.s1,k=openK,kc=ease(clamp(k/.5)),kb=ease(clamp(k/.62)),kp=clamp((k-.42)/.58),ps=poses();
  coverPivot.rotation.y=-Math.PI*.988*kc;{const em=book.userData.endMat;em.emissiveIntensity=lerp(em.emissiveIntensity,closeHover&&mode==='contents'?.16:0,1-Math.exp(-dt*8))}
  book.position.lerpVectors(ps.c.p,ps.o.p,kb);book.position.y+=Math.sin(t*.8)*.04*(1-kb);
@@ -2506,7 +2532,7 @@ BUILD.candles=async()=>{
  const h=(x,z)=>{const d=Math.hypot(x*.92,z*1.05);let y=lerp(-34,10+6*fbm(x*.004,z*.004),ss(430,640,d))-300*(1-ss(250,430,d));y+=ss(560,1250,d)*70*softRidge(x*.0021+5,z*.0021,2);
   const back=.45+.85*ss(150,-1300,z);y+=ss(850,2100,d)*430*back*softRidge(x*.00085+2,z*.00085,3);y+=1.2*fbm(x*.02,z*.02,2);if(K){const c=ss(620,1500,d);if(c>0)y+=c*(ridge(x*.0031+3,z*.0031,4)-.42)*96}return y};
  const w=(y,sl)=>{const r=clamp(ss(.33,.58,sl)+(y<L+5?.85:0));return[0,0,r,1-r]};
- let land=null;if(K)s.add(land=await candlesLand(5200,LITE?300:440,h,K,N,L));else s.add(buildTerrain(5200,320,h,w,terrainMat({a:Dt,b:Dt,n:N},{scale:.045,cR:'#4f5663',cS:'#d9e2f0',nk:.35})));
+ let land=null;if(K)s.add(land=dryOnly(await candlesLand(5200,LITE?300:440,h,K,N,L)));else s.add(buildTerrain(5200,320,h,w,terrainMat({a:Dt,b:Dt,n:N},{scale:.045,cR:'#4f5663',cS:'#d9e2f0',nk:.35})));
  const water=K?await candlesLake(6000,L,K):await rippleWater(6000,L,{tile:22,color:'#0a1822',rough:.16,envK:1.1,envRot:[.12,2.4,.55],k:1,ds:.07,alpha:.6});s.add(water);
  if(cg0){const castle=cg0.scene;castle.updateMatrixWorld(true);const [front]=await Promise.all([candlesFront(K,L,LT),hogwarts(castle,K,L,LT)]);s.add(castle);front&&s.add(front);
   /* the castle belongs to the lake: its mirror image sits under the see-through water, dimmer the deeper it goes and swaying with
@@ -3430,9 +3456,9 @@ BUILD.raven=async()=>{document.documentElement.dataset.raven=TOD;
  const {sky,sun}=makeSky(TD.e,TD.a,TD.o);if(WL){sun.set(...WL.dir).normalize();dome=await ravenSky(WK,WL);s.environment=envFromSky(dome);s.environmentIntensity=WL.env;s.add(dome)}else if(TOD==='night'){sun.set(-.35,.27,-.9).normalize();await nightSky(s,{k:.8,rx:.3,ry:1.6,rz:.4});s.add(await moon(mob()?sun.clone().applyAxisAngle(UP,.042):sun,1500,mob()?42:52,.8,1.25));s.environment=await envHDR();s.environmentIntensity=.35}else{s.add(sky);s.environment=envFromSky(sky);s.environmentIntensity=.6}s.fog=WL?new THREE.Fog(WL.fog,...WK.fog):new THREE.Fog(TD.fog,240,1600);
  const LT=WL||TD,dl=new THREE.DirectionalLight(LT.dl,LT.dk);dl.position.copy(sun).multiplyScalar(600);s.add(dl);s.add(new THREE.HemisphereLight(LT.hs,LT.hg,LT.hk));
  const sx=45,sz=-10,h=(x,z)=>{const cx=-10+34*fbm(z*.005,1.3,3),land=34+9*fbm(x*.01,z*.01);let y=lerp(-26,land,ss(cx+16,cx-6,x))+2.5*fbm(x*.05,z*.05,3);return y};
- const landM=lit('raven','land',buildTerrain(1600,280,h,(y,sl)=>{const r=clamp(ss(.16,.36,sl)+(y<4?1:0));return[1-r,0,r,0]},redRockMat({g:SG,gn:SGN,r:SR,rn:SRN},{sG:.07,sR:.035,cG:'#e6c2a8',cR:'#f0c4a4'})));s.add(landM);if(WL){if(snow)landM.material.userData.sn={a:.6,b:1.3,f:.06};landM.material=coat(landM.material)}
+ const landM=lit('raven','land',buildTerrain(1600,280,h,(y,sl)=>{const r=clamp(ss(.16,.36,sl)+(y<4?1:0));return[1-r,0,r,0]},redRockMat({g:SG,gn:SGN,r:SR,rn:SRN},{sG:.07,sR:.035,cG:'#e6c2a8',cR:'#f0c4a4'})));dryOnly(landM);s.add(landM);if(WL){if(snow)landM.material.userData.sn={a:.6,b:1.3,f:.06};landM.material=coat(landM.material)}
  /* the sea stack: a scanned red-rock cliff wrapped around the pillar in four tiers, each turned and a little narrower, like a weathered butte */
- if(STK){let src=null;STK.scene.traverse(o=>{if(o.isMesh&&!src)src=o});if(src){const mat=src.material;if(mat.map)mat.map.anisotropy=maxAniso;mat.color&&mat.color.set('#e8b89a');mat.envMapIntensity=.5;mat.side=THREE.DoubleSide;if(snow)mat.userData.sn={a:.2,b:.7,f:.5};
+ if(STK){let src=null;STK.scene.traverse(o=>{if(o.isMesh&&!src)src=o});if(src){await thinRock(src.geometry);const mat=src.material;if(mat.map)mat.map.anisotropy=maxAniso;mat.color&&mat.color.set('#e8b89a');mat.envMapIntensity=.5;mat.side=THREE.DoubleSide;if(snow)mat.userData.sn={a:.2,b:.7,f:.5};
   STK.scene.updateMatrixWorld(true);const sm4=src.matrixWorld,m4=new THREE.Matrix4(),T=5,P=6,im=new THREE.InstancedMesh(src.geometry,WL?coat(mat):mat,T*P),ob=new THREE.Object3D(),y0=-5,th=(64.6-y0)/T,rr=mkR(31);
   for(let t=0;t<T;t++)for(let k=0;k<P;k++){const a=k/P*TAU+t*1.37+(rr()-.5)*.3,R=lerp(8.4,5.6,(t+.5)/T)+3.9+(rr()-.5)*.8,top=t===T-1;ob.position.set(sx+Math.sin(a)*R,y0+t*th-(top?0:th*.22),sz+Math.cos(a)*R);ob.rotation.set((rr()-.5)*.06,a,(rr()-.5)*.06);ob.scale.set((1.05-t*.05)*(.92+rr()*.16),th*(top?1.05:1.5)/7.1,1.2+rr()*.15);ob.updateMatrix();im.setMatrixAt(t*P+k,m4.multiplyMatrices(ob.matrix,sm4))}
   im.computeBoundingSphere();s.add(lit('raven','stack',im));
@@ -3683,7 +3709,7 @@ const trc=$('#trail'),tr=trc.getContext('2d');
 function size2d(){const d=1;trc.width=W*d;trc.height=H*d;tr.setTransform(d,0,0,d,0,0)}size2d();
 let TP=[],head={x:-99,y:-99,a:0},lastP=null;const TCOL=['255,255,255','214,232,255','255,236,200'];
 function spawn(x,y,dx,dy,n){for(let i=0;i<n;i++){const k=i/n;TP.push({x:x-dx*k,y:y-dy*k,vx:(R()-.5)*16-dx*.4,vy:(R()-.5)*16-dy*.4+4,l:0,m:.45+R()*.6,s:R()*1.3+.4,c:TCOL[(R()*3)|0],st:R()<.1})}if(TP.length>180)TP.splice(0,TP.length-180)}
-function drawTrail(dt){tr.clearRect(0,0,W,H);if(!TP.length&&head.a<=0)return;tr.globalCompositeOperation='lighter';
+let trOn=true;function drawTrail(dt){/* clearing an empty canvas still made the browser lay a full-screen picture over the page again, every frame */if(!TP.length&&head.a<=0){if(trOn){tr.clearRect(0,0,W,H);trc.style.display='none';trOn=false}return}if(!trOn){trOn=true;trc.style.display=''}tr.clearRect(0,0,W,H);tr.globalCompositeOperation='lighter';
  const BH=mode==='prologue'&&curW&&curW.hole&&curW.hole.userData;for(const p of TP){if(BH&&BH.sx){const x=BH.sx-p.x,y=BH.sy-p.y,d=Math.hypot(x,y)+20,q=Math.min(2600,9e6/(d*d))*dt/d;p.vx+=(x-y*.55)*q;p.vy+=(y+x*.55)*q;if(d<62)p.l=p.m}p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;const a=Math.pow(1-clamp(p.l/p.m),1.8);if(a<=0)continue;
   tr.fillStyle=`rgba(${p.c},${(a*.8).toFixed(3)})`;tr.beginPath();tr.arc(p.x,p.y,p.s,0,TAU);tr.fill();tr.fillStyle=`rgba(${p.c},${(a*.12).toFixed(3)})`;tr.beginPath();tr.arc(p.x,p.y,p.s*3.4,0,TAU);tr.fill();
   if(p.st){const L=p.s*6*a;tr.strokeStyle=`rgba(${p.c},${(a*.7).toFixed(3)})`;tr.lineWidth=.7;tr.beginPath();tr.moveTo(p.x-L,p.y);tr.lineTo(p.x+L,p.y);tr.moveTo(p.x,p.y-L);tr.lineTo(p.x,p.y+L);tr.stroke()}}
@@ -3871,14 +3897,14 @@ const clock=new THREE.Clock();
 const mF=new THREE.Frustum(),mP=new THREE.Matrix4();function mirrors(){const w=curW;if(!w||scene!==w.s)return;if(!w._mr||++w._mn>90){w._mn=0;w._mr=[];w.s.traverse(o=>{if(o.isReflector)w._mr.push(o)});if(!w._md){w._md=true;return}}
  if(!w._mr.length)return;camera.updateMatrixWorld();mF.setFromProjectionMatrix(mP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  for(const o of w._mr){let v=true;for(let p=o;p&&v;p=p.parent)v=p.visible;if(!v)continue;o.updateWorldMatrix(true,false);if(o.frustumCulled&&!mF.intersectsObject(o))continue;
-  if(!o.userData.mir){const f=o.onBeforeRender;o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}if(!(qLevel>=2&&!LITE&&o.userData.had&&w._mn%(qLevel>2?3:2))){o.userData.mir.call(o,renderer,scene,camera);o.userData.had=true}o.userData.did=true}}
+  if(!o.userData.mir){const f=o.onBeforeRender;o.userData.mir=f;o.onBeforeRender=function(...a){if(o.userData.did){o.userData.did=false;return}f.apply(this,a)}}if(!((qLevel>=2||LITE)&&o.userData.had&&w._mn%(qLevel>2?3:2))){o.userData.mir.call(o,renderer,scene,camera);o.userData.had=true}o.userData.did=true}}
 let occN=0;function hidden(hf,a,b){for(let k=1;k<24;k++){const t=k/24,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;if(y<hf(x,z)-.3)return true}return false}
 /* nothing is drawn while the employers' page lies over everything */
 let cvT=0;const covered=()=>{if(!cvp.classList.contains('on')){cvT=0;return false}cvT||=performance.now();return performance.now()-cvT>1200};
 let shN=0,shS=null;function loop(){
  const raw=clock.getDelta(),dt=Math.min(.05,raw),t=clock.elapsedTime;runTweens();if(covered()||shut&&making){requestAnimationFrame(loop);return}
  try{glassIdle(dt)}catch(err){console.error(err)}
- if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;{const sm=renderer.shadowMap;sm.autoUpdate=LITE||qLevel<2;if(!sm.autoUpdate&&(shS!==scene||++shN%3===0)){sm.needsUpdate=true;shS=scene}}if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}mirrors();(composer.readBuffer!==composer.renderTarget2&&composer.swapBuffers(),composer.render(dt));
+ if(GL&&(book||scene!==bookScene)){try{if(scene===bookScene)updateBook(t,dt);else if(curW)curW.update(t,dt);applyCam(dt,t);/* before drawing: a change of quality resizes the canvas, which empties it, and after drawing that showed as a black flash */qualityTick(raw);bookDPR();rp.scene=scene;{const sm=renderer.shadowMap;/* phones too: every frame, the shadows were nearly half the work of the throne hall */sm.autoUpdate=!LITE&&qLevel<2;if(!sm.autoUpdate&&(shS!==scene||++shN%3===0)){sm.needsUpdate=true;shS=scene}}if(fxaa.enabled){const pr=renderer.getPixelRatio();fxaa.material.uniforms.resolution.value.set(1/(W*pr),1/(H*pr))}mirrors();(composer.readBuffer!==composer.renderTarget2&&composer.swapBuffers(),composer.render(dt));
   if(scene===bookScene)updateLabels();else{eggBtnTick();occN++;wLabels.forEach((l,i)=>{_a.copy(l.pos).project(camera);{let lx=(_a.x+1)/2*W;const lw=l.ax?(l.w??=l.el.offsetWidth||120):0;if(l.lift||l.clamp)lx=Math.max(lx,18);let ax=l.ax||'-50%',up=0;if(l.ax){if(ax[0]!=='c'&&lx+lw+22>W)ax='calc(-100% - 14px)';else if(ax[0]==='c'){/* room left of it: closer to its tower if that is enough, else to its other side (above the next name) */const m=lx-lw-8;if(m<14){ax=l.gap?'28px':'14px';if(l.gap)up=30}else if(m<l.gap)ax=`calc(-100% - ${m|0}px)`}}let ly=(1-_a.y)/2*H+(l.dy||0)-up;if(l.lift){ly-=l.lift;l.el.style.setProperty('--ln',(l.lift-9)+'px')}if(l.ax)l.el.classList.toggle('flip',ax[0]==='c');l.el.style.transform=`translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) translateX(${ax})`};if(curW&&curW.hf&&(occN+i)%4===0)l.occ=hidden(curW.hf,camera.position,l.pos);l.el.style.opacity=popped&&_a.z<1&&!l.occ?1:0})}}catch(err){console.error(err)}}
  drawTrail(dt);requestAnimationFrame(loop)}
 (async()=>{
