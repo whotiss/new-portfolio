@@ -340,6 +340,8 @@ input:focus,textarea:focus{border-bottom-color:var(--accent);box-shadow:0 1px 0 
 .send{padding:12px 24px 11px;border-radius:999px;background:linear-gradient(180deg,#f3dcaa,#c99a52);color:#1b1309;font:700 11.5px/1 var(--cap);letter-spacing:.2em;text-transform:uppercase;box-shadow:inset 0 0 0 1px rgba(255,240,205,.7),inset 0 0 0 3px rgba(150,105,40,.35),0 10px 30px rgba(201,154,82,.28)}
 .send::before{content:"✦";margin-right:.6em}
 #sent{border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:4px;font:italic 400 18px var(--disp)}
+/* Safari before 16.2 does not know color-mix() and drops every rule that uses it: titles turned invisible and the pages lost their dark ground */
+@supports not (color:color-mix(in srgb,red,red)){.head h1{background:none;-webkit-text-fill-color:#fff}.sheet{background:var(--dust),linear-gradient(180deg,rgba(10,12,24,.86),rgba(6,7,15,.9));background-size:260px 260px,auto;border:1px solid rgba(227,196,139,.3)}.sheet::before{border:1px solid rgba(227,196,139,.16)}.meta,.sheet h3.sm{color:var(--accent)}.item::before{background:linear-gradient(90deg,transparent,rgba(227,196,139,.34) 18%,rgba(227,196,139,.34) 82%,transparent)}.item.hl{background:rgba(227,196,139,.07)}.tags span,#sent,.note.secret{border:1px solid rgba(227,196,139,.3)}.stats div,.certs li,.pastimes div{border-top:1px solid rgba(227,196,139,.18)}#sealn i{background:var(--c)}input,textarea{background:rgba(227,196,139,.05);border:0;border-bottom:1px solid rgba(227,196,139,.4)}}
 /* dock */
 #dock .in{border-color:rgba(227,196,139,.28);background:radial-gradient(120% 200% at 50% 0%,rgba(227,196,139,.08),rgba(8,10,20,.6) 60%);box-shadow:0 14px 38px rgba(0,0,0,.45),inset 0 0 0 3px rgba(8,10,20,.35),inset 0 0 0 4px rgba(227,196,139,.1)}
 .dk::after{content:"✦";width:auto;height:auto;margin-left:0;transform:translateX(-50%);bottom:-11px;border-radius:0;background:none;color:var(--gold);font-size:8px;line-height:1}
@@ -500,6 +502,11 @@ html:is([data-wood=dawn],[data-wood=day],[data-wood=dusk]) #chapter[data-ch=wood
 #turn button{border:0;background:none;cursor:pointer;min-height:40px;min-width:40px;border-radius:999px;color:#f1e6cc;font:400 24px/1 var(--disp)}#turn button:hover{background:rgba(227,196,139,.14)}#turn button:disabled{opacity:.28;cursor:default;background:none}
 #turn #tlab{font:600 11px/1 var(--cap);letter-spacing:.16em;text-transform:uppercase;padding:0 10px}.read #tlab{cursor:default}
 #contents.read .hint{opacity:0;pointer-events:none}
+/* no 3D on this device (or ?flat): the same pages on a night ground, with the contents written out as a plain list */
+html.flat body{background:radial-gradient(90% 70% at 70% 20%,#1b2140,transparent 70%),radial-gradient(70% 60% at 15% 90%,#2a1a24,transparent 70%),#05060c}html.flat :is(#turn,#lumis,#contents .hint,#wxb,.chip#wbtn,.chip#flybtn){display:none!important}
+html.flat #cover::before{content:"The Atlas of ZAN";position:absolute;left:0;right:0;top:36%;padding:0 24px;text-align:center;font:400 clamp(44px,8vw,92px)/1.05 var(--disp);color:var(--gold)}
+html.flat #contents{pointer-events:auto;overflow:auto}html.flat #contents .sr{position:static;width:auto;height:auto;clip:auto;overflow:visible;white-space:normal;max-width:640px;margin:0 auto;padding:110px 24px 60px}html.flat #toclist{list-style:none;margin:0;padding:0}
+html.flat #toclist button{display:block;width:100%;min-height:58px;padding:14px 4px;border:0;border-bottom:1px solid rgba(227,196,139,.28);background:none;color:#f0e6d0;text-align:left;font:400 23px/1.3 var(--disp);cursor:pointer}
 /* lean: see LEAN. The same cards without anything the browser has to work out again for every picture: no blur behind them (the glass is a little denser instead), no moving cloth, no filters or masks over large areas */
 html.lean #chapter .sheet,html.lean #chapter .sheet::before,html.lean #chapter .sheet::after,html.lean #chapter::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
 html.lean #chapter .sheet::after{filter:none!important}
@@ -524,7 +531,8 @@ html.lean #chapter[data-ch=wood] .sheet{background:linear-gradient(rgba(20,36,70
 let w=(q.match(/[?&]wx=(clear|storm|snow)/)||[])[1];if(!w){const d=new Date(),n=Math.imul(d.getFullYear()*372+d.getMonth()*31+d.getDate(),2654435761)>>>0,k=(n>>>8)%100;w=k<64?'clear':k<82?'storm':'snow'}window.NOW=[t,w];
 const M=(as,u)=>{const l=document.createElement('link');l.rel=as?'preload':'modulepreload';if(as)l.as=as;l.crossOrigin='anonymous';l.href=u;document.head.appendChild(l)};
 ['build/three.module.min.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js','postprocessing/OutputPass.js','postprocessing/ShaderPass.js','shaders/FXAAShader.js','postprocessing/Pass.js','environments/RoomEnvironment.js','geometries/RoundedBoxGeometry.js','utils/BufferGeometryUtils.js','loaders/GLTFLoader.js','libs/meshopt_decoder.module.js','math/MeshSurfaceSampler.js','objects/Sky.js','objects/Reflector.js','utils/SkeletonUtils.js','postprocessing/MaskPass.js','shaders/OutputShader.js','shaders/CopyShader.js','shaders/LuminosityHighPassShader.js'].forEach((f,i)=>M(0,'https://cdn.jsdelivr.net/npm/three@0.170.0/'+(i?'examples/jsm/':'')+f));
-const S=(matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',cl=w==='clear',night=cl&&t==='night',k=!cl?w+'_':t==='night'||t==='dawn'?t+'_':'',G='g_2k_stars_milky_way.jpg';/* phones draw these in half the size, from copies made for them */
+/* a tablet with a keyboard or a mouse says it has a fine pointer, and an iPad calls itself a Mac: neither has a computer's memory */window.TAB=/Android/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const S=(TAB||matchMedia('(pointer:coarse)').matches||innerWidth<820)&&!/[?&]hq/.test(q),s=S?'_s':'',cl=w==='clear',night=cl&&t==='night',k=!cl?w+'_':t==='night'||t==='dawn'?t+'_':'',G='g_2k_stars_milky_way.jpg';/* phones draw these in half the size, from copies made for them */
 SM=window.SMALL={};if(S)'raven_tower.glb quarry.glb rr_stack.glb rr_cliff.glb lamp.glb projector.glb crate.glb ward.glb rowboat.glb owl.glb rr_soil_diff.webp rr_soil_nor.webp rr_cliff_diff.webp rr_cliff_nor.webp waternormals.jpg dirt_color.jpg dirt_normal.jpg grass.jpg moon_full.webp moon_1024.jpg snow_scan.webp snow_scan_n.webp fir_views.webp far_valley.webp far_plants.webp wardrobe_wood.webp wardrobe_carving.webp'.split(' ').forEach(f=>SM[f]=f.replace('.glb','_s.glb').replace(/\.(jpg|webp)$/,'_s.webp'));
 const B={cover:'paper_c.webp leather_c.webp paper_n.webp galaxy.bin '+G},c=location.hash.slice(1)||'cover';B.employers=B.cover;
 B.contents=B.cover+' sun.glb g_sun.jpg moon_1024.jpg p_continental.webp p_continental_c.webp p_smac.webp p_lava.webp p_smac_c.webp p_barren.webp p_frozen.webp p_lava_e.webp p_lava_n.webp p_smac_n.webp p_barren_n.webp p_frozen_n.webp p_continental_s.webp p_continental_n.webp saturn_ring.webp'+` saturn_clouds${s}.webp saturn_body${s}.webp`;
@@ -586,6 +594,7 @@ const P=window.PRE={};(B[c]||'').split(' ').filter(Boolean).forEach(f=>{f=SM[f]|
 <div id="cv" role="dialog" aria-modal="true" aria-label="For employers"><div class="cvdoc"><button class="x" id="cvx" aria-label="Close">×</button><div id="cvbody"></div></div></div>
 <canvas id="trail" class="full" aria-hidden="true"></canvas>
 <div id="loading"><b>The Atlas</b><i></i></div>
+<script src="start.js" defer></script>
 
 <script type="module">
 import * as THREE from 'three';
@@ -605,6 +614,7 @@ import {MeshSurfaceSampler} from 'three/addons/math/MeshSurfaceSampler.js';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
+window.ON=1;/* the code runs: see start.js */
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -710,9 +720,9 @@ const WC={prologue:'#ffb877',road:'#d9b98f',candles:'#0a0e1f',banners:'#c9d3de',
 
 /* ================= renderer ================= */
 const glc=$('#gl');let renderer=null,composer,rp,bloom,fxaa,maxAniso=1;
-const TOUCH=matchMedia('(pointer:coarse)').matches,LITE=(TOUCH||innerWidth<820)&&!/[?&]hq/.test(location.search);
-try{renderer=new THREE.WebGLRenderer({canvas:glc,antialias:false/* only the finished, flat picture is drawn on the canvas; the worlds get their smooth edges in the composer */,powerPreference:'high-performance'})}catch(e){console.warn('WebGL unavailable',e)}
-const GL=!!renderer;
+const TOUCH=window.TAB||matchMedia('(pointer:coarse)').matches,LITE=(TOUCH||innerWidth<820)&&!/[?&]hq/.test(location.search);
+try{if(/[?&]flat/.test(location.search))throw 'asked for no 3D';renderer=new THREE.WebGLRenderer({canvas:glc,antialias:false/* only the finished, flat picture is drawn on the canvas; the worlds get their smooth edges in the composer */,powerPreference:'high-performance'})}catch(e){console.warn('WebGL unavailable',e)}
+const GL=!!renderer;document.documentElement.classList.toggle('flat',!GL);
 const camera=new THREE.PerspectiveCamera(40,W/H,.1,9000);camera.layers.enable(1);
 let DPR=Math.min(devicePixelRatio||1,LITE?1.3:1.5);const DPR0=DPR;
 if(GL){
@@ -987,7 +997,9 @@ const SHARED=!LITE&&/Intel|Radeon(\(TM\))? Graphics|Radeon(\(TM\))? Vega|UHD|Iri
 const LEAN=GL&&!HQ&&!/[?&]rich/.test(location.search)&&(SHARED||LITE),leanCSS=l=>document.documentElement.classList.toggle('lean',LEAN||!HQ&&l>=3);/* any other computer gets the still cards too once it has had to step down this far */leanCSS(0);{/* the soft upper edge is only needed once something has been scrolled under it */const pg=$('.page');pg.addEventListener('scroll',()=>pg.classList.toggle('scr',pg.scrollTop>6),{passive:true})}
 /* a budget in millions of pixels per level: the steps are ratios, and on a large or 4K screen even a low ratio is several times the work of a laptop's */
 const PXW=SHARED?[4.2,3.2,2.1,1.6,1.2]:[9,8.3,4.5,2.8,1.8],PXB=SHARED?[4.2,3.1,2.6,2,1.6]:[9,8.3,6,4,2.6],fitPx=(r,mp,lo)=>LITE?r:Math.min(r,Math.max(lo,Math.sqrt(mp*1e6/(W*H))));
-function wantDPR(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);/* the cinema has MSAA on phones at every step, so its steps can be small: a big one showed as a jump in the ceiling's lines */if(LITE&&qKey==='cinema')return Math.min(d,[1.7,1.7,1.6,1.5,1.4][l]);/* so does Hogwarts: thin spires, trees and roof slates against a bright sky fell apart into blocks at 1 to 1.3 */if(LITE&&qKey==='candles')return Math.min(d,[1.9,1.9,1.65,1.45,1.3][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):fitPx(l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5)),PXB[l],.85);/* phones: 2 is what every phone got before, 0 is for the strong ones, 3 and 4 for the slow ones */if(LITE)return Math.min(d,[1.75,1.75,1.3,1.1,.9][l]);return fitPx(Math.min(DPR0,l>=4?.85:l>=3?1:l>=2?1.15:DPR0),PXW[l],.7)}
+/* a tablet's screen has two to four times a phone's points, with little more memory behind it: a budget here too */
+const wantDPR=()=>{const r=wantDPR0();return LITE?Math.min(r,Math.max(.8,Math.sqrt((qKey==='book'?[4,4,3.6,2.8,2.1]:[3.6,3.6,2.8,2.1,1.5])[qLevel]*1e6/(W*H)))):r};
+function wantDPR0(){const d=devicePixelRatio||1,l=qLevel;/* hard edges against a black sky show every pixel: the Observatory draws sharper on phones, and is light enough to */if(LITE&&(qKey==='observatory'||qKey==='prologue'))return Math.min(d,[2,2,1.7,1.4,1.2][l]);/* the cinema has MSAA on phones at every step, so its steps can be small: a big one showed as a jump in the ceiling's lines */if(LITE&&qKey==='cinema')return Math.min(d,[1.7,1.7,1.6,1.5,1.4][l]);/* so does Hogwarts: thin spires, trees and roof slates against a bright sky fell apart into blocks at 1 to 1.3 */if(LITE&&qKey==='candles')return Math.min(d,[1.9,1.9,1.65,1.45,1.3][l]);if(qKey==='book')return LITE?Math.min(d,l>=3?1.6:2.2):fitPx(l>=4?Math.min(d,1.25):Math.max(1.25,Math.min(d,1.5)),PXB[l],.85);/* phones: 2 is what every phone got before, 0 is for the strong ones, 3 and 4 for the slow ones */if(LITE)return Math.min(d,[1.75,1.75,1.3,1.1,.9][l]);return fitPx(Math.min(DPR0,l>=4?.85:l>=3?1:l>=2?1.15:DPR0),PXW[l],.7)}
 function setDPR(r){if(Math.abs(renderer.getPixelRatio()-r)<.01)return;renderer.setPixelRatio(r);composer.setPixelRatio(r)}
 function applyQ(live){if(!GL)return;const l=qLevel,ms=(!LITE&&l<1)?4:0;leanCSS(l);
  /* the cinema on phones: the thin light strips of the ceiling crawled as the camera came in, so its picture gets real edge smoothing too. Only
@@ -1542,7 +1554,7 @@ function paperBase(){const c=cnv(TOC.w,TOC.h),g=c.getContext('2d'),W=TOC.w,H=TOC
  const v=g.createLinearGradient(0,0,190,0);v.addColorStop(0,'rgba(46,28,12,.62)');v.addColorStop(.18,'rgba(60,38,18,.3)');v.addColorStop(.55,'rgba(80,54,28,.09)');v.addColorStop(1,'rgba(80,54,28,0)');g.fillStyle=v;g.fillRect(0,0,190,H);g.globalCompositeOperation='source-over';grain(g,W,H,7);return c}
 /* the row under the pointer is lit by a thin strip lying on the page: redrawing and re-uploading the whole page stalled the frame at every planet the mouse crossed */
 let tocStrip=null;function tocLight(i){if(!tocStrip)return;const on=i>=0;tocStrip.visible=on;if(on){const y=TOC.top+i*TOC.step,w=TOC.pw/TOC.w,h=TOC.ph/TOC.h;tocStrip.position.set(TOC.px+(512-TOC.w/2)*w,(TOC.h/2-(y-78+(TOC.step-10)/2))*h,TOC.pz)}}
-function drawTOC(hl){tocLight(hl);if(tocHL===1)return;tocHL=1;const g=tocCanvas.getContext('2d'),ink='#2a2219';g.setTransform(TOC.s,0,0,TOC.s,0,0);g.drawImage(tocPaper,0,0);
+function drawTOC(hl){if(!GL)return;tocLight(hl);if(tocHL===1)return;tocHL=1;const g=tocCanvas.getContext('2d'),ink='#2a2219';g.setTransform(TOC.s,0,0,TOC.s,0,0);g.drawImage(tocPaper,0,0);
  g.fillStyle=ink;g.globalAlpha=.5;g.font=`400 24px ${IN}`;g.textAlign='left';g.fillText('The Atlas of ZAN',112,120);g.textAlign='right';g.fillText('iii',912,120);g.globalAlpha=1;
  g.textAlign='left';g.font=`400 132px ${IS}`;g.fillText('Contents',104,300);g.fillRect(112,340,800,1.5);
  TOC.rows=[];CH.forEach((c,i)=>{const y=TOC.top+i*TOC.step;
@@ -3671,7 +3683,7 @@ async function render(h,wp){
  document.title=c?c.name+' · Azan Babar':'The Atlas of ZAN';{const tt=$('#toast');tt&&tt.classList.remove('on');const sn=$('#sealn');sn&&sn.classList.remove('on')}wHover=null;if(closeHover)closeTip(false);dockSet(h);wxUI();$('#cv').classList.remove('on');clearLabels();popped=false;if(c)$$('.lab.bl').forEach(l=>{l.style.opacity=0;l.style.pointerEvents='none'});
  if(GL&&!c&&!book){veil(1,WC.book,0);const vb=setTimeout(()=>$('#veil').classList.add('wait'),350);scene=VOID;curW=null;if(LITE)evict(null);await(h==='contents'?needBeads():needBook());clearTimeout(vb);$('#veil').classList.remove('wait');if(mode!==(h==='contents'?h:'cover'))return}
  if(GL&&LITE){if(c){veil(1,WC[h],0);scene=VOID;curW=null;freeBook(h)}else{PG.mc=-1}evict(c?h:null)}
- if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;setTimeout(needBeads,900);return}
+ if(!c){if(GL){setQ('book');renderer.toneMapping=THREE.ACESFilmicToneMapping}scene=bookScene;curW=null;camera.near=.1;camera.far=9000;camera.updateProjectionMatrix();zooming=false;hoverIdx=-1;camSnap=true;openK=mode==='contents'?1:0;settled=false;if(GL){bloom.strength=.4;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=shadowsOn()}showView(mode);PG.P=PG.to=PG.step=PG.side=0;PG.b=-1;markUI();drawTOC(-1);pageUI();sndSet('book');if(GL)veil(0,null,.8);qT=-2;qHold=false;if(GL)setTimeout(needBeads,900);return}
  const i=CHI[h],ch=$('#chapter'),re=reLook;if(!re){ch.classList.remove('pop','live','prime');ch.dataset.ch=h;showView('chapter');ch.scrollTop=0;
  $('#stage').innerHTML=`<div class="head"><div class="num">${c.n} · ${c.sub}</div><h1>${c.name}</h1><p class="epi">${c.epi}</p></div>${CHIP[h]||''}`;
  $('#sheet').innerHTML=P[h]()+nav(i);$('.page').scrollTop=0;bind(h)}grpHover=-1;skHover=-1;
@@ -3919,9 +3931,9 @@ let shN=0,shS=null;function loop(){
  const E0=h==='employers';if(E0){h='cover';emp(true)}if(h==='contents')openK=1;await render(h);if(E0)emp(true);
  /* one full frame behind the loading screen compiles the post-processing passes and the backdrop, so the first visible frame does not */
  if(GL)try{/* the glass is part of the picture from the first frame: without it the last step was compiled twice */glassFrame(.016);rp.scene=scene;composer.render(0)}catch(e){}
- $('#loading').classList.add('done');requestAnimationFrame(loop);
+ window.READY=1;$('#loading').classList.add('done');requestAnimationFrame(loop);
  if(GL){if(!book)setTimeout(minis,200);if(!LITE&&!/[?&]noahead/.test(location.search)){const w=()=>!book||PG.pops.filter(Boolean).length>=7&&!mRun?ahead(CH.map(c=>c.id)):setTimeout(w,300);setTimeout(w,900)}}
-})();
+})().catch(e=>{console.error(e);window.STUCK&&STUCK(true)});
 </script>
 </body>
 </html>
